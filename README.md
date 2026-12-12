@@ -11,7 +11,7 @@ A modernized, native **SDL3** port of *Dark Reign: The Future of Warfare* and *R
 | --- | --- | --- | --- |
 | **macOS** | Apple Silicon (`arm64`) | **Supported** | Native SDL3 + Metal, `.app` bundling supported |
 | **Linux** | `x86_64` / `arm64` | **Planned** | Needs platform-specific startup paths and assembly stub replacements |
-| **Windows** | `x86_64` / `arm64` | **Planned** | Needs platform-specific startup paths and assembly stub replacements |
+| **Windows** | `x86_64` / `arm64` | **Planned** | [Windows port plan](docs/windows-port.md) covers x64 first, GOG detection and installer testing |
 
 ## Features
 

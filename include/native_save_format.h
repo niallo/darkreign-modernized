@@ -3,13 +3,14 @@
 #include <bit>
 #include <stdint.h>
 
-// Version 2 appends a command journal to the version 1 snapshot, which is serialized as consecutive little-endian records. Keep the
+// Version 2 adds a command journal. Version 3 adds local production edits.
+// The snapshot uses consecutive little-endian records. Keep the
 // representation identical across LLP64 and LP64 and bump the version for
 // incompatible changes. No host pointers, native long fields or padding.
 namespace NativeSave {
 
 inline constexpr uint32_t kLp64SaveMagic = 0x44523634u; // "DR64"
-inline constexpr uint32_t kLp64SaveVersion = 2u;
+inline constexpr uint32_t kLp64SaveVersion = 3u;
 // Bound the time spent advancing a scenario on a malformed save.
 inline constexpr uint32_t kMaxReplayTicks = 2000000;
 

@@ -150,6 +150,29 @@ def main():
     if not uninterrupted.is_file() or not resumed.is_file() or uninterrupted.read_bytes() != resumed.read_bytes():
         failures.append("continued simulation after menu load")
 
+    # Actual build-panel clicks cover hit testing, tooltip drawing and local
+    # queue changes that do not pass through the simulation order chain.
+    production = (start + clicks([(1480, 292, 202), (1510, 479, 84)]) +
+                  "flip:1530:move:322,143;" +
+                  clicks([(1550, 322, 143), (1860, 328, 165), (1910, 479, 84),
+                          (1950, 479, 84), (1990, 479, 84)]) +
+                  "flip:2000:rclick:479,84;" + clicks([(2030, 479, 84), (2050, 479, 84)]))
+    run("production", [*ui_flags, menu(production, 2060, True) +
+                       "tick:5000:save:continuous.sav;tick:5020:quit"],
+        [settings, "saved tick=1660 .*units=7 buildings=13", "saved tick=5000 .*units=24 buildings=15"])
+    folder = output / "production"
+    slot = folder / "save" / "darkx.sav"
+    if args.compare_saves:
+        other = args.compare_saves / "production" / "save" / "darkx.sav"
+        if other.read_bytes() != slot.read_bytes():
+            failures.append("production saves differ across platforms")
+        shutil.copyfile(other, slot)
+    run("production", [*ui_flags, load_screen + "tick:5000:save:resumed.sav;tick:5020:quit"],
+        [settings, "replayed 1660 ticks", "restored tick=1660 .*units=7/7 buildings=13/13",
+         "saved tick=5000 .*units=24 buildings=15"])
+    if (folder / "continuous.sav").read_bytes() != (folder / "resumed.sav").read_bytes():
+        failures.append("production queue after menu load")
+
     # Timings use rendered flips during the shell because simulation ticks
     # start after the mission briefing. These match the combined English GOG data.
     campaigns = {

@@ -84,7 +84,7 @@ int __fastcall Save_LoadBody(void *in, bool validateOnly) {
 
     SavedCoreHeader hdr;
     memcpy(&hdr, payload.data(), sizeof(hdr));
-    if (hdr.magic != kLp64SaveMagic || (hdr.version != 1 && hdr.version != kLp64SaveVersion)) {
+    if (hdr.magic != kLp64SaveMagic || hdr.version < 1 || hdr.version > kLp64SaveVersion) {
         fprintf(stderr, "[lp64-load] unsupported version=%u\n", hdr.version);
         return 0;
     }
@@ -100,7 +100,7 @@ int __fastcall Save_LoadBody(void *in, bool validateOnly) {
 
     const auto orders = std::span(payload).subspan(expectedSize);
     if (hdr.viewTeam < 0 || hdr.viewTeam >= 9 || hdr.mapWidth <= 0 || hdr.mapHeight <= 0 ||
-        (hdr.version >= 2 && hdr.gameTick > kMaxReplayTicks) || !validateOrders(orders, hdr.gameTick))
+        (hdr.version >= 2 && hdr.gameTick > kMaxReplayTicks) || !validateOrders(orders, hdr.gameTick, hdr.version))
         return 0;
     if (validateOnly) return 1;
     if (hdr.mapWidth != g_mapWidth || hdr.mapHeight != g_mapHeight) return 0;

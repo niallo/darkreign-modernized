@@ -1,3 +1,4 @@
+#include "save_orders.h"
 #include "team_data.h"
 #include "dr_types.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xb55c0, 0xb6905) (4933 bytes).
@@ -209,8 +210,6 @@ void __fastcall IgiZone_Invalidate(int zoneId);                     // RVA 0x28e
 void __fastcall Igidisp_DrawZone(int zoneId);                       // RVA 0x2cb50
 void __fastcall Ap_GetUnitQueueStatus(IgiBuilding *building, int unitTypeIndex,
                                       int *outQueued, int *outPaused); // RVA 0x368a0
-void __fastcall Ap_UpdateBuildingQueue(IgiBuilding *building, int unitTypeIndex); // RVA 0x36b70
-void __fastcall Ap_ResumeBuildingQueue(IgiBuilding *building, int unitTypeIndex); // RVA 0x36e50
 int __fastcall Ap_HasPendingEntryWork(int unitTypeIndex);           // RVA 0x37380
 IgiBuilding *__fastcall provisional_sub_37600(int team, int unitTypeIndex); // RVA 0x37600
 IgiGllList *__fastcall ActionPoint_GetEntryValue(int team, int unitTypeIndex); // RVA 0x37710
@@ -226,9 +225,6 @@ void __fastcall IgiZone_SetStatus(int zoneId, int enabled);         // RVA 0x66a
 IgiBuildRef *__fastcall GLL_GetCurrentReference(IgiGllList *list);  // RVA 0x6ab30
 void __fastcall provisional_sub_6ac30(IgiGllList *list);            // RVA 0x6ac30
 void __fastcall provisional_sub_6ae90(IgiGllList *list);            // RVA 0x6ae90
-void __fastcall BuildQueue_Enqueue(int unitTypeIndex, int buildingId); // RVA 0x6ddd0
-void __fastcall BuildQueue_RemoveType(int unitTypeIndex);           // RVA 0x6e0b0
-void __fastcall BuildQueue_RemoveUnit(int unitTypeIndex, IgiBuilding *building); // RVA 0x6e120
 IgiBuildUnitType *__fastcall Units_GetUnitType(int index);          // RVA 0x73680
 int __fastcall Units_UnitTypeCount(void);                           // RVA 0x736c0
 void __fastcall Mouse_SetClipBounds(int x1, int y1, int x2, int y2); // RVA 0x85f60
@@ -254,6 +250,12 @@ void __fastcall Orders_QueueBuildingResumeBuild(int team, int buildingId); // RV
 void __fastcall Orders_QueueBuildingCancelBuild(int team, int buildingId); // RVA 0xd49d0
 void __fastcall Orders_EnqueueCommand51(int team, int unitId, int buildingId,
                                         int orderSubtype, int prereqId); // RVA 0xd5290
+}
+
+using NativeSave::ProductionEdit;
+
+static void editQueue(ProductionEdit action, IgiBuilding *building, int type) {
+    NativeSave::editProduction(action, type, building ? building->id : -1);
 }
 
 static inline void SetActiveBuildTabInline(int tab)
@@ -421,15 +423,15 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
             }
             if (igi_346fcc & 0x3) {
                 if (g_apEnabledFlag) {
-                    BuildQueue_RemoveUnit(itemIndex, g_igiSelectedBuilding);
+                    editQueue(ProductionEdit::RemoveOne, g_igiSelectedBuilding, itemIndex);
                     int queued = 0;
                     int paused = 0;
                     Ap_GetUnitQueueStatus(g_igiSelectedBuilding, itemIndex, &queued, &paused);
                     if (paused && !queued) {
-                        Ap_ResumeBuildingQueue(g_igiSelectedBuilding, itemIndex);
+                        editQueue(ProductionEdit::Resume, g_igiSelectedBuilding, itemIndex);
                     }
                 } else {
-                    BuildQueue_RemoveType(itemIndex);
+                    editQueue(ProductionEdit::RemoveType, nullptr, itemIndex);
                 }
                 return;
             }
@@ -477,7 +479,7 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
 
                 if (!g_igiSelectedBuilding->busyFlag && Build_IsAvailable(g_igiSelectedBuilding)) {
                     if (paused && queued > 0) {
-                        Ap_ResumeBuildingQueue(g_igiSelectedBuilding, unitType->index);
+                        editQueue(ProductionEdit::Resume, g_igiSelectedBuilding, unitType->index);
                         return;
                     }
                     producer = g_igiSelectedBuilding;
@@ -488,23 +490,23 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
                             (apBuilding != NULL && apBuilding->id == g_igiSelectedBuilding->id) ? 1 : 0;
                         if (paused) {
                             if (queued > 0) {
-                                Ap_ResumeBuildingQueue(g_igiSelectedBuilding, unitType->index);
+                                editQueue(ProductionEdit::Resume, g_igiSelectedBuilding, unitType->index);
                                 return;
                             }
-                            Ap_ResumeBuildingQueue(g_igiSelectedBuilding, unitType->index);
+                            editQueue(ProductionEdit::Resume, g_igiSelectedBuilding, unitType->index);
                             if (!resumedSelected) {
-                                BuildQueue_Enqueue(itemIndex,
+                                NativeSave::editProduction(ProductionEdit::Add, itemIndex,
                                                    isPrimaryProducer ? -1 : g_igiSelectedBuilding->id);
                             }
                             return;
                         }
                         if (!resumedSelected) {
-                            BuildQueue_Enqueue(itemIndex,
+                            NativeSave::editProduction(ProductionEdit::Add, itemIndex,
                                                isPrimaryProducer ? -1 : g_igiSelectedBuilding->id);
                         }
                         return;
                     }
-                    BuildQueue_Enqueue(itemIndex, g_igiSelectedBuilding->id);
+                    NativeSave::editProduction(ProductionEdit::Add, itemIndex, g_igiSelectedBuilding->id);
                     return;
                 }
             } else {
@@ -528,7 +530,7 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
                     }
 
                     if (Ap_HasPendingEntryWork(unitType->index)) {
-                        Ap_ResumeBuildingQueue(NULL, unitType->index);
+                        editQueue(ProductionEdit::Resume, NULL, unitType->index);
                         return;
                     }
 
@@ -546,17 +548,17 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
                             totalQueued += q;
                         }
                         if (totalQueued > 0) {
-                            BuildQueue_Enqueue(itemIndex, -1);
+                            NativeSave::editProduction(ProductionEdit::Add, itemIndex, -1);
                             return;
                         }
                     } else {
-                        BuildQueue_Enqueue(itemIndex, -1);
+                        NativeSave::editProduction(ProductionEdit::Add, itemIndex, -1);
                         return;
                     }
                 } else {
                     producer = Build_FindProducerBuilding(g_viewTeam, unitType->prereqId);
                     if (producer == NULL) {
-                        BuildQueue_Enqueue(itemIndex, -1);
+                        NativeSave::editProduction(ProductionEdit::Add, itemIndex, -1);
                         return;
                     }
                 }
@@ -653,13 +655,13 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
                 if (g_igiActiveBuildTab == 0 && hit != -1) {
                     IgiBuildUnitType *unitType = Units_GetUnitType(itemIndex);
                     if (igi_346fcc & 0x3) {
-                        BuildQueue_RemoveType(itemIndex);
+                        editQueue(ProductionEdit::RemoveType, nullptr, itemIndex);
                     } else if (g_igiSelectedBuilding != NULL) {
                         if (GetFriendlySelectedBuilding() != NULL) {
                             if (Prereq_CanBuild(unitType->prereqId, g_viewTeam) &&
                                 Building_CanProduceUnitType(g_igiSelectedBuilding->type->prereqId,
                                                             unitType->prereqId, g_viewTeam)) {
-                                Ap_UpdateBuildingQueue(g_igiSelectedBuilding, itemIndex);
+                                editQueue(ProductionEdit::TogglePause, g_igiSelectedBuilding, itemIndex);
                             }
                             if (g_igiSelectedBuilding->buildState == 6 &&
                                 g_igiSelectedBuilding->producingUnitType == unitType) {
@@ -672,7 +674,7 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
                         }
                     } else {
                         if (Prereq_CanBuild(unitType->prereqId, g_viewTeam)) {
-                            Ap_UpdateBuildingQueue(NULL, itemIndex);
+                            editQueue(ProductionEdit::TogglePause, NULL, itemIndex);
                         }
                         int activeCount = 0;
                         int pausedCount = 0;

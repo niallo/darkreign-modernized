@@ -46,7 +46,7 @@ size_t __fastcall WriteSizedData(void *out, const void *data, int size);
 uint32_t __fastcall BlockChecksum(const void *data, unsigned size);
 
 int __fastcall provisional_SaveBody_8ee60(void *out, WriteResult *result) {
-    if (!out) {
+    if (!out || g_gameTick > kMaxReplayTicks) {
         return 0;
     }
 

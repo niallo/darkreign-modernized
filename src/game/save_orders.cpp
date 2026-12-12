@@ -14,6 +14,16 @@ extern unsigned g_gameTick;
 FileRecord *__fastcall File_AllocateRecord(unsigned kind, unsigned size, unsigned team);
 void __fastcall File_AppendRecord(FileRecordList *, FileRecord *);
 void Tactics_RunSinglePlayerTick();
+int NetSession_IsActive();
+int __fastcall Units_UnitTypeCount();
+struct Building;
+Building *__fastcall Resource_FindById(int id);
+int __fastcall BuildQueue_Enqueue(int type, int buildingId);
+void __fastcall BuildQueue_RemoveType(int type);
+void __fastcall BuildQueue_RemoveUnit(int type, Building *building);
+void __fastcall Ap_UpdateBuildingQueue(Building *building, int type);
+void __fastcall Ap_ResumeBuildingQueue(Building *building, int type);
+void __fastcall File_RecycleRecord(FileRecord *record);
 }
 
 namespace NativeSave {
@@ -29,7 +39,24 @@ struct Command {
 static_assert(sizeof(Command) == 8);
 std::vector<unsigned char> history;
 
+constexpr uint8_t kProductionEdit = 72;
+struct QueueChange {
+    int32_t buildingId;
+    uint16_t type;
+    ProductionEdit action;
+    uint8_t reserved;
+};
+static_assert(sizeof(QueueChange) == 8);
+std::vector<QueueChange> pending;
+
 bool valid(Command cmd, const unsigned char *data) {
+    if (cmd.kind == kProductionEdit) {
+        if (cmd.size != sizeof(QueueChange) || cmd.team) return false;
+        QueueChange edit;
+        memcpy(&edit, data, sizeof(edit));
+        return edit.type < 200 && edit.action <= ProductionEdit::Resume &&
+               edit.buildingId >= -1 && !edit.reserved;
+    }
     if (cmd.team >= 9 || cmd.kind > 71 || (cmd.kind >= 66 && cmd.kind <= 68))
         return false; // Never dispatch network save, leave or progress hooks.
     if (cmd.kind == 1) return cmd.size % 4 == 0;
@@ -51,7 +78,36 @@ bool valid(Command cmd, const unsigned char *data) {
     }
 }
 
+bool applyProductionEdit(QueueChange edit) {
+    if (edit.type >= Units_UnitTypeCount()) return false;
+    auto *building = Resource_FindById(edit.buildingId);
+    if (edit.buildingId != -1 && !building) return false;
+    switch (edit.action) {
+    case ProductionEdit::Add: return BuildQueue_Enqueue(edit.type, edit.buildingId) != 0;
+    case ProductionEdit::RemoveOne: BuildQueue_RemoveUnit(edit.type, building); break;
+    case ProductionEdit::RemoveType: BuildQueue_RemoveType(edit.type); break;
+    case ProductionEdit::TogglePause: Ap_UpdateBuildingQueue(building, edit.type); break;
+    case ProductionEdit::Resume: Ap_ResumeBuildingQueue(building, edit.type); break;
+    }
+    return true;
+}
+
 void enqueue(Command cmd, const unsigned char *data) {
+    if (cmd.kind == kProductionEdit) {
+        QueueChange edit;
+        memcpy(&edit, data, sizeof(edit));
+        // Resuming a queue can also emit a construct order. It is already
+        // in the saved order chain, so retain only the local queue changes.
+        const auto saved = g_fileRecordChain1;
+        g_fileRecordChain1 = {};
+        applyProductionEdit(edit);
+        while (auto *r = g_fileRecordChain1.head) {
+            g_fileRecordChain1.head = r->next;
+            File_RecycleRecord(r);
+        }
+        g_fileRecordChain1 = saved;
+        return;
+    }
     FileRecord *record = File_AllocateRecord(cmd.kind, cmd.kind == 1 ? 12 : cmd.size, cmd.team);
     memset(record->payload, 0, sizeof(record->payload));
     if (cmd.kind == 1) {
@@ -69,9 +125,27 @@ void enqueue(Command cmd, const unsigned char *data) {
 }
 } // namespace
 
-void resetOrders() { history.clear(); }
+void editProduction(ProductionEdit edit, int unitType, int buildingId) {
+    if (unitType < 0 || unitType >= 200) return;
+    QueueChange change{buildingId, static_cast<uint16_t>(unitType), edit, 0};
+    if (applyProductionEdit(change) && !NetSession_IsActive())
+        pending.push_back(change);
+}
+
+void resetOrders() {
+    history.clear();
+    pending.clear();
+}
 
 void captureOrders() {
+    for (const auto &edit : pending) {
+        Command cmd{g_gameTick, sizeof(edit), kProductionEdit, 0};
+        const auto pos = history.size();
+        history.resize(pos + sizeof(cmd) + sizeof(edit));
+        memcpy(history.data() + pos, &cmd, sizeof(cmd));
+        memcpy(history.data() + pos + sizeof(cmd), &edit, sizeof(edit));
+    }
+    pending.clear();
     for (auto *r = g_fileRecordChain1.head; r; r = r->next) {
         Command cmd{g_gameTick, r->payloadSize, r->kind, r->flags};
         const auto &list = ORDERS_PAYLOAD(UnitList, r);
@@ -79,7 +153,7 @@ void captureOrders() {
             if (list.count > UINT16_MAX / 4) continue;
             cmd.size = static_cast<uint16_t>(list.count * 4);
         }
-        if (!valid(cmd, r->payload)) continue;
+        if (cmd.kind == kProductionEdit || !valid(cmd, r->payload)) continue;
         const auto pos = history.size();
         history.resize(pos + sizeof(cmd) + cmd.size);
         memcpy(history.data() + pos, &cmd, sizeof(cmd));
@@ -103,7 +177,7 @@ void appendOrders(std::vector<unsigned char> &out) {
     out.insert(out.end(), history.begin(), history.end());
 }
 
-bool validateOrders(std::span<const unsigned char> data, uint32_t tick) {
+bool validateOrders(std::span<const unsigned char> data, uint32_t tick, uint32_t version) {
     // Validate the complete sequence before changing any game state.
     uint32_t previous = 0;
     for (size_t pos = 0; pos < data.size();) {
@@ -111,7 +185,8 @@ bool validateOrders(std::span<const unsigned char> data, uint32_t tick) {
         if (data.size() - pos < sizeof(cmd)) return false;
         memcpy(&cmd, data.data() + pos, sizeof(cmd));
         pos += sizeof(cmd);
-        if (cmd.size > data.size() - pos || cmd.tick >= tick || cmd.tick < previous ||
+        if ((version < 3 && cmd.kind == kProductionEdit) ||
+            cmd.size > data.size() - pos || cmd.tick >= tick || cmd.tick < previous ||
             !valid(cmd, data.data() + pos)) return false;
         pos += cmd.size;
         previous = cmd.tick;
@@ -120,6 +195,7 @@ bool validateOrders(std::span<const unsigned char> data, uint32_t tick) {
 }
 
 void restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simulate) {
+    pending.clear();
     history.assign(data.begin(), data.end());
     if (!simulate) return;
 

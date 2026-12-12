@@ -462,7 +462,7 @@ int Video_Initialize(void * /*window*/, int width, int height, int depth, int fu
 void Video_Shutdown(void * /*window*/) {
     destroySdlObjects();
     if (g_vid.sdlInitialized) {
-        SDL_Quit();
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
         g_vid.sdlInitialized = false;
     }
     g_vid.initialized = false;

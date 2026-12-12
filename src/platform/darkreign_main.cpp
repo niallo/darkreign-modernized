@@ -161,6 +161,11 @@ static void crashSignalHandler(int sig) {
 #endif
 
 int main(int argc, char **argv) {
+    // The network resolver can outlive the game window. Shut down SDL only
+    // after the multiplayer worker and SDL_net have finished.
+    struct SdlCleanup {
+        ~SdlCleanup() { SDL_Quit(); }
+    } cleanup;
 #if !defined(__SANITIZE_ADDRESS__)
 #if __has_include(<execinfo.h>)
     std::signal(SIGBUS, crashSignalHandler);

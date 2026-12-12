@@ -1172,6 +1172,10 @@ void dr_net_shutdown_all(void) {
     if (g_activeDp) {
         closeDpContext(g_activeDp);
     }
+    if (g_sdlNetInitialized) {
+        NET_Quit();
+        g_sdlNetInitialized = false;
+    }
 }
 
 extern "C" {
@@ -1209,6 +1213,8 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
     if (!ctx) return DP_RES_BAD;
 
     closeDpContext(ctx);
+    ensureSdlNetInit();
+    if (!g_sdlNetInitialized) return DP_RES_BAD;
     ctx->isHost = g_cfg.isHost;
     ctx->port = g_cfg.port;
     ctx->sessionLost = false;

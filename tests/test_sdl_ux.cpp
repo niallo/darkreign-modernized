@@ -143,6 +143,25 @@ static void testDragRelease() {
     }
 }
 
+static void testPauseKey() {
+    SDL_Event ev{};
+    ev.type = SDL_EVENT_KEY_DOWN;
+    ev.key.key = SDLK_PAUSE;
+    ev.key.scancode = SDL_SCANCODE_PAUSE;
+    dr_sdl_input_process_event(&ev);
+    ev.key.repeat = true;
+    dr_sdl_input_process_event(&ev);
+    ev.type = SDL_EVENT_KEY_UP;
+    ev.key.repeat = false;
+    dr_sdl_input_process_event(&ev);
+    PendingEvent *head = nullptr, *tail = nullptr;
+    PendingEvent event{};
+    Event_CollectPending(&tail, &head);
+    assert(Event_Dequeue(&tail, &head, &event));
+    assert(event.flags == 0x80 && event.scanCode == 0x45);
+    assert(!head && !tail);
+}
+
 // Opt in on a desktop. The default CTest run needs no display server.
 static void testDisplay() {
     dr_sdl_video_configure(0, 0, nullptr);
@@ -158,6 +177,22 @@ static void testDisplay() {
                 SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer),
                 SDL_GetWindowPixelDensity(window), SDL_GetWindowDisplayScale(window));
 
+    // The OS may grant focus asynchronously on window creation.
+    SDL_SetWindowTitle(window, "Dark Reign input test - click to focus");
+    auto waitForFocus = [window](bool expected) {
+        const auto start = SDL_GetTicks();
+        do {
+            dr_platform_poll_events();
+            if ((SDL_GetKeyboardFocus() == window) == expected) return true;
+            SDL_Delay(10);
+        } while (SDL_GetTicks() - start < 30000);
+        std::fprintf(stderr, "Window flags 0x%llx, keyboard focus %p, mouse focus %p\n",
+                     static_cast<unsigned long long>(SDL_GetWindowFlags(window)),
+                     static_cast<void *>(SDL_GetKeyboardFocus()), static_cast<void *>(SDL_GetMouseFocus()));
+        return false;
+    };
+    assert(SDL_RaiseWindow(window));
+    assert(waitForFocus(true));
     assert(SDL_SetWindowSize(window, 960, 540));
     assert(SDL_SyncWindow(window));
     SDL_PumpEvents();
@@ -189,21 +224,21 @@ static void testDisplay() {
         assert(dr_sdl_video_is_fullscreen() == expected);
         assert(SDL_GetRenderer(window) == renderer);
     }
-    dr_platform_poll_events();
-    assert(SDL_GetKeyboardFocus() == window);
+    assert(waitForFocus(true));
     SDL_Event button{};
     button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     button.button.button = SDL_BUTTON_LEFT;
     dr_sdl_input_process_event(&button);
     assert(SDL_HideWindow(window));
     assert(SDL_SyncWindow(window));
-    dr_platform_poll_events();
+    assert(waitForFocus(false));
     int held = -1;
     Mouse_SamplePollPoint(nullptr, nullptr, &held);
-    assert(SDL_GetKeyboardFocus() != window && !held);
+    assert(!held);
     assert(SDL_ShowWindow(window));
     assert(SDL_SyncWindow(window));
-    dr_platform_poll_events();
+    assert(SDL_RaiseWindow(window));
+    assert(waitForFocus(true));
     Video_Shutdown(nullptr);
     SDL_Quit();
     std::puts("PASS: native resize, mouse mapping, fullscreen mode changes and focus loss");
@@ -218,6 +253,7 @@ int main(int argc, char **argv) {
 
     testMapping();
     testDragRelease();
+    testPauseKey();
 
     // 2. Cmd+Enter / Alt+Enter fullscreen toggle (must NOT leak Enter into game key queue)
     dr_sdl_video_configure(1, 0, nullptr);

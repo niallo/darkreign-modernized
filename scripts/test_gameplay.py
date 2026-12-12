@@ -71,11 +71,29 @@ def main():
                                       "tick:200:load:imported.sav"],
                 [f"edition={edition}", restored + f" crc={crcs[0]}", "g_gameTick=600"], other)
 
-    damaged = bytearray((output / "save-expansion" / "quick.sav").read_bytes())
+    snapshot = (output / "save-expansion" / "quick.sav").read_bytes()
+    damaged = bytearray(snapshot)
     damaged[-7] ^= 1
-    (output / "damaged.sav").write_bytes(damaged)
-    run("bad-checksum", [*burn, "--max-ticks", "320", "--script-input", "tick:120:load:imported.sav"],
-        ["CRC mismatch", r"load\(imported.sav, 0\) -> 1", "g_gameTick=320"], output / "damaged.sav")
+    # Sized header, checksum, body prefix, sized payload.
+    end = 4 + int.from_bytes(snapshot[:4], "little")
+    body = end + 4 + 12
+    invalid = {
+        "checksum": damaged,
+        "prefix": snapshot[:2],
+        "header": snapshot[:end+2],
+        "length": bytes(4) + snapshot[4:],
+        "body": snapshot[:body] + bytes(4) + snapshot[body+4:],
+        "short": snapshot[:-1],
+    }
+    folder = output / "bad-checksum"
+    folder.mkdir()
+    for name, data in invalid.items():
+        (folder / f"{name}.sav").write_bytes(data)
+    commands = ";".join(f"tick:{120+i*20}:load:{name}.sav" for i, name in enumerate(invalid))
+    log = run("bad-checksum", [*burn, "--max-ticks", "320", "--script-input", commands],
+              ["CRC mismatch", "g_gameTick=320", *(rf"load\({name}\.sav, 0\) -> 1" for name in invalid)])
+    if "restored tick=" in log:
+        failures.append("restored damaged save")
 
     for mode in ("buildings", "abilities"):
         run(mode, [*burn, "--max-ticks", "15000", "--gameplay-test", mode],
@@ -112,14 +130,16 @@ def main():
     saved = run("menu", [*ui_flags, menu(start + move, 5850, True) +
                          "tick:10100:save:continuous.sav;flip:7990:quit"],
                 [settings, r"saved tick=9240", "saved tick=10100"])
-    if not (output / "menu" / "save" / "darkx.sav").is_file():
+    local = output / "menu" / "save" / "darkx.sav"
+    if not local.is_file():
         failures.append("menu filename")
     if args.compare_saves:
         other = args.compare_saves / "menu" / "save" / "darkx.sav"
-        local = output / "menu" / "save" / "darkx.sav"
         if other.read_bytes() != local.read_bytes():
             failures.append("Instant Action saves differ across platforms")
         shutil.copyfile(other, local)
+    # A damaged slot sorting first must be skipped by the load menu.
+    local.with_name("000-bad.sav").write_bytes(local.read_bytes()[:-1])
     loaded = run("menu", [*ui_flags, load_screen +
                           "tick:10100:save:resumed.sav;flip:7990:quit"],
                  [settings, r"replayed 9240 ticks \([1-9]", restored.replace("100", "9240"), "saved tick=10100"])

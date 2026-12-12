@@ -12,8 +12,6 @@ unsigned long __stdcall timeGetTime();
 
 extern SaveHeader g_saveHeader;
 extern unsigned g_saveFlags;
-extern int g_hasExpansionCd;
-extern int g_hasOriginalCd;
 extern unsigned g_scenarioDirectoryKind;
 extern char g_scenarioBaseName[];
 extern SaveHeaderSettings headerSettings;
@@ -33,31 +31,9 @@ extern const char g_saveLoadCompletedMessage[];
 
 void *__fastcall provisional_sub_325a0();
 int __fastcall CFile_OpenRead(void *file, const char *path);
-int __fastcall CFile_ReadData(void *file, void *buffer, int size);
-unsigned __fastcall ReadWord(void *file);
-unsigned __fastcall BlockChecksum(const void *data, unsigned size);
 int __fastcall Save_LoadBody(void *file, bool validateOnly);
 int __fastcall CFile_Close(void *file);
 void __fastcall provisional_sub_32610(void *file);
-}
-
-static inline int validateHeader(void *file) {
-    if (!CFile_ReadData(file, &g_saveHeader, sizeof(g_saveHeader)) ||
-        g_saveHeader.directory >= 4 || !memchr(g_saveHeader.name, 0, sizeof(g_saveHeader.name)) ||
-        strpbrk(g_saveHeader.name, "\\/:") || !strcmp(g_saveHeader.name, ".."))
-        return 1;
-    unsigned checksum = ReadWord(file);
-    if (BlockChecksum(&g_saveHeader, sizeof(g_saveHeader)) != checksum)
-        return 1;
-    if ((g_saveHeader.expansion && !g_hasExpansionCd) ||
-        (!g_saveHeader.expansion && !g_hasOriginalCd) ||
-        g_saveHeader.major != 3 || g_saveHeader.minor != 7)
-        return 3;
-    if (g_saveHeader.settings.gameType == 0xe7 && g_saveHeader.settings.missionFlag != 0)
-        g_saveHeader.settings.gameType = 0xeb;
-    if (g_saveHeader.settings.gameType < 0xeb || g_saveHeader.settings.gameType > 0xee)
-        return 3;
-    return 0;
 }
 
 extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
@@ -73,7 +49,7 @@ extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
     void *file = provisional_sub_325a0();
     if (file) {
         if (CFile_OpenRead(file, path)) {
-            result = validateHeader(file);
+            result = Save_ReadAndValidateHeader(file);
             // Reject corrupt snapshots before leaving the current match.
             if (!result && !loadData && !g_saveHeader.argument && !g_saveHeader.settings.missionFlag &&
                 !Save_LoadBody(file, true))

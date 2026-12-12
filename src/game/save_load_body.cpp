@@ -45,7 +45,7 @@ SquadMember *__fastcall UnitTeamIterator_Next(EntityIterator *it);
 void __fastcall Unit_UnlinkTileOccupant(SquadMember *unit);
 void __fastcall Unit_LinkTileOccupant(SquadMember *unit);
 
-unsigned __fastcall ReadWord(void *file);
+int __fastcall ReadData(void *file, void *buffer, int size);
 int __fastcall CFile_ReadData(void *file, void *buffer, int size);
 uint32_t __fastcall BlockChecksum(const void *data, unsigned size);
 
@@ -58,9 +58,9 @@ int __fastcall Save_LoadBody(void *in, bool validateOnly) {
         return 0;
     }
 
-    uint32_t magic = ReadWord(in);
-    uint32_t payloadSize = ReadWord(in);
-    uint32_t expectedCrc = ReadWord(in);
+    uint32_t prefix[3];
+    if (ReadData(in, prefix, sizeof(prefix)) != sizeof(prefix)) return 0;
+    const auto &[magic, payloadSize, expectedCrc] = prefix;
 
     if (magic != kLp64SaveMagic || payloadSize < sizeof(SavedCoreHeader) ||
         payloadSize > 16u * 1024u * 1024u) {

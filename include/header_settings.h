@@ -54,7 +54,12 @@ struct SaveHeader {
     SaveHeaderSettings settings; // +0x1c (952 bytes)
 };
 
-DR_I386_SIZE_CHECK(DrSaveHeaderSettingsSizeCheck, sizeof(SaveHeaderSettings) == 0x3b8);
-DR_I386_SIZE_CHECK(DrSaveHeaderSizeCheck, sizeof(SaveHeader) == 0x3d4);
+static_assert(sizeof(SaveHeaderSettings) == 0x3b8);
+static_assert(sizeof(SaveHeader) == 0x3d4);
+
+// Header readers return 0 for success, 1 for invalid data and 3 for
+// incompatible versions or editions.
+extern "C" int __fastcall Save_ReadAndValidateHeader(void *file);
+int readSaveMetadata(const char *path, SaveHeader &header);
 
 #endif

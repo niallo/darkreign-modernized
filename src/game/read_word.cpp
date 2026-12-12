@@ -12,7 +12,7 @@ struct SizedFileStream {
 
 unsigned int __fastcall ReadWord(SizedFileStream *file) {
     unsigned int value;
-    fread(&value, 1, sizeof(unsigned int), file->stream);
+    if (fread(&value, sizeof(value), 1, file->stream) != 1) return 0;
     return value;
 }
 

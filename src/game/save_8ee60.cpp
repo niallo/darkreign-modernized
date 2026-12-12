@@ -1,3 +1,4 @@
+#include "save_orders.h"
 // LP64 override for src/save_8ee60.cpp (provisional_SaveBody_8ee60).
 // Writes a portable, CRC-verified LP64 game-state snapshot right after the
 // 980-byte retail SaveHeader written by provisional_Save_c_routine_at_0x8f6b0.
@@ -83,8 +84,10 @@ int __fastcall provisional_SaveBody_8ee60(void *out) {
         su.flags = u->flags;
         su.order = u->order;
         su.orderTick = u->orderTick;
-        su.destinationX = u->destinationX;
-        su.destinationY = u->destinationY;
+        // The order target union can hold a live object pointer. The journal
+        // rebuilds it. Keep the two legacy slots zero for stable record sizes.
+        su.destinationX = 0;
+        su.destinationY = 0;
         su.tenacity = u->tenacity;
         su.autonomy = u->autonomy;
         su.selfPreservation = u->selfPreservation;
@@ -126,6 +129,8 @@ int __fastcall provisional_SaveBody_8ee60(void *out) {
         memcpy(dst, buildings.data(), buildings.size() * sizeof(SavedBuildingState));
     }
 
+    appendOrders(payload);
+    if (payload.size() > 16u * 1024u * 1024u) return 0;
     uint32_t payloadSize = static_cast<uint32_t>(payload.size());
     uint32_t crc = BlockChecksum(payload.data(), payloadSize);
 

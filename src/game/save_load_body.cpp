@@ -1,3 +1,4 @@
+#include "save_orders.h"
 // LP64 override for src/save_load_body.cpp (Save_LoadBody).
 // Reads and CRC-verifies the LP64 game-state snapshot written by
 // save_8ee60.cpp, restores live game state onto the reloaded
@@ -83,7 +84,7 @@ int __fastcall Save_LoadBody(void *in) {
 
     SavedCoreHeader hdr;
     memcpy(&hdr, payload.data(), sizeof(hdr));
-    if (hdr.magic != kLp64SaveMagic || hdr.version != kLp64SaveVersion) {
+    if (hdr.magic != kLp64SaveMagic || (hdr.version != 1 && hdr.version != kLp64SaveVersion)) {
         fprintf(stderr, "[lp64-load] unsupported version=%u\n", hdr.version);
         return 0;
     }
@@ -91,11 +92,19 @@ int __fastcall Save_LoadBody(void *in) {
     size_t expectedSize = sizeof(hdr) +
                           static_cast<size_t>(hdr.unitCount) * sizeof(SavedUnitState) +
                           static_cast<size_t>(hdr.buildingCount) * sizeof(SavedBuildingState);
-    if (expectedSize != payloadSize) {
+    if (expectedSize > payloadSize || (hdr.version == 1 && expectedSize != payloadSize)) {
         fprintf(stderr, "[lp64-load] payload size mismatch (%zu vs %u)\n",
                 expectedSize, payloadSize);
         return 0;
     }
+
+    // Direct test loads patch a live scenario. Menu loads start from tick
+    // zero and can reconstruct the simulation using the recorded commands.
+    bool replay = hdr.version >= 2 && !g_gameTick;
+    if (hdr.viewTeam < 0 || hdr.viewTeam >= 9 || hdr.mapWidth != g_mapWidth ||
+        hdr.mapHeight != g_mapHeight || (replay && hdr.gameTick > 2000000) ||
+        !restoreOrders(std::span(payload).subspan(expectedSize), hdr.gameTick, replay))
+        return 0;
 
     // Restore core simulation state
     g_gameTick = hdr.gameTick;
@@ -112,7 +121,7 @@ int __fastcall Save_LoadBody(void *in) {
             g_teamData[t].values68[k] = hdr.teams[t].values68[k];
         }
     }
-    if (creditTeams) {
+    if (!replay && creditTeams) {
         for (int t = 0; t < 8; ++t) {
             unsigned char *ai = static_cast<unsigned char *>(creditTeams[t]);
             if (ai) {
@@ -156,10 +165,9 @@ int __fastcall Save_LoadBody(void *in) {
             int wasOnMap = (u->flags & 2) != 0;
             u->teamIndex = static_cast<unsigned char>(su.teamIndex);
             u->flags = su.flags;
-            u->order = su.order;
-            u->orderTick = su.orderTick;
-            u->destinationX = su.destinationX;
-            u->destinationY = su.destinationY;
+            // Keep the live order and its target together. Older snapshots
+            // could store the low half of a pointer in destinationX.
+            if (u->order == su.order) u->orderTick = su.orderTick;
             u->tenacity = su.tenacity;
             u->autonomy = su.autonomy;
             u->selfPreservation = su.selfPreservation;

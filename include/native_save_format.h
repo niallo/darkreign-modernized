@@ -3,13 +3,13 @@
 #include <bit>
 #include <stdint.h>
 
-// Version 1 is serialized as consecutive little-endian records. Keep the
+// Version 2 appends a command journal to the version 1 snapshot, which is serialized as consecutive little-endian records. Keep the
 // representation identical across LLP64 and LP64 and bump the version for
 // incompatible changes. No host pointers, native long fields or padding.
 namespace NativeSave {
 
 inline constexpr uint32_t kLp64SaveMagic = 0x44523634u; // "DR64"
-inline constexpr uint32_t kLp64SaveVersion = 1u;
+inline constexpr uint32_t kLp64SaveVersion = 2u;
 
 struct SavedTeamState {
     int32_t type;

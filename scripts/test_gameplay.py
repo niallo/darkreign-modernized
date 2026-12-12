@@ -84,23 +84,37 @@ def main():
 
     # Use real menu controls and restart with the same profile. Direct save
     # commands bypass edit boxes, directory enumeration and list selection.
-    panel = ("flip:980:mousedown:320,200;flip:983:mouseup:320,200;"
-             "flip:1350:mousedown:322,423;flip:1353:mouseup:322,423;"
-             "flip:1650:mousedown:605,17;flip:1653:mouseup:605,17;"
-             "flip:1700:mousedown:551,216;flip:1703:mouseup:551,216;")
-    save_ui = (panel + "flip:1750:mousedown:364,82;flip:1753:mouseup:364,82;"
-               "flip:1770:key:x;flip:1780:key:enter;"
-               "flip:1820:mousedown:380,296;flip:1823:mouseup:380,296;flip:1970:quit")
-    load_ui = (panel + "flip:1750:mousedown:364,108;flip:1753:mouseup:364,108;"
-               "flip:1790:mousedown:380,272;flip:1793:mouseup:380,272;flip:2000:quit")
-    ui_flags = ["--max-ticks", "3000", "--script-input"]
-    saved = run("menu", [*ui_flags, save_ui], [r"saved tick=[1-9]"])
+    def clicks(events):
+        actions = []
+        for flip, x, y in events:
+            actions.extend([f"flip:{flip}:mousedown:{x},{y}", f"flip:{flip+3}:mouseup:{x},{y}"])
+        return ";".join(actions) + ";"
+
+    def menu(start, flip, save):
+        panel = start + clicks([(flip, 605, 17), (flip+50, 551, 216)])
+        if save:
+            return (panel + clicks([(flip+100, 364, 82)]) +
+                    f"flip:{flip+120}:key:x;flip:{flip+130}:key:enter;" +
+                    clicks([(flip+170, 380, 296)]))
+        return panel + clicks([(flip+100, 364, 108), (flip+140, 380, 272)])
+
+    start = clicks([(980, 320, 200), (1350, 322, 423)])
+    move = clicks([(1480, 292, 202), (1510, 319, 245)])
+    ui_flags = ["--max-ticks", "11000", "--script-input"]
+    saved = run("menu", [*ui_flags, menu(start + move, 5850, True) +
+                         "tick:10100:save:continuous.sav;flip:7990:quit"],
+                [r"saved tick=9240", "saved tick=10100"])
     if not (output / "menu" / "save" / "darkx.sav").is_file():
         failures.append("menu filename")
-    loaded = run("menu", [*ui_flags, load_ui], [r"restored tick=[1-9]"])
-    if re.findall(r"saved tick=(\d+).*crc=(0x\w+)", saved) != re.findall(
-            r"restored tick=(\d+).*crc=(0x\w+)", loaded):
-        failures.append("menu checksum or tick")
+    loaded = run("menu", [*ui_flags, menu(start, 1650, False) +
+                          "tick:10100:save:resumed.sav;flip:7990:quit"],
+                 [r"replayed 9240 ticks \([1-9]", restored.replace("100", "9240"), "saved tick=10100"])
+    if re.findall(r"saved tick=9240.*crc=(0x\w+)", saved) != re.findall(
+            r"restored tick=9240.*crc=(0x\w+)", loaded):
+        failures.append("menu checksum")
+    uninterrupted, resumed = [output / "menu" / f"{n}.sav" for n in ("continuous", "resumed")]
+    if not uninterrupted.is_file() or not resumed.is_file() or uninterrupted.read_bytes() != resumed.read_bytes():
+        failures.append("continued simulation after menu load")
 
     # Timings use rendered flips during the shell because simulation ticks
     # start after the mission briefing. These match the combined English GOG data.
@@ -111,15 +125,16 @@ def main():
                        (3900, 319, 202), (4300, 192, 390)], 5100),
     }
     for edition, (events, end) in campaigns.items():
-        actions = []
-        for flip, x, y in events:
-            actions.extend([f"flip:{flip}:mousedown:{x},{y}", f"flip:{flip+3}:mouseup:{x},{y}"])
-        actions.extend([f"flip:{end}:shot:mission.png", f"flip:{end+20}:quit"])
+        start = clicks(events) + f"flip:{end}:shot:mission.png;"
+        actions = menu(start, end + 10, True) + f"flip:{end+330}:quit"
         flags = ["--original"] if edition == "original" else []
         name = f"campaign-{edition}"
-        run(name, [*flags, "--max-ticks", "3000", "--script-input", ";".join(actions)],
+        run(name, [*flags, "--max-ticks", "3000", "--script-input", actions],
             [f"edition={edition}", r"captured mission.png .*tick=[1-9]\d{3,}",
              r"smkFrames=[1-9]\d+", r"smkAudioBytes=[1-9]\d+", r"sfxStarted=[1-9]"])
+        run(name, [*flags, "--max-ticks", "3000", "--script-input",
+                   menu(clicks(events), end, False) + f"flip:{end+350}:quit"],
+            [r"replayed [1-9]\d+ ticks", restored.replace("100", r"[1-9]\d+")])
         if not (output / name / "mission.png").is_file():
             failures.append(f"{name} screenshot")
 

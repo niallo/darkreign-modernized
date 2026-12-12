@@ -1,0 +1,139 @@
+#include "save_orders.h"
+#include "orders_payload_views.h"
+#include "unit_id_handle.h"
+#include <cstring>
+#include <cstdio>
+
+struct UnitListNode {
+    UnitId id;
+    UnitListNode *next;
+};
+
+extern "C" {
+extern unsigned g_gameTick;
+FileRecord *__fastcall File_AllocateRecord(unsigned kind, unsigned size, unsigned team);
+void __fastcall File_AppendRecord(FileRecordList *, FileRecord *);
+void Tactics_RunSinglePlayerTick();
+}
+
+namespace NativeSave {
+namespace {
+// Commands are queued before the tick that consumes them. Selection lists
+// contain pointers in memory, so persist only the stable unit IDs.
+struct Command {
+    uint32_t tick;
+    uint16_t size;
+    uint8_t kind;
+    uint8_t team;
+};
+static_assert(sizeof(Command) == 8);
+std::vector<unsigned char> history;
+
+bool valid(Command cmd, const unsigned char *data) {
+    if (cmd.team >= 9 || cmd.kind > 71 || (cmd.kind >= 66 && cmd.kind <= 68))
+        return false; // Never dispatch network save, leave or progress hooks.
+    if (cmd.kind == 1) return cmd.size % 4 == 0;
+    if (cmd.size > 12) return false;
+    switch (cmd.kind) {
+    case 0: return cmd.size == 0;
+    case 3: case 4: case 5: return cmd.size == 6;
+    case 11: case 12: return cmd.size == (cmd.kind == 11 ? 8 : 1) && data[0] < 30;
+    case 14: return cmd.size == 12;
+    case 15: return cmd.size == 8;
+    case 21: case 24: return cmd.size && data[0] < 9;
+    case 61: {
+        int speed;
+        if (cmd.size != sizeof(speed)) return false;
+        memcpy(&speed, data, sizeof(speed));
+        return speed > 0 && speed <= 60;
+    }
+    default: return true;
+    }
+}
+
+void enqueue(Command cmd, const unsigned char *data) {
+    FileRecord *record = File_AllocateRecord(cmd.kind, cmd.kind == 1 ? 12 : cmd.size, cmd.team);
+    memset(record->payload, 0, sizeof(record->payload));
+    if (cmd.kind == 1) {
+        auto *list = reinterpret_cast<UnitList *>(record->payload);
+        UnitList_Init(list);
+        for (unsigned i = 0; i < cmd.size; i += 4) {
+            unsigned id;
+            memcpy(&id, data + i, 4);
+            UnitList_Append(list, 0, id);
+        }
+    } else {
+        memcpy(record->payload, data, cmd.size);
+    }
+    File_AppendRecord(&g_fileRecordChain1, record);
+}
+} // namespace
+
+void resetOrders() { history.clear(); }
+
+void captureOrders() {
+    for (auto *r = g_fileRecordChain1.head; r; r = r->next) {
+        Command cmd{g_gameTick, r->payloadSize, r->kind, r->flags};
+        const auto &list = ORDERS_PAYLOAD(UnitList, r);
+        if (cmd.kind == 1) {
+            if (list.count > UINT16_MAX / 4) continue;
+            cmd.size = static_cast<uint16_t>(list.count * 4);
+        }
+        if (!valid(cmd, r->payload)) continue;
+        const auto pos = history.size();
+        history.resize(pos + sizeof(cmd) + cmd.size);
+        memcpy(history.data() + pos, &cmd, sizeof(cmd));
+        auto *dest = history.data() + pos + sizeof(cmd);
+        if (cmd.kind == 1) {
+            for (auto *node = list.head; node; node = node->next) {
+                memcpy(dest, &node->id.id, 4);
+                dest += 4;
+            }
+        } else {
+            memcpy(dest, r->payload, cmd.size);
+            // Remove unused bytes from recycled command records.
+            if (cmd.kind == 3 || cmd.kind == 4) dest[1] = 0;
+            if (cmd.kind >= 5 && cmd.kind <= 7 && cmd.size > 5) memset(dest + 5, 0, cmd.size - 5);
+            if (cmd.kind >= 14 && cmd.kind <= 17 && cmd.size >= 4) memset(dest + 1, 0, 3);
+        }
+    }
+}
+
+void appendOrders(std::vector<unsigned char> &out) {
+    out.insert(out.end(), history.begin(), history.end());
+}
+
+bool restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simulate) {
+    // Validate the complete sequence before changing any game state.
+    uint32_t previous = 0;
+    for (size_t pos = 0; pos < data.size();) {
+        Command cmd;
+        if (data.size() - pos < sizeof(cmd)) return false;
+        memcpy(&cmd, data.data() + pos, sizeof(cmd));
+        pos += sizeof(cmd);
+        if (cmd.size > data.size() - pos || cmd.tick >= tick || cmd.tick < previous ||
+            !valid(cmd, data.data() + pos)) return false;
+        pos += cmd.size;
+        previous = cmd.tick;
+    }
+    history.assign(data.begin(), data.end());
+    if (!simulate) return true;
+
+    // Regenerate AI, paths, production queues and dynamic entities before
+    // applying the snapshot. Keep input polling and rendering out of replay.
+    size_t pos = 0;
+    while (g_gameTick < tick) {
+        while (pos < history.size()) {
+            Command cmd;
+            memcpy(&cmd, history.data() + pos, sizeof(cmd));
+            if (cmd.tick != g_gameTick) break;
+            pos += sizeof(cmd);
+            enqueue(cmd, history.data() + pos);
+            pos += cmd.size;
+        }
+        Tactics_RunSinglePlayerTick();
+    }
+    fprintf(stderr, "[save] replayed %u ticks (%zu order bytes)\n", tick, pos);
+    return true;
+}
+} // namespace NativeSave

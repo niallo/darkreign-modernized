@@ -1,3 +1,4 @@
+#include "save_orders.h"
 #include "state_views.h"
 #include <cstdint>
 #include <cstdlib>
@@ -44,16 +45,21 @@ static unsigned char s_tacticsNetRoundSlowdown = 0;
 extern int g_tacticsLastGameSpeed;
 extern int g_gameSpeed;
 
+void Tactics_RunSinglePlayerTick() {
+    Tactics_UpdateSystems();
+    Orders_RebuildTeamUnitLists();
+    if (Orders_TransferPendingToDispatch()) {
+        while (Orders_DispatchNextCommand()) {}
+    }
+}
+
 void Tactics_PumpInputMessages(void) {
     Igizone_PollDeferredNetPause();
 
     if (!NetSession_IsActive()) {
-        Tactics_UpdateSystems();
+        NativeSave::captureOrders();
+        Tactics_RunSinglePlayerTick();
         dr_mp_on_tick();
-        Orders_RebuildTeamUnitLists();
-        if (Orders_TransferPendingToDispatch()) {
-            while (Orders_DispatchNextCommand()) {}
-        }
         return;
     }
 

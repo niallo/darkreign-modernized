@@ -2059,6 +2059,7 @@ set(DR_GAME_SOURCES
     "${CMAKE_SOURCE_DIR}/src/game/save_84030.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/save_8baf0.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/save_8cb10.cpp"
+    "${CMAKE_SOURCE_DIR}/src/game/save_orders.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/save_8ee60.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/save_90140.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/save_block.cpp"

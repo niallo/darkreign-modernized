@@ -2,8 +2,18 @@
 
 A modernized, native **SDL3** port of *Dark Reign: The Future of Warfare* and *Rise of the Shadowhand*, built from an AI-assisted decompilation of the original 1997/1998 game engine and verified through automated parity testing and human playtesting.
 
-> **Legal & Asset Notice**
-> Building and running unit tests needs only the source and build tools. To play, supply the game assets from your own GOG or original CD installation. The repository includes no game assets or Windows binaries.
+## Quick Start
+
+**Both installers require original Dark Reign game data.** Install your copy from GOG or the original retail CDs first. The installers include the modernized engine only. On macOS, you can also [extract a GOG offline installer](docs/setup.md#install-game-assets).
+
+Choose your platform below or visit the [latest GitHub release](https://github.com/niallo/darkreign-modernized/releases/latest).
+
+| Download | Install and play |
+| --- | --- |
+| [Windows x64 installer (.exe)](https://github.com/niallo/darkreign-modernized/releases/latest/download/DarkReign-Modernized-Windows-x64-Setup.exe) | Run Setup. Confirm the detected game folder or click **Browse** to select it. Launch **Dark Reign Modernized** from the Start menu. |
+| [macOS Apple Silicon (.dmg)](https://github.com/niallo/darkreign-modernized/releases/latest/download/DarkReign-Modernized-macOS-arm64.dmg) | Open the disk image, drag **Dark Reign.app** into **Applications**, then launch it. Select your game folder when prompted. |
+
+Choose the folder containing both `TACTICS.CFG` and `dark/PACKMAN.CFG`. Keep it available after setup. The game reads these files in place and remembers the folder for future launches.
 
 ## Platform Support
 
@@ -23,7 +33,9 @@ A modernized, native **SDL3** port of *Dark Reign: The Future of Warfare* and *R
 - **Campaigns, Expansion, Skirmish & Mods:** Freedom Guard and Imperium campaigns, *Rise of the Shadowhand* expansion (with `--original` flag for base-game mode), Instant Action skirmish, custom missions, mod compatibility, and cross-platform 64-bit Save/Load.
 - **Direct-IP Multiplayer:** TCP lockstep multiplayer via `SDL3_net` with optional UPnP port forwarding (`miniupnpc`).
 
-## Quick Start (macOS Apple Silicon)
+## Build from Source (macOS Apple Silicon)
+
+Building and running unit tests requires only the source and build tools. You need game data to play.
 
 ### 1. Install Prerequisites
 
@@ -67,7 +79,7 @@ Optionally package a local macOS app bundle at `/Applications/Dark Reign.app` or
 ./scripts/package_macos_dmg.sh      # redistributable build/dist/DarkReign-Modernized-macOS-arm64.dmg
 ```
 
-## Quick Start (Windows x64 Preview)
+## Windows x64 Preview
 
 ### Install and Play
 
@@ -88,7 +100,7 @@ Install the [MSYS2 CLANG64 dependencies](docs/windows-port.md#build-from-source)
 
 Extract `build/dist/DarkReign-Modernized-Windows-x64.zip` to run the game with its runtime DLLs. See the [Windows x64 guide](docs/windows-port.md) for Debug builds, Inno Setup installer packaging, gameplay tests, and validation results.
 
-## Quick Start (Linux x64 — Headless)
+## Build from Source (Linux x64 — Headless)
 
 The Linux x64 build compiles with Clang and runs automated tests headlessly using SDL's dummy video and audio drivers:
 

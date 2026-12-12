@@ -125,6 +125,11 @@ def main():
         return panel + clicks([(flip+100, 364, 108), (flip+140, 380, 272)])
 
     start = clicks([(980, 320, 200), (1130, 541, 245), (1180, 538, 297), (1350, 322, 423)])
+    run("pause", ["--max-ticks", "5000", "--script-input", start +
+                  "flip:1700:key:pause;flip:1790:shot:paused.png;flip:1990:shot:still.png;"
+                  "flip:2030:key:pause;flip:2190:shot:resumed.png;flip:2290:quit"],
+        [r"captured paused.png .*tick=596,", r"captured still.png .*tick=596,",
+         r"captured resumed.png .*tick=916,"])
     load_screen = clicks([(980, 320, 100), (1380, 320, 252), (1620, 65, 132), (1740, 239, 426)])
     settings = r"Configured Instant Action: map=2ALASKA .*credits=15000 rigs=0 fog=0"
     move = clicks([(1480, 292, 202), (1510, 319, 245)])

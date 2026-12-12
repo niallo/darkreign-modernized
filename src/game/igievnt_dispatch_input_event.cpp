@@ -1,22 +1,12 @@
+#include "pending_event.h"
 // GOG 2.1.0.46 DKREIGN.EXE RVA [0xbfba0, 0xbfdcd) (557 bytes).
 // Provisional symbol: provisional_sub_bfba0 (semantic: IgiEvnt_DispatchInputEvent).
 // Source unit: Igievnt.c (in-game interface input event dispatch).
-// Calling convention: void __fastcall IgiEvnt_DispatchInputEvent(const IgiInputEvent *event)
+// Calling convention: void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *event)
 //   Verified at sole direct caller RVA 0xbfe6d: lea ecx, [ebp-0x24]; call 0x4bfba0.
 // External dependencies:
 //   - 17 bound symbols resolved via config/bindings.json
 //   - 12 unbound symbols (7 callees, 5 globals) declared with semantic names for binding review.
-
-struct IgiInputEvent {
-    int type;               // +0x00 (0x80 = keyboard/hotkey event)
-    int mouseX;             // +0x04
-    int mouseY;             // +0x08
-    int field0c;            // +0x0c
-    unsigned char keyChar;  // +0x10
-    unsigned char pad11[3]; // +0x11..+0x13
-    int keyCode;            // +0x14
-    int param18;            // +0x18
-};
 
 extern "C" {
 // Bound callees (config/bindings.json)
@@ -57,15 +47,15 @@ extern int g_igiEventZone;                 // RVA 0x346fd0
 extern unsigned char g_igiEventProcessed;  // RVA 0x346fe8
 }
 
-extern "C" void __fastcall IgiEvnt_DispatchInputEvent(const IgiInputEvent *event)
+extern "C" void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *event)
 {
     g_igiEventProcessed = 1;
-    g_igiInputMouseX = event->mouseX;
-    g_igiInputMouseY = event->mouseY;
-    g_igiInputEventType = event->type;
-    g_igiEventKeyChar = event->keyChar;
-    g_igiEventKeyCode = event->keyCode;
-    igi_346fcc = event->param18;
+    g_igiInputMouseX = event->x;
+    g_igiInputMouseY = event->y;
+    g_igiInputEventType = event->flags;
+    g_igiEventKeyChar = event->ascii;
+    g_igiEventKeyCode = event->scanCode;
+    igi_346fcc = event->modifiers;
 
     g_igiEventZone = IgiZone_FindAtPoint(g_igiInputMouseX, g_igiInputMouseY);
 

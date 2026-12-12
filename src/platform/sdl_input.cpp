@@ -2,6 +2,7 @@
 extern void dr_ai_campaign_on_tick(unsigned tick) __attribute__((weak));
 extern void dr_gameplay_test_on_tick(unsigned tick) __attribute__((weak));
 #include "sdl_input.h"
+#include "pending_event.h"
 #include "sdl_video.h"
 
 #include <SDL3/SDL.h>
@@ -43,20 +44,6 @@ struct DrMousePollPacket {
     uint32_t unknown;
     int32_t buttons;
     uint8_t modifiers;
-};
-
-// Unified LP64 PendingEvent matching src/igievnt_dispatch_input_event.cpp (IgiInputEvent)
-struct DrPendingEvent {
-    uint32_t flags;            // +0x00
-    int32_t x;                 // +0x04
-    int32_t y;                 // +0x08
-    uint32_t mouseWord;        // +0x0c
-    uint8_t ascii;             // +0x10
-    uint8_t pad11[3];          // +0x11..+0x13
-    int32_t scanCode;          // +0x14
-    uint32_t modifiers;        // +0x18
-    uint32_t mouseButtonEvent; // +0x1c
-    DrPendingEvent *next;      // +0x20 (8 bytes -> sizeof == 40)
 };
 
 struct ScriptAction {
@@ -123,8 +110,6 @@ extern "C" {
 uint32_t timeGetTime(void);
 void *Game_AllocateZeroed(unsigned count, unsigned size);
 void Game_FreeSlot(void *slot);
-DrPendingEvent *g_eventQueueHead = {};
-DrPendingEvent *g_eventQueueTail = {};
 extern int g_tacticsWindowActive;
 void dr_sdl_video_capture_now(const char *path);
 void dr_sdl_video_request_quit(void);
@@ -313,6 +298,7 @@ static void updateOsCursorVisibility() {
 }
 
 static SDL_Scancode parseNamedKey(const std::string &name) {
+    if (name == "pause") return SDL_SCANCODE_PAUSE;
     if (name == "up") return SDL_SCANCODE_UP;
     if (name == "down") return SDL_SCANCODE_DOWN;
     if (name == "left") return SDL_SCANCODE_LEFT;
@@ -413,6 +399,7 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
             }
             break;
         }
+        if (ev->key.scancode == SDL_SCANCODE_PAUSE && ev->key.repeat) break;
         int dik = sdlScancodeToDik(ev->key.scancode);
         if (dik > 0 && dik < 256) {
             g_in.keyRawState[dik] = 0x80u;
@@ -691,13 +678,14 @@ static int popMousePacket(DrMousePollPacket *out) {
     return 1;
 }
 
+PendingEvent *g_eventQueueHead = nullptr;
+PendingEvent *g_eventQueueTail = nullptr;
+
 void Event_ClearQueue(void) {
     Mouse_ClearPacketQueue();
     Key_ClearEvents();
-    DrPendingEvent tmp{};
-    extern int Event_Dequeue(void **tail, void **head, void *out);
-    while (Event_Dequeue(reinterpret_cast<void **>(&g_eventQueueHead),
-                         reinterpret_cast<void **>(&g_eventQueueTail), &tmp)) {
+    PendingEvent tmp{};
+    while (Event_Dequeue(&g_eventQueueTail, &g_eventQueueHead, &tmp)) {
     }
 }
 
@@ -705,21 +693,8 @@ void sub_64490(void) {
     Event_ClearQueue();
 }
 
-void Event_CollectPending(void **tailVoid, void **headVoid);
-void provisional_sub_64230(void **tailVoid, void **headVoid) {
-    Event_CollectPending(tailVoid, headVoid);
-}
-
-int Event_PeekPending(const void *headVoid, void *outVoid) {
-    if (!headVoid || !outVoid) return 0;
-    std::memcpy(outVoid, headVoid, sizeof(DrPendingEvent));
-    return 1;
-}
-
-void Event_CollectPending(void **tailVoid, void **headVoid) {
-    if (!tailVoid || !headVoid) return;
-    auto **tail = reinterpret_cast<DrPendingEvent **>(tailVoid);
-    auto **head = reinterpret_cast<DrPendingEvent **>(headVoid);
+void Event_CollectPending(PendingEvent **tail, PendingEvent **head) {
+    if (!tail || !head) return;
 
     dr_platform_poll_events();
 
@@ -729,7 +704,7 @@ void Event_CollectPending(void **tailVoid, void **headVoid) {
         uint32_t mask = 1u;
         while (remaining) {
             if (remaining & 1u) {
-                auto *ev = static_cast<DrPendingEvent *>(Game_AllocateZeroed(1, sizeof(DrPendingEvent)));
+                auto *ev = static_cast<PendingEvent *>(Game_AllocateZeroed(1, sizeof(PendingEvent)));
                 if (ev) {
                     ev->x = pkt.x;
                     ev->y = pkt.y;
@@ -761,7 +736,7 @@ void Event_CollectPending(void **tailVoid, void **headVoid) {
 
     DrKeyEvent key{};
     while (Key_PopEvent(&key)) {
-        auto *ev = static_cast<DrPendingEvent *>(Game_AllocateZeroed(1, sizeof(DrPendingEvent)));
+        auto *ev = static_cast<PendingEvent *>(Game_AllocateZeroed(1, sizeof(PendingEvent)));
         if (ev) {
             ev->x = g_in.mouseX;
             ev->y = g_in.mouseY;

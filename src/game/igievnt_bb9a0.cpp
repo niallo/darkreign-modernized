@@ -117,12 +117,6 @@ struct IgiUnitTeamIterator {
     unsigned char raw[0x20];
 };
 
-struct IgiInputEvent {
-    unsigned char pad00[0x14];
-    int keyCode;                     // +0x14
-    unsigned char pad18[0x08];
-};
-
 struct IgiPoint {
     int x;
     int y;
@@ -194,8 +188,6 @@ void __fastcall Effect_PlayAt(void *effectHandle, int tileX, int tileY);        
 void __fastcall provisional_Buildid_064040(void *buildId);                                 // RVA 0x064040 (BuildId_Clear)
 int __fastcall provisional_sub_64100(void *buildId);                                             // RVA 0x064100
 int __fastcall BuildId_GetId(void *buildId);                                               // RVA 0x0641c0
-int __fastcall Event_PeekPending(void *queueHead, IgiInputEvent *outEvent);                // RVA 0x064500
-void __fastcall Event_Dequeue(void **queueHead, void **queueTail, IgiInputEvent *outEvent); // RVA 0x064520 (Event_Dequeue)
 unsigned char __fastcall IgiZone_IsActive(int zoneId);                                     // RVA 0x0668e0
 void __fastcall IgiZone_DispatchEvent(int zoneId, int eventArg);                           // RVA 0x066960
 void __fastcall IgiZone_SetStatus(int zoneId, int status);                                 // RVA 0x066ad0
@@ -311,8 +303,6 @@ extern int g_runMode;                                 // RVA 0x34e60c
 extern signed char slot_34f16f;                       // RVA 0x34f16f (game paused flag)
 
 // Unbound globals (recorded in missing_bindings)
-extern void *g_eventQueueHead;                        // RVA 0x1e2f40
-extern void *g_eventQueueTail;                        // RVA 0x1e2f44
 extern int g_igiCheatBufLen;                          // RVA 0x1f84c8 (initialized -1)
 extern unsigned long g_igiQuitStartTime;              // RVA 0x30e1d8
 extern char g_igiCheatBuf[260];                       // RVA 0x30e2e8 (buf[-1] = 0x30e2e7 when pre-incremented)
@@ -925,16 +915,9 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
         }
         return;
 
-    case 0x1d: // Pause/Break prefix (0x1d followed by 0x45 in event queue)
-    {
-        IgiInputEvent pending;
-        if (Event_PeekPending(g_eventQueueHead, &pending) && pending.keyCode == 0x45) {
-            int newPaused = (slot_34f16f == 0) ? 1 : 0;
-            Event_Dequeue(&g_eventQueueHead, &g_eventQueueTail, &pending);
-            ToggleGamePause(newPaused, DR_STR(g_igiStrPauseEmptyBreak, ""));
-        }
+    case 0x45: // SDL delivers Pause as one key, without a Ctrl prefix.
+        ToggleGamePause(slot_34f16f == 0 ? 1 : 0, DR_STR(g_igiStrPauseEmptyBreak, ""));
         return;
-    }
 
     case 0x1e: // A: attack / Shift+A
         DispatchZoneIfActive((igi_346fcc & 0x03) ? 0x1c : 0x1b);

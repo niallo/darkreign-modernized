@@ -1,3 +1,4 @@
+#include "pending_event.h"
 #include "dr_types.h"
 // Reconstructed from GOG 2.1.0.46 DKREIGN.EXE RVA [0x18aff0, 0x18b3c4) (980 bytes).
 // Original unit: D:\Dev\Projects\DarkReign\Shell\redwin.c (adjacent to RedWin_CreateControl
@@ -69,19 +70,6 @@ DR_I386_SIZE_CHECK(DrRedwinControlInstanceSizeCheck, sizeof(RedwinControlInstanc
 static_assert(offsetof(RedwinControlInstance, modalResult) == 0x88);
 static_assert(offsetof(RedwinControlInstance, handler) == 0x90);
 
-struct RedwinPendingEvent {
-    uint32_t flags;                       // +0x00 (0x80 = key press)
-    int32_t x;                            // +0x04
-    int32_t y;                            // +0x08
-    uint32_t mouseWord;                   // +0x0c
-    uint8_t ascii;                        // +0x10
-    int32_t scanCode;                     // +0x14
-    uint32_t modifiers;                   // +0x18
-    uint32_t mouseButtonEvent;            // +0x1c
-    RedwinPendingEvent *next;             // +0x20
-};
-
-DR_I386_SIZE_CHECK(DrRedwinPendingEventSizeCheck, sizeof(RedwinPendingEvent) == 36);
 
 enum {
     REDWIN_MSG_LBUTTONDOWN = 0x00000028UL,
@@ -95,14 +83,6 @@ enum {
 };
 
 extern "C" {
-
-// RVA 0x64230 (semantic alias for existing claim @provisional_sub_64230@8)
-void __fastcall Event_CollectPending(RedwinPendingEvent **tail, RedwinPendingEvent **head);
-
-// RVA 0x64520 (@Event_Dequeue@12)
-int __fastcall Event_Dequeue(RedwinPendingEvent **tail,
-                             RedwinPendingEvent **head,
-                             RedwinPendingEvent *event);
 
 // RVA 0x860d0 (@Mouse_SamplePollPoint@12)
 void __fastcall Mouse_SamplePollPoint(int *x, int *y, int *buttons);
@@ -171,9 +151,9 @@ int __fastcall Redwin_RunModalLoop(RedwinControlInstance *rootControl) {
     int lastMouseX = -1;
     int lastMouseY = -1;
     int lastMouseButtons = 0;
-    RedwinPendingEvent *eventTail = 0;
-    RedwinPendingEvent *eventHead = 0;
-    RedwinPendingEvent event;
+    PendingEvent *eventTail = 0;
+    PendingEvent *eventHead = 0;
+    PendingEvent event;
 
     if (rootControl == 0) {
         return 0;

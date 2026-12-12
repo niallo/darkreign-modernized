@@ -4,22 +4,7 @@
 // Provisional symbol: sub_712a0.
 // Resides at the end of the EditBox TU (0x70c20..0x71329), whose .data starts
 // at 0x1e6c20 (cursor palette color 0x0f followed by EditDigit/EditSpace/...).
-struct EditBox {
-    int left;               // +0x00
-    int y;                  // +0x04
-    int width;              // +0x08
-    int textX;              // +0x0c
-    unsigned char align;    // +0x10 (1=left, 2=right, 4=center)
-    unsigned char pad11[11];// +0x11..0x1b
-    char *text;             // +0x1c
-    unsigned short flags;   // +0x20
-    unsigned short pad22;   // +0x22
-    int maxLen;             // +0x24
-    int cursorPos;          // +0x28
-    int maxChars;           // +0x2c
-    int length;             // +0x30
-    int fontIndex;          // +0x34
-};
+#include "editbox.h"
 
 extern "C" {
 extern unsigned char g_paletteRemaps[];          // SLIB_DAT 0x36a000
@@ -37,13 +22,13 @@ void __fastcall Graph_DrawLine(GraphBitmap *bitmap, const GraphClipRect *clip,
 }
 
 extern "C" void __fastcall EditBox_Draw(EditBox *editBox) {
-    provisional_sub_5a900(editBox->textX, editBox->y, editBox->text, 0,
+    provisional_sub_5a900(editBox->textX, editBox->y, editBox->buffer.text, 0,
         editBox->fontIndex, g_paletteRemaps, 0, 0);
 
-    char *cursorPtr = editBox->text + editBox->cursorPos;
+    char *cursorPtr = editBox->buffer.text + editBox->buffer.cursorPos;
     char saved = *cursorPtr;
     *cursorPtr = '\0';
-    int cursorX = editBox->textX + Font_MeasureText(editBox->text, editBox->fontIndex);
+    int cursorX = editBox->textX + Font_MeasureText(editBox->buffer.text, editBox->fontIndex);
     *cursorPtr = saved;
 
     int drawX = cursorX - 1;

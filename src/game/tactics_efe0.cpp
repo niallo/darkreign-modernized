@@ -52,7 +52,7 @@ void __fastcall Ap_Shutdown();
 void __fastcall Mlstring_Close();
 void __fastcall Ai_Close();
 void __fastcall AiFsm_Close();
-void __fastcall IgiProgress_SetFrame();
+void __fastcall IgiProgress_SetFrame(int frame);
 void __fastcall IgiEvnt_ProcessEvents();
 void __cdecl Monochrome_WriteAt(int x, int y, const char *text);
 void __fastcall Shell_RecordMissionStats();
@@ -180,7 +180,7 @@ void __fastcall provisional_sub_efe0() {
                 Monochrome_WriteAt(79, 0, tactics_buf_2159b0);
             }
             if (tactics_slot_1c54ac != tactics_slot_1c54a8) {
-                IgiProgress_SetFrame();
+                IgiProgress_SetFrame(static_cast<int>(level));
             }
             tactics_slot_1c54a0 = 0;
 

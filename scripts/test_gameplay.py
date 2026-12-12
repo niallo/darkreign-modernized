@@ -32,11 +32,11 @@ def main():
 
     def run(name, flags, checks, imported=None):
         profile = output / name
-        profile.mkdir()
+        profile.mkdir(exist_ok=True)
         if imported:
             shutil.copyfile(imported, profile / "imported.sav")
         command = [*base, "--turbo", "--user-dir", str(profile), *flags]
-        log = profile / "output.log"
+        log = profile / ("relaunch.log" if (profile / "output.log").exists() else "output.log")
         with log.open("wb") as stream:
             try:
                 status = subprocess.run(command, stdout=stream, stderr=stream, timeout=150).returncode
@@ -81,6 +81,26 @@ def main():
                           "--script-input", "flip:980:mousedown:320,200;flip:983:mouseup:320,200;"
                           "flip:1350:mousedown:322,423;flip:1353:mouseup:322,423;flip:8500:quit"],
         ["Configured Instant Action: map=2ALASKA", "ALL_PASSED mode=ai_harvesters"])
+
+    # Use real menu controls and restart with the same profile. Direct save
+    # commands bypass edit boxes, directory enumeration and list selection.
+    panel = ("flip:980:mousedown:320,200;flip:983:mouseup:320,200;"
+             "flip:1350:mousedown:322,423;flip:1353:mouseup:322,423;"
+             "flip:1650:mousedown:605,17;flip:1653:mouseup:605,17;"
+             "flip:1700:mousedown:551,216;flip:1703:mouseup:551,216;")
+    save_ui = (panel + "flip:1750:mousedown:364,82;flip:1753:mouseup:364,82;"
+               "flip:1770:key:x;flip:1780:key:enter;"
+               "flip:1820:mousedown:380,296;flip:1823:mouseup:380,296;flip:1970:quit")
+    load_ui = (panel + "flip:1750:mousedown:364,108;flip:1753:mouseup:364,108;"
+               "flip:1790:mousedown:380,272;flip:1793:mouseup:380,272;flip:2000:quit")
+    ui_flags = ["--max-ticks", "3000", "--script-input"]
+    saved = run("menu", [*ui_flags, save_ui], [r"saved tick=[1-9]"])
+    if not (output / "menu" / "save" / "darkx.sav").is_file():
+        failures.append("menu filename")
+    loaded = run("menu", [*ui_flags, load_ui], [r"restored tick=[1-9]"])
+    if re.findall(r"saved tick=(\d+).*crc=(0x\w+)", saved) != re.findall(
+            r"restored tick=(\d+).*crc=(0x\w+)", loaded):
+        failures.append("menu checksum or tick")
 
     # Timings use rendered flips during the shell because simulation ticks
     # start after the mission briefing. These match the combined English GOG data.

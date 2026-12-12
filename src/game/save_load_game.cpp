@@ -36,7 +36,7 @@ int __fastcall CFile_OpenRead(void *file, const char *path);
 int __fastcall CFile_ReadData(void *file, void *buffer, int size);
 unsigned __fastcall ReadWord(void *file);
 unsigned __fastcall BlockChecksum(const void *data, unsigned size);
-void __fastcall Save_LoadBody(void *file);
+int __fastcall Save_LoadBody(void *file);
 int __fastcall CFile_Close(void *file);
 void __fastcall provisional_sub_32610(void *file);
 }
@@ -80,8 +80,7 @@ extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
                         g_reportFile = DR_STR(g_saveLoadDataFile, "D:\\Dev\\Projects\\DarkReign\\Save.c");
                         g_reportLine = 1766;
                         Game_Report(128, DR_STR(g_saveLoadDataMessage, "Actual data load in progress"));
-                        result = 0;
-                        Save_LoadBody(file);
+                        result = Save_LoadBody(file) ? 0 : 1;
                         g_saveFlags &= ~8u;
                     } else {
                         g_reportFile = DR_STR(g_saveLoadDeferredFile, "D:\\Dev\\Projects\\DarkReign\\Save.c");

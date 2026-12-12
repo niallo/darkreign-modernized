@@ -10,60 +10,13 @@
 #include "retail_strings.h"
 #include "team_data_full.h"
 
-struct IgiZoneChatPayload {
-    unsigned short textX;
-    unsigned short textY;
-    unsigned short reserved28;
-    unsigned char editing;
-    unsigned char pad2b;
-    unsigned char editBox[0x38];
-    const unsigned char *text;
-    unsigned char reserved68[8];
-    int fontIndex;
-};
-
-struct IgiZoneProgressPayload {
-    unsigned char reserved24[12];
-    unsigned short barWidth;
-};
-
-// Scope-local view of the 116-byte Zone record (matching include/igizone.h through +0x24).
-struct IgiZoneRecord {
-    int id;
-    int state;
-    int type;
-    unsigned short lx;
-    unsigned short ly;
-    unsigned short rx;
-    unsigned short ry;
-    unsigned short value;
-    unsigned char dirty;
-    unsigned char visible;
-    dr_uptr argument;
-    IgiZoneRecord *nextActive;
-    IgiZoneRecord *prevActive;
-    union {
-        IgiZoneChatPayload chat;
-        IgiZoneProgressPayload progress;
-        void *listBox;
-        int fundsValue;
-        unsigned char raw[80];
-    } payload;
-};
+#include "igizone.h"
 
 struct IgiTrailModeButtonLayout {
     unsigned char x;
     unsigned char width;
 };
 
-DR_I386_SIZE_CHECK(IgiZoneSizeCheck, sizeof(IgiZoneRecord) == 116);
-DR_I386_SIZE_CHECK(IgiZoneDirtyCheck, offsetof(IgiZoneRecord, dirty) == 0x16);
-DR_I386_SIZE_CHECK(IgiZonePayloadCheck, offsetof(IgiZoneRecord, payload) == 0x24);
-DR_I386_SIZE_CHECK(IgiZoneChatEditingCheck, offsetof(IgiZoneRecord, payload.chat.editing) == 0x2a);
-DR_I386_SIZE_CHECK(IgiZoneChatEditBoxCheck, offsetof(IgiZoneRecord, payload.chat.editBox) == 0x2c);
-DR_I386_SIZE_CHECK(IgiZoneChatTextCheck, offsetof(IgiZoneRecord, payload.chat.text) == 0x64);
-DR_I386_SIZE_CHECK(IgiZoneChatFontCheck, offsetof(IgiZoneRecord, payload.chat.fontIndex) == 0x70);
-DR_I386_SIZE_CHECK(IgiZoneProgressWidthCheck, offsetof(IgiZoneRecord, payload.progress.barWidth) == 0x30);
 DR_I386_SIZE_CHECK(IgiTrailLayoutSizeCheck, sizeof(IgiTrailModeButtonLayout) == 2);
 DR_I386_SIZE_CHECK(IgiTeamDataSizeCheck, sizeof(TeamData) == 0x274);
 
@@ -74,7 +27,6 @@ extern GraphBitmap g_igiInterfaceBitmaps[29];        // RVA 0x33f4b0
 extern int g_igiSelectionBehaviorA;                  // RVA 0x343d98
 extern int g_igiSelectionBehaviorB;                  // RVA 0x343d9c
 extern int g_igiSelectionBehaviorC;                  // RVA 0x343da0
-extern IgiZoneRecord zones[98];                      // RVA 0x343dac
 extern int g_igiMouseX;                              // RVA 0x346f58
 extern int g_igiMouseY;                              // RVA 0x346f5c
 extern int g_igiMouseButtons;                        // RVA 0x346f60
@@ -123,7 +75,7 @@ void __fastcall provisional_sub_5a900(int x, int y, const unsigned char *text, i
                               int fontIndex, const unsigned char *remap,
                               const GraphClipRect *clip, GraphBitmap *dest);                   // RVA 0x5a900
 int __fastcall Font_GetHeight(int fontIndex);                                                  // RVA 0x5abf0
-void __fastcall EditBox_Draw(void *editBox);                                                   // RVA 0x712a0
+void __fastcall EditBox_Draw(EditBox *editBox);                                                   // RVA 0x712a0
 void __fastcall Graph_FillBitmapRect(GraphBitmap *dest, const GraphClipRect *clip,
                                      GraphDirtyGrid *dirtyGrid, int x, int y,
                                      int width, int height, int color);                        // RVA 0x9d010
@@ -139,7 +91,7 @@ void __fastcall ListBox_Draw(void *listBox);                                    
 
 extern "C" void __fastcall Igidisp_DrawZone(int zoneId)
 {
-    if (!zones[zoneId].dirty) {
+    if (!zones[zoneId].flag16) {
         return;
     }
 
@@ -147,27 +99,27 @@ extern "C" void __fastcall Igidisp_DrawZone(int zoneId)
     case 1:
         Igidisp_DrawPanelFrame(zones[zoneId].lx, zones[zoneId].ly,
                                zones[zoneId].rx, zones[zoneId].ry, 1);
-        if (zones[zoneId].payload.chat.editing) {
-            EditBox_Draw(zones[zoneId].payload.chat.editBox);
+        if (zones[zoneId].chat.editing) {
+            EditBox_Draw(&zones[zoneId].chat.editBox);
         } else {
-            provisional_sub_5a900(zones[zoneId].payload.chat.textX,
-                          zones[zoneId].payload.chat.textY,
-                          zones[zoneId].payload.chat.text,
+            provisional_sub_5a900(zones[zoneId].chat.textX,
+                          zones[zoneId].chat.textY,
+                          reinterpret_cast<const unsigned char *>(zones[zoneId].chat.text),
                           0,
-                          zones[zoneId].payload.chat.fontIndex,
+                          zones[zoneId].chat.fontIndex,
                           g_paletteRemaps,
                           0,
                           0);
         }
         if (!g_singleByteText) {
-            provisional_sub_5a900(zones[zoneId].payload.chat.textX,
-                          (int)zones[zoneId].payload.chat.textY - 32,
+            provisional_sub_5a900(zones[zoneId].chat.textX,
+                          (int)zones[zoneId].chat.textY - 32,
                           Text_LookUp(
                               DR_STR(g_igiChatBoxTitleKey, "IGI_CHAT_BOX_TITLE"),
                               1,
                               DR_STR(g_igiChatBoxTitleFallback, "IGI_CHAT_BOX_TITLE")),
                           0,
-                          zones[zoneId].payload.chat.fontIndex,
+                          zones[zoneId].chat.fontIndex,
                           g_paletteRemaps,
                           0,
                           0);
@@ -203,13 +155,13 @@ extern "C" void __fastcall Igidisp_DrawZone(int zoneId)
                               192,
                               24,
                               24);
-        ListBox_Draw(zones[zoneId].payload.listBox);
+        ListBox_Draw(zones[zoneId].listBox);
         break;
 
     case 4:
         Igidisp_DrawPanelFrame(zones[zoneId].lx, zones[zoneId].ly,
                                zones[zoneId].rx, zones[zoneId].ry, 1);
-        ListBox_Draw(zones[zoneId].payload.listBox);
+        ListBox_Draw(zones[zoneId].listBox);
         break;
 
     case 9:
@@ -363,7 +315,7 @@ extern "C" void __fastcall Igidisp_DrawZone(int zoneId)
 
     case 26: {
         char buffer[20];
-        zones[26].payload.fundsValue = g_igiDisplayedFunds;
+        zones[26].fundsValue = g_igiDisplayedFunds;
         Graph_BlitBitmap(Graph_GetDrawBitmap(),
                          0,
                          0,
@@ -541,7 +493,7 @@ extern "C" void __fastcall Igidisp_DrawZone(int zoneId)
                          &g_igiInterfaceBitmaps[27],
                          frame * 103,
                          0,
-                         zones[zoneId].payload.progress.barWidth,
+                         zones[zoneId].progress.barWidth,
                          15);
         break;
     }
@@ -550,5 +502,5 @@ extern "C" void __fastcall Igidisp_DrawZone(int zoneId)
         break;
     }
 
-    zones[zoneId].dirty = 0;
+    zones[zoneId].flag16 = 0;
 }

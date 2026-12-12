@@ -7,63 +7,9 @@
 #include <string.h>
 #include "retail_strings.h"
 
-struct EditBox {
-    int left;                // +0x00
-    int y;                   // +0x04
-    int width;               // +0x08
-    int textX;               // +0x0c
-    unsigned char align;     // +0x10
-    unsigned char pad11[11]; // +0x11..0x1b
-    char *text;              // +0x1c
-    unsigned short flags;    // +0x20
-    unsigned short pad22;    // +0x22
-    int maxLen;              // +0x24
-    int cursorPos;           // +0x28
-    int maxChars;            // +0x2c
-    int length;              // +0x30
-    int fontIndex;           // +0x34
-};
-
-// Scope-local view of the 116-byte Zone record at RVA 0x343dac (_zones).
-struct IgiEditZoneRecord {
-    int id;                            // +0x00
-    int state;                         // +0x04
-    int type;                          // +0x08
-    unsigned short lx;                 // +0x0c (0x343db8)
-    unsigned short ly;                 // +0x0e (0x343dba)
-    unsigned short rx;                 // +0x10 (0x343dbc)
-    unsigned short ry;                 // +0x12 (0x343dbe)
-    unsigned short value;              // +0x14
-    unsigned char dirty;               // +0x16
-    unsigned char visible;             // +0x17
-    dr_uptr argument;            // +0x18
-    IgiEditZoneRecord *nextActive;     // +0x1c
-    IgiEditZoneRecord *previousActive; // +0x20
-    unsigned short textX;              // +0x24
-    unsigned short textY;              // +0x26
-    unsigned short editWidth;          // +0x28
-    unsigned char editActive;          // +0x2a
-    unsigned char pad2b;               // +0x2b
-    EditBox editBox;                   // +0x2c..+0x63
-    char *text;                        // +0x64
-    int maxLen;                        // +0x68
-    unsigned short editFlags;          // +0x6c
-    unsigned short pad6e;              // +0x6e
-    int fontIndex;                     // +0x70
-};
-
-DR_I386_SIZE_CHECK(EditBoxSizeCheck, sizeof(EditBox) == 56);
-DR_I386_SIZE_CHECK(ZoneStrideCheck, sizeof(IgiEditZoneRecord) == 116);
-DR_I386_SIZE_CHECK(ZoneEditActiveCheck, offsetof(IgiEditZoneRecord, editActive) == 0x2a);
-DR_I386_SIZE_CHECK(ZoneEditBoxCheck, offsetof(IgiEditZoneRecord, editBox) == 0x2c);
-DR_I386_SIZE_CHECK(ZoneTextCheck, offsetof(IgiEditZoneRecord, text) == 0x64);
-DR_I386_SIZE_CHECK(ZoneMaxLenCheck, offsetof(IgiEditZoneRecord, maxLen) == 0x68);
-DR_I386_SIZE_CHECK(ZoneEditFlagsCheck, offsetof(IgiEditZoneRecord, editFlags) == 0x6c);
-DR_I386_SIZE_CHECK(ZoneFontCheck, offsetof(IgiEditZoneRecord, fontIndex) == 0x70);
+#include "igizone.h"
 
 extern "C" {
-// Bound retail globals:
-extern IgiEditZoneRecord zones[98];     // .data RVA 0x343dac (_zones)
 extern int g_igiCapturedZone;           // .data RVA 0x343cf8 (_g_igiCapturedZone)
 extern int g_igiInputEventType;         // .data RVA 0x346fc0 (_g_igiInputEventType)
 extern unsigned char g_igiEventKeyChar; // .data RVA 0x346fc4 (_g_igiEventKeyChar)
@@ -90,13 +36,13 @@ void __fastcall Mouse_HideCursor(void);                                         
 
 extern "C" unsigned char __fastcall IgiEvnt_HandleEditBoxEvent(int zoneId)
 {
-    IgiEditZoneRecord *zone = &zones[zoneId];
+    ZoneChatPayload *zone = &zones[zoneId].chat;
 
     IgiZone_Invalidate(zoneId);
 
     switch (g_igiInputEventType) {
     case 0x80:
-        if (zone->editActive) {
+        if (zone->editing) {
             int result = EditBox_HandleKey(
                 &zone->editBox,
                 g_igiEventKeyCode,
@@ -104,7 +50,7 @@ extern "C" unsigned char __fastcall IgiEvnt_HandleEditBoxEvent(int zoneId)
                 igi_346fcc);
             if (result >= 1 && result <= 2) {
                 g_igiCapturedZone = 0;
-                zone->editActive = 0;
+                zone->editing = 0;
                 Mouse_ShowCursor();
                 Mouse_SetClipBounds(0, 0, 639, 479);
                 if (result == 2) {
@@ -120,7 +66,7 @@ extern "C" unsigned char __fastcall IgiEvnt_HandleEditBoxEvent(int zoneId)
         break;
 
     case 0x200:
-        if (!zone->editActive) {
+        if (!zone->editing) {
             if (g_igiCapturedZone != 0) {
                 DR_ASSERT_FILE_AT(3821,
                     g_igiEvntEditAssertFile,
@@ -129,7 +75,7 @@ extern "C" unsigned char __fastcall IgiEvnt_HandleEditBoxEvent(int zoneId)
                     "igi_nfo.lockzone == ZD_NULL");
             }
             g_igiCapturedZone = zoneId;
-            zone->editActive = 1;
+            zone->editing = 1;
             Mouse_HideCursor();
             Mouse_SetClipBounds(
                 zones[zoneId].lx,
@@ -141,10 +87,10 @@ extern "C" unsigned char __fastcall IgiEvnt_HandleEditBoxEvent(int zoneId)
                 &zone->editBox,
                 zone->textX,
                 zone->textY,
-                zone->editWidth,
+                zone->textWidth,
                 1,
                 zone->text,
-                zone->editFlags,
+                zone->flags,
                 strlen(zone->text),
                 0,
                 zone->maxLen,

@@ -27,7 +27,7 @@ int __fastcall provisional_Slist_c_routine_at_0x34fe0(ProvisionalList *list, con
     String_CopyBounded(pattern, directory, sizeof(pattern));
     String_AppendBounded(pattern, wildcard_1d25ec, sizeof(pattern));
     provisional_sub_6ac30(list->head);
-    long handle = _findfirst(pattern, &entry);
+    intptr_t handle = _findfirst(pattern, &entry);
     if (handle == -1) {
         g_reportFile = retail_source_path_001d25f4;
         g_reportLine = 252;

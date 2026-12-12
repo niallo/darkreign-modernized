@@ -57,7 +57,7 @@ extern "C" unsigned long __fastcall provisional_sub_15680(unsigned long seed, co
     char path[256];
     struct _finddata_t entry;
     sprintf(path, crc_pattern, directory, pattern);
-    long search = _findfirst(path, &entry);
+    intptr_t search = _findfirst(path, &entry);
     if (search == -1) return 0;
     GenList *list = GLL_Create();
     do {

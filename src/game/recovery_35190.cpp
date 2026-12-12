@@ -37,7 +37,7 @@ void __fastcall Slist_AddItem(Slist *list, int key, const char *text,
 int __fastcall Slist_AddDirectoryEntries(Slist *list, const char *directory, int flags) {
     char path[260];
     struct _finddata_t findData;
-    long handle;
+    intptr_t handle;
 
     String_CopyBounded(path, directory, sizeof(path));
     String_AppendBounded(path, DR_STR(g_slistWildcardSuffix, "\\*.*"), sizeof(path));

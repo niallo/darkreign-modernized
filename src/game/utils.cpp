@@ -20,7 +20,7 @@ extern char proposed_rmdir_format[];
 extern "C" int __fastcall provisional_sub_3fea0(const char *directory) {
     char path[260];
     struct _finddata_t data;
-    long handle;
+    intptr_t handle;
     String_CopyBounded(path, directory, sizeof(path));
     String_AppendBounded(path, proposed_mask, sizeof(path));
     handle = _findfirst(path, &data);

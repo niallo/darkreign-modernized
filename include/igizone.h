@@ -1,7 +1,7 @@
 #ifndef DR_IGIZONE_H
 #define DR_IGIZONE_H
 
-#include "dr_types.h"
+#include "editbox.h"
 #include <stddef.h>
 
 // Shared Igizone.c Zone descriptor layout (GOG 2.1.0.46 DKREIGN.EXE).
@@ -38,12 +38,14 @@ struct ZoneButtonPayload {
 struct ZoneChatPayload {
     unsigned short textX;        // +0x24
     unsigned short textY;        // +0x26
-    unsigned short reserved28;   // +0x28
+    unsigned short textWidth;   // +0x28
     unsigned char editing;       // +0x2a
     unsigned char pad2b;         // +0x2b
-    unsigned char editBox[0x38]; // +0x2c..+0x63
-    const unsigned char *text;   // +0x64
-    unsigned char reserved68[8]; // +0x68..+0x6f
+    EditBox editBox; // +0x2c..+0x63
+    char *text;   // +0x64
+    int maxLen;
+    unsigned short flags;
+    unsigned short pad6e;
     int fontIndex;               // +0x70
 };
 
@@ -70,7 +72,7 @@ struct Zone {
     };
 };
 
-DR_I386_SIZE_CHECK(DR_ZoneSizeCheck, sizeof(Zone) == 116);
+static_assert(sizeof(Zone) == (sizeof(void *) == 8 ? 136 : 116));
 DR_I386_SIZE_CHECK(DR_ZonePayloadOffsetCheck, offsetof(Zone, unknown24) == 0x24);
 DR_I386_SIZE_CHECK(DR_ZoneSliderMaxOffsetCheck, offsetof(Zone, slider.maxValue) == 0x28);
 DR_I386_SIZE_CHECK(DR_ZoneSliderThumbOffsetCheck, offsetof(Zone, slider.thumbPos) == 0x30);

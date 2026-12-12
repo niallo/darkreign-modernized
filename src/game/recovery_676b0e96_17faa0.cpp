@@ -8,9 +8,7 @@
 #include <string.h>
 #include "retail_strings.h"
 
-struct EditBox {
-    unsigned char raw[0x38];
-};
+#include "editbox.h"
 
 struct ShellOptionsWindow {
 #ifdef DR_PORT_LP64

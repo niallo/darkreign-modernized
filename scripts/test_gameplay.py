@@ -226,6 +226,14 @@ def main():
         ["saved tick=850 .*units=194 buildings=209"])
     require((profile / "second.sav").read_bytes()[16:20] == b"sh2\0", "SH2 did not unlock")
 
+    # The bridge Options list handles selection independently of Load Saved Game.
+    options = clicks([(980, 320, 100), (1380, 320, 200), (6500, 52, 242), (6800, 98, 149)])
+    resume = clicks([(6900, 140, 357), (7400, 193, 216), (7510, 320, 202), (7960, 195, 385)])
+    run("progress", [*ui_flags, options + "flip:6860:shot:preview.png;" + resume +
+                     "tick:850:save:options.sav;flip:9200:quit"],
+        ["captured preview.png", "saved tick=850 .*units=194 buildings=209"])
+    require((profile / "options.sav").read_bytes()[16:20] == b"sh2\0", "Options did not restore SH2")
+
     if args.multiplayer:
         loopback(base, output, args.port)
     require(not failures, f"Failures: {failures}")

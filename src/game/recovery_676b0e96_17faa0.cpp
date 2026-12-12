@@ -9,6 +9,7 @@
 #include "retail_strings.h"
 
 #include "editbox.h"
+#include "redwin.h"
 
 struct ShellOptionsWindow {
 #ifdef DR_PORT_LP64
@@ -17,13 +18,6 @@ struct ShellOptionsWindow {
     unsigned char pad00[0x60];
 #endif
     int nextScreen; // +0x60
-};
-
-struct ShellOptionsControlNode {
-    unsigned char pad00[0x0c];
-    unsigned int classTag; // +0x0c ('TEXT' = 0x54455854)
-    unsigned int pad10;    // +0x10
-    unsigned int flags;    // +0x14
 };
 
 struct ShellOptionsSaveSettings {
@@ -109,7 +103,7 @@ extern int g_shellOptionsEditMinPos;                            // 0x310010
 extern void *g_shellOptionsSaveListControl;                     // 0x31003c
 extern void *g_shellOptionsStatusTextControl;                   // 0x3100b0
 extern char g_shellOptionsSavePattern[256];                     // 0x3100b8
-ShellOptionsControlNode *g_shellOptionsSelectedItem = {};     // 0x310210
+RedwinControlBase *g_shellOptionsSelectedItem = {};     // 0x310210
 ShellOptionsSaveSettings g_shellOptionsSavedHeaderSettings = {}; // 0x310218
 extern int g_shellOptionsEditingName;                           // 0x3106e0
 extern void *g_shellOptionsProgressionTextControl;              // 0x31081c
@@ -117,7 +111,7 @@ ShellOptionsSaveSettings g_shellOptionsPreviewSettings = {};  // 0x310848
 extern char g_shellOptionsSelectedSavePath[256];                // 0x310d68
 extern char g_shellOptionsLookupKeyBuf[256];                    // 0x310e70
 extern int g_shellOptionsQuitConfirmActive;                     // 0x310fd0
-ShellOptionsControlNode *g_shellOptionsPendingItem = {};      // 0x311058
+RedwinControlBase *g_shellOptionsPendingItem = {};      // 0x311058
 extern int g_shellOptionsHasValidSelection;                     // 0x3129f0
 extern void *g_shellOptionsLocationTextControl;                 // 0x312b34
 extern char g_shellOptionsEditBuffer[256];                      // 0x312c80
@@ -360,6 +354,7 @@ extern "C" int __fastcall Shell_OptionsDialogProc(ShellOptionsWindow *window,
         Shell_CreateNavigationButtons(window, 0, 0, 0,
             DR_STR(g_strOptionsBackLabel, "SS_BACK"));
         g_shellOptionsEditingName = 0;
+        g_shellOptionsSelectedItem = nullptr;
         g_shellOptionsHasValidSelection = 0;
         return 0;
 
@@ -378,7 +373,7 @@ extern "C" int __fastcall Shell_OptionsDialogProc(ShellOptionsWindow *window,
         // fall through
     case 0x29:
         if (g_shellOptionsSelectedItem != 0 && g_shellOptionsEditingName == 0) {
-            g_shellOptionsSelectedItem->flags &= ~0xc;
+            g_shellOptionsSelectedItem->style &= ~0xc;
             g_shellOptionsSavePattern[0] = '\0';
             g_shellOptionsSelectedSavePath[0] = '\0';
             g_shellOptionsHasValidSelection = 0;
@@ -397,6 +392,7 @@ extern "C" int __fastcall Shell_OptionsDialogProc(ShellOptionsWindow *window,
         if (g_shellOptionsEditingName) {
             if ((char)p1 == 0x0d) {
                 Options_CommitSaveEdit();
+                g_shellOptionsSelectedItem = nullptr;
                 Redwin_SendMessage(g_shellOptionsSaveListControl, 0x61, 0, 0, 0, 0);
                 Path_JoinParts(g_shellOptionsSavePattern, g_saveDirectory,
                     DR_STR(g_strOptionsKeyListDriveEmpty, ""),
@@ -433,7 +429,9 @@ extern "C" int __fastcall Shell_OptionsDialogProc(ShellOptionsWindow *window,
         case 0xe5:
             g_shellOptionsEditingName = 0;
             if (g_shellOptionsSelectedSavePath[0] != '\0') {
-                Save_ReadSettings(g_shellOptionsSelectedSavePath, &g_shellOptionsPreviewSettings);
+                if (Save_ReadSettings(g_shellOptionsSelectedSavePath, &g_shellOptionsPreviewSettings) != 0) {
+                    return 0;
+                }
                 Save_SetLastPath(g_shellOptionsSelectedSavePath);
                 data_20bfd4 = 0;
                 if (g_shellOptionsPreviewSettings.missionFlag != 0) {
@@ -451,6 +449,7 @@ extern "C" int __fastcall Shell_OptionsDialogProc(ShellOptionsWindow *window,
         case 0xe6:
             if (g_shellOptionsEditingName) {
                 Options_CommitSaveEdit();
+                g_shellOptionsSelectedItem = nullptr;
                 Redwin_SendMessage(g_shellOptionsSaveListControl, 0x61, 0, 0, 0, 0);
                 Path_JoinParts(g_shellOptionsSavePattern, g_saveDirectory,
                     DR_STR(g_strOptionsSaveListDriveEmpty, ""),
@@ -479,6 +478,7 @@ extern "C" int __fastcall Shell_OptionsDialogProc(ShellOptionsWindow *window,
             g_shellOptionsEditingName = 0;
             if (g_shellOptionsSelectedSavePath[0] != '\0') {
                 DeleteFileA(g_shellOptionsSelectedSavePath);
+                g_shellOptionsSelectedItem = nullptr;
                 Redwin_SendMessage(g_shellOptionsSaveListControl, 0x61, 0, 0, 0, 0);
                 Path_JoinParts(g_shellOptionsSavePattern, g_saveDirectory,
                     DR_STR(g_strOptionsDelListDriveEmpty, ""),
@@ -526,16 +526,15 @@ extern "C" int __fastcall Shell_OptionsDialogProc(ShellOptionsWindow *window,
         break;
 
     case 0x6b:
-        g_shellOptionsPendingItem = (ShellOptionsControlNode *)(dr_iptr)p1;
+        g_shellOptionsPendingItem = (RedwinControlBase *)(dr_iptr)p1;
         if (g_shellOptionsPendingItem == 0) {
             return 0;
         }
         if (g_shellOptionsEditingName) {
-            g_shellOptionsPendingItem->flags &= ~0xc;
+            g_shellOptionsPendingItem->style &= ~0xc;
             return 0;
         }
-        if (g_shellOptionsPendingItem != 0 &&
-            g_shellOptionsPendingItem->classTag == 0x54455854) {
+        if (g_shellOptionsPendingItem->classTag == 0x54455854) {
             g_shellOptionsSelectedItem = g_shellOptionsPendingItem;
             g_shellOptionsSavePattern[0] = '\0';
             g_shellOptionsSelectedSavePath[0] = '\0';

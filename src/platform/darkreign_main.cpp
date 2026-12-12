@@ -8,6 +8,7 @@
 #include "sdl_net_dp.h"
 #include "sdl_smacker.h"
 #include "sdl_video.h"
+#include "display.h"
 #include "vfs.h"
 #include "game_paths.h"
 
@@ -380,7 +381,7 @@ int main(int argc, char **argv) {
     }
     dr_sdl_video_configure(headless ? 1 : 0, screenshotFrame,
                            screenshotOut.empty() ? nullptr : screenshotOut.c_str());
-    dr_sdl_video_set_start_fullscreen(startFullscreen ? 1 : 0);
+    display::init(userDir, startFullscreen);
     if (!scriptInput.empty()) {
         dr_sdl_input_load_script(scriptInput.c_str());
     }

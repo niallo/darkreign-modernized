@@ -1,5 +1,6 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "sdl_video.h"
+#include "presentation.h"
 #include "sdl_input.h"
 
 #include <SDL3/SDL.h>
@@ -34,6 +35,7 @@ struct SdlVideoState {
     int width = 640;
     int height = 480;
     int depth = 8;
+    int movieWidth = 0, movieHeight = 0;
 
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
@@ -53,6 +55,11 @@ struct SdlVideoState {
 };
 
 SdlVideoState g_vid;
+display::Presentation screen;
+display::Settings settings, saved;
+std::string configFile, pendingCapture, notice;
+Uint64 noticeUntil = 0;
+bool preview = false, forced = false, storedFullscreen = false;
 
 extern "C" int dr_sdl_video_is_headless(void) {
     return g_vid.headless ? 1 : 0;
@@ -89,6 +96,26 @@ static void convertBackBufferToRgba() {
     const uint8_t *src = g_vid.backBuffer.data();
     uint32_t *dst = g_vid.rgbaBuffer.data();
     const uint32_t *lut = g_vid.paletteArgb;
+    // The movie can use any colour for index zero. Leave a true black
+    // matte outside its rectangle without modifying any palette entries.
+    if (g_vid.movieWidth > 0 && g_vid.movieHeight > 0 && g_vid.movieWidth <= g_vid.width &&
+        g_vid.movieHeight <= g_vid.height) {
+        int left = (g_vid.width - g_vid.movieWidth) / 2;
+        int top = (g_vid.height - g_vid.movieHeight) / 2;
+        for (int y = 0; y < g_vid.height; ++y) {
+            int i = y * g_vid.width;
+            int end = i + g_vid.width;
+            if (y >= top && y < top + g_vid.movieHeight) {
+                std::fill(dst + i, dst + i + left, 0xff000000u);
+                i += left;
+                int right = i + g_vid.movieWidth;
+                for (; i < right; ++i)
+                    dst[i] = lut[src[i]];
+            }
+            std::fill(dst + i, dst + end, 0xff000000u);
+        }
+        return;
+    }
     for (size_t i = 0; i < n; ++i) {
         dst[i] = lut[src[i]];
     }
@@ -211,6 +238,7 @@ static bool writeRgbaPng(const std::string &path, int width, int height, const u
 }
 
 static void destroySdlObjects() {
+    screen.reset();
     dr_sdl_input_set_renderer(nullptr, nullptr, g_vid.width, g_vid.height);
     if (g_vid.texture) {
         SDL_DestroyTexture(g_vid.texture);
@@ -271,6 +299,17 @@ static void ensureSdlWindowAndTexture(int width, int height, bool fullscreen) {
 
     int winW = g_vid.headless ? width : width * 2;
     int winH = g_vid.headless ? height : height * 2;
+    if (g_vid.headless) {
+        // Optional physical size for reproducible presentation captures.
+        int x = 0, y = 0;
+        const char *size = SDL_getenv("DR_CAPTURE_SIZE");
+        if (!configFile.empty() && size && std::sscanf(size, "%dx%d", &x, &y) == 2 && x >= width &&
+            y >= height && x <= 8192 && y <= 8192) {
+            flags &= ~SDL_WINDOW_HIGH_PIXEL_DENSITY;
+            winW = x;
+            winH = y;
+        }
+    }
     g_vid.window = SDL_CreateWindow("Dark Reign", winW, winH, flags);
     if (!g_vid.window) {
         std::fprintf(stderr, "[sdl-video] SDL_CreateWindow failed: %s\n", SDL_GetError());
@@ -292,11 +331,10 @@ static void ensureSdlWindowAndTexture(int width, int height, bool fullscreen) {
     }
 
     if (!g_vid.headless) {
-        SDL_SetRenderVSync(g_vid.renderer, 1);
+        SDL_SetRenderVSync(g_vid.renderer, settings.vsync ? 1 : 0);
     }
 
-    SDL_SetRenderLogicalPresentation(g_vid.renderer, width, height,
-                                     SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    dr_sdl_video_on_window_resized();
 
     g_vid.texture = SDL_CreateTexture(g_vid.renderer, SDL_PIXELFORMAT_ARGB8888,
                                       SDL_TEXTUREACCESS_STREAMING, width, height);
@@ -312,6 +350,11 @@ static void ensureSdlWindowAndTexture(int width, int height, bool fullscreen) {
 }  // namespace
 
 extern "C" {
+
+void dr_sdl_video_movie_area(int width, int height) {
+    g_vid.movieWidth = width;
+    g_vid.movieHeight = height;
+}
 
 void dr_sdl_video_configure(int headless, unsigned screenshotFrame, const char *screenshotOutPath) {
     g_vid.headless = (headless != 0);
@@ -365,16 +408,23 @@ int dr_sdl_video_toggle_fullscreen(void) {
             return g_vid.fullscreen ? 1 : 0;
         }
     }
-    g_vid.fullscreen = next;
+    settings.fullscreen = g_vid.startFullscreen = g_vid.fullscreen = next;
     dr_sdl_video_on_window_resized();
     return g_vid.fullscreen ? 1 : 0;
 }
 
-void dr_sdl_video_on_window_resized(void) {
-    if (g_vid.renderer && g_vid.width > 0 && g_vid.height > 0) {
-        SDL_SetRenderLogicalPresentation(g_vid.renderer, g_vid.width, g_vid.height,
-                                         SDL_LOGICAL_PRESENTATION_LETTERBOX);
+void dr_sdl_video_reset_targets(void) {
+    if (g_vid.texture) {
+        SDL_DestroyTexture(g_vid.texture);
+        g_vid.texture = nullptr;
     }
+    if (g_vid.renderer) ensureSdlWindowAndTexture(g_vid.width,g_vid.height,g_vid.fullscreen);
+    screen.reset();
+    dr_sdl_video_on_window_resized();
+}
+
+void dr_sdl_video_on_window_resized(void) {
+    if (g_vid.renderer) screen.resize(g_vid.renderer, g_vid.width, g_vid.height);
 }
 
 void dr_platform_poll_events(void) {
@@ -537,12 +587,36 @@ void Video_ClearPrimarySurface(void) {
 }
 
 static void presentRgbaToWindow() {
-    if (!g_vid.headless && g_vid.renderer && g_vid.texture && !g_vid.rgbaBuffer.empty()) {
+    if ((!g_vid.headless || !pendingCapture.empty()) && g_vid.renderer && g_vid.texture && !g_vid.rgbaBuffer.empty()) {
         SDL_UpdateTexture(g_vid.texture, nullptr, g_vid.rgbaBuffer.data(),
                           g_vid.width * static_cast<int>(sizeof(uint32_t)));
-        SDL_SetRenderDrawColor(g_vid.renderer, 0, 0, 0, 255);
-        SDL_RenderClear(g_vid.renderer);
-        SDL_RenderTexture(g_vid.renderer, g_vid.texture, nullptr, nullptr);
+        auto r = g_vid.renderer;
+        screen.present(r, g_vid.texture, g_vid.width, g_vid.height);
+        if (SDL_GetTicks() < noticeUntil) {
+            SDL_FRect box{8, 8, float(16 + notice.size() * 8), 24};
+            SDL_SetRenderDrawColor(r, 18, 16, 14, 255);
+            SDL_RenderFillRect(r, &box);
+            SDL_SetRenderDrawColor(r, 255, 190, 74, 255);
+            SDL_RenderDebugText(r, 16, 16, notice.c_str());
+        }
+        if (!pendingCapture.empty()) {
+            // Read physical pixels, including the bars. Logical screenshots
+            // continue to use the untouched CPU framebuffer.
+            SDL_RendererLogicalPresentation mode;
+            int w, h;
+            SDL_GetRenderLogicalPresentation(r, &w, &h, &mode);
+            SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+            SDL_Surface *raw = SDL_RenderReadPixels(r, nullptr);
+            SDL_SetRenderLogicalPresentation(r, w, h, mode);
+            SDL_Surface *rgb = raw ? SDL_ConvertSurface(raw, SDL_PIXELFORMAT_ARGB8888) : nullptr;
+            bool ok = rgb && rgb->pitch == rgb->w * 4 &&
+                      writeRgbaPng(pendingCapture, rgb->w, rgb->h, static_cast<Uint32 *>(rgb->pixels));
+            std::fprintf(stderr, "[display] %s %s (%dx%d)\n", ok ? "captured" : "failed",
+                         pendingCapture.c_str(), rgb ? rgb->w : 0, rgb ? rgb->h : 0);
+            if (rgb) SDL_DestroySurface(rgb);
+            if (raw) SDL_DestroySurface(raw);
+            pendingCapture.clear();
+        }
         SDL_RenderPresent(g_vid.renderer);
     }
 }
@@ -626,4 +700,95 @@ int Engine_Flip(void) {
     return 0;
 }
 
-}  // extern "C"
+} // extern "C"
+
+namespace display {
+const Settings &current() {
+    return settings;
+}
+
+void init(const std::string &profile, bool forceFullscreen) {
+    configFile = profile.empty() ? "" : profile + "/modernized.ini";
+    settings = configFile.empty() ? Settings{} : read(configFile);
+    storedFullscreen = settings.fullscreen;
+    forced = forceFullscreen;
+    settings.fullscreen |= forced;
+    dr_sdl_video_set_start_fullscreen(settings.fullscreen);
+}
+
+void apply(Settings value) {
+    if (g_vid.window && !g_vid.headless && value.fullscreen != g_vid.fullscreen)
+        value.fullscreen = dr_sdl_video_toggle_fullscreen() != 0;
+    if (g_vid.renderer && !g_vid.headless && value.vsync != settings.vsync &&
+        !SDL_SetRenderVSync(g_vid.renderer, value.vsync ? 1 : 0))
+        value.vsync = settings.vsync;
+    g_vid.startFullscreen = value.fullscreen;
+    settings = value;
+    dr_sdl_video_on_window_resized();
+}
+
+void commit() {
+    if (configFile.empty() || preview) return;
+    Settings stored = settings;
+    if (forced && settings.fullscreen)
+        stored.fullscreen = storedFullscreen;
+    else
+        forced = false;
+    if (!write(configFile, stored)) {
+        notice = "Cannot save modernized.ini";
+        noticeUntil = SDL_GetTicks() + 2500;
+    }
+}
+
+void beginPreview() {
+    saved = settings;
+    preview = true;
+}
+
+void endPreview(bool accept) {
+    preview = false;
+    if (accept)
+        commit();
+    else
+        apply(saved);
+}
+
+void shortcut(bool crt) {
+    Settings s = settings;
+    if (crt) {
+        s.preset(CRT((int(s.crt) + 1) % 4));
+        notice = std::string("CRT: ") + crtNames[int(s.crt)];
+    } else {
+        s.scale = Scale((int(s.scale) + 1) % 4);
+        notice = std::string("Scale: ") + scaleNames[int(s.scale)];
+    }
+    noticeUntil = SDL_GetTicks() + 1600;
+    apply(s);
+    commit();
+}
+
+void capture(const std::string &path) {
+    if (!path.empty() && path.find_first_of("/\\:") == path.npos && path.ends_with(".png"))
+        pendingCapture = path;
+}
+
+void correctMouse(float &x, float &y) {
+    if (!screen.curve) return;
+    x /= g_vid.width;
+    y /= g_vid.height;
+    unwarp(x, y, screen.curve);
+    x *= g_vid.width;
+    y *= g_vid.height;
+}
+
+void describe(char *text, int size) {
+    int w = 0, h = 0;
+    SDL_FRect rect{};
+    if (g_vid.renderer) {
+        SDL_GetRenderOutputSize(g_vid.renderer, &w, &h);
+        SDL_GetRenderLogicalPresentationRect(g_vid.renderer, &rect);
+    }
+    std::snprintf(text, size, "%dx%d  /  %dx%d  /  %.2fx %s", w, h, g_vid.width, g_vid.height,
+                  rect.h / g_vid.height, scaleNames[int(screen.effective)]);
+}
+} // namespace display

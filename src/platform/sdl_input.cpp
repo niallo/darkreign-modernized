@@ -4,6 +4,7 @@ extern void dr_gameplay_test_on_tick(unsigned tick) __attribute__((weak));
 #include "sdl_input.h"
 #include "pending_event.h"
 #include "sdl_video.h"
+#include "display.h"
 
 #include <SDL3/SDL.h>
 
@@ -298,6 +299,7 @@ static void updateMouseLogicalPos(float winX, float winY) {
     float ly = winY;
     if (g_in.renderer) {
         SDL_RenderCoordinatesFromWindow(g_in.renderer, winX, winY, &lx, &ly);
+        display::correctMouse(lx, ly);
     }
     g_in.mouseX = clampInt(static_cast<int>(lx + 0.5f), g_in.clipMinX, g_in.clipMaxX);
     g_in.mouseY = clampInt(static_cast<int>(ly + 0.5f), g_in.clipMinY, g_in.clipMaxY);
@@ -400,6 +402,16 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
     case SDL_EVENT_KEY_DOWN: {
         bool hasGui = (ev->key.mod & SDL_KMOD_GUI) != 0;
         bool hasAlt = (ev->key.mod & SDL_KMOD_ALT) != 0;
+        if ((ev->key.mod & SDL_KMOD_CTRL) && (ev->key.mod & SDL_KMOD_SHIFT)) {
+            auto code = ev->key.scancode;
+            if (code == SDL_SCANCODE_F7 || code == SDL_SCANCODE_F8 || code == SDL_SCANCODE_F9) {
+                if (!ev->key.repeat) {
+                    if (code == SDL_SCANCODE_F9) display::capture("display.png");
+                    else display::shortcut(code == SDL_SCANCODE_F8);
+                }
+                break;
+            }
+        }
         if (hasGui && (ev->key.key == SDLK_Q)) {
             dr_sdl_video_request_quit();
             break;
@@ -408,6 +420,7 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
             (ev->key.key == SDLK_RETURN || ev->key.key == SDLK_KP_ENTER)) {
             if (!ev->key.repeat) {
                 dr_sdl_video_toggle_fullscreen();
+                display::commit();
             }
             break;
         }
@@ -428,6 +441,12 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
         }
         break;
     }
+    case SDL_EVENT_RENDER_TARGETS_RESET:
+    case SDL_EVENT_RENDER_DEVICE_RESET:
+        dr_sdl_video_reset_targets();
+        break;
+    case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+    case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
     case SDL_EVENT_WINDOW_RESIZED:
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         dr_sdl_video_on_window_resized();
@@ -547,6 +566,8 @@ void dr_sdl_input_run_script_for_frame(unsigned tick, unsigned flip) {
                 pushKeyEvent(dik, sdlKeyToAscii(kc, false));
                 g_in.keyRawState[dik] = 0;
             }
+        } else if (act.op == "present") {
+            display::capture(act.arg);
         } else if (act.op == "shot") {
             dr_sdl_video_capture_now(act.arg.c_str());
         } else if (act.op == "save") {

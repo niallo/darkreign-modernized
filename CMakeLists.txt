@@ -80,6 +80,7 @@ endif()
 
 # Core compatibility & VFS library
 add_library(dr_port_core STATIC
+    src/platform/display.cpp
     src/platform/host_paths.cpp
     src/platform/game_paths.cpp
     "${CMAKE_SOURCE_DIR}/src/platform/port_compat.cpp"
@@ -140,6 +141,12 @@ target_compile_options(dr_game_objs PRIVATE
 )
 if(DR_SANITIZERS)
     target_compile_options(dr_game_objs PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    # Older Apple Clang includes vptr in the undefined group. The reconstructed
+    # game has partial legacy class declarations without linkable C++ RTTI.
+    # Keep ASan and the other UBSan checks, including full checks on the port.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 18)
+        target_compile_options(dr_game_objs PRIVATE -fno-sanitize=vptr)
+    endif()
 endif()
 
 # Platform & SDL3 backend object library
@@ -148,9 +155,11 @@ add_library(dr_platform_objs OBJECT
     "${CMAKE_SOURCE_DIR}/src/platform/ai_campaign.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/gameplay_tests.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_video.cpp"
+    src/platform/presentation.cpp
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_input.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_audio.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_smacker.cpp"
+    src/platform/display_menu.cpp
     "${CMAKE_SOURCE_DIR}/src/platform/mp_menu.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/win32_compat.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/platform_stubs.cpp"
@@ -285,8 +294,12 @@ if(DR_BUILD_TESTS)
         "${CMAKE_SOURCE_DIR}/tests/test_sdl_ux.cpp"
         "${CMAKE_SOURCE_DIR}/src/game/event_dequeue.cpp"
         "${CMAKE_SOURCE_DIR}/src/platform/sdl_video.cpp"
+        src/platform/presentation.cpp
         "${CMAKE_SOURCE_DIR}/src/platform/sdl_input.cpp"
     )
+    # Set before the forced include, as for dr_platform_objs. Native profile
+    # streams must not be rewritten to use the legacy game asset VFS.
+    target_compile_definitions(test_sdl_ux PRIVATE DR_PORT_NO_FOPEN_REDIRECT=1)
     target_compile_options(test_sdl_ux PRIVATE -include "${DR_COMPAT_HEADER}")
     target_link_libraries(test_sdl_ux PRIVATE
         dr_port_core

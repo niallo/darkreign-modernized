@@ -109,6 +109,7 @@ extern "C" int __fastcall Shell_MainDialogProc(
 
     switch (msg & 0xffffu) {
     case 1:
+        Shell_CreateMainButtonInline(window, 240, 32, 160, 24, 0xf3, "DISPLAY OPTIONS");
         g_shellMainCdEnforceState = 0;
         RedWin_CreateControl(
             0x54455854,
@@ -189,6 +190,9 @@ extern "C" int __fastcall Shell_MainDialogProc(
 
     case 0x30:
         switch (p1) {
+        case 0xf3:
+            dialog->nextScreen = 0xf3;
+            return 0;
         case 0x06:
             if (g_hasAnyCd && provisional_sub_d100()) {
                 dialog->nextScreen = 0x06;

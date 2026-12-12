@@ -1,0 +1,100 @@
+"""Exercise display controls and save private presentation captures with English GOG data."""
+import argparse
+from configparser import ConfigParser
+import os
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+
+
+def click(flip, x, y):
+    return f"flip:{flip}:mousedown:{x},{y};flip:{flip+3}:mouseup:{x},{y};"
+
+
+def run(args, root, case, actions, size="1920x1080", config=""):
+    profile = root / case
+    profile.mkdir()
+    ini = profile / "modernized.ini"
+    if config:
+        ini.write_text("[Display]\n" + config, encoding="ascii")
+    with (profile / "game.log").open("wb") as log:
+        subprocess.run([args.executable, "--headless", "--turbo", "--data-dir", args.data,
+                        "--user-dir", profile, "--max-ticks", "2500", "--script-input", actions],
+                       stdout=log, stderr=subprocess.STDOUT, check=True, timeout=60,
+                       env=dict(os.environ, DR_CAPTURE_SIZE=size))
+    report = (profile / "game.log").read_text(errors="replace")
+    if "returned cleanly" not in report or "fallback:" in report:
+        raise RuntimeError(profile)
+    for action in actions.split(";"):
+        if ":present:" in action:
+            capture = profile / action.split(":")[-1]
+            with capture.open("rb") as stream:
+                width, height = struct.unpack(">II", stream.read(24)[16:])
+            if f"{width}x{height}" != size:
+                raise RuntimeError(f"{capture} has unexpected size {width}x{height}")
+    print(case, flush=True)
+    return profile
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("data", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    root = Path(tempfile.mkdtemp(prefix="dr-display-", dir=args.output)).resolve()
+    print(root, flush=True)
+    start = click(980, 320, 200) + click(1350, 322, 423)
+    # The Build tab has buttons under the Options panel's Display link.
+    match = (start + click(1480, 292, 202) + click(1510, 608, 87) + "flip:1570:shot:build.png;" +
+             "flip:1640:key:pause;" + click(1700, 605, 17) + click(1760, 578, 82) + click(1790, 250, 130) +
+             "flip:1810:present:options.png;" + click(1840, 300, 340) + "flip:1860:key:pause;flip:1900:quit")
+    menu = click(980, 320, 44) + click(1080, 212, 165) + click(1110, 200, 200)
+    for case, script, expected in [
+        ("match", match, ("classic", "off")),
+        ("shell", menu + "flip:1130:present:shell.png;" + click(1170, 440, 358) + "flip:1250:quit",
+         ("classic", "subtle")),
+        ("defaults", menu + click(1140, 130, 358) + click(1170, 440, 358) + "flip:1250:quit",
+         ("auto", "off")),
+        ("cancel", menu + click(1170, 280, 358) + "flip:1250:quit", None),
+    ]:
+        profile = run(args, root, case, script)
+        ini = ConfigParser()
+        if ini.read(profile / "modernized.ini"):
+            actual = ini["Display"]["ScalingMode"], ini["Display"]["CRTMode"]
+        else:
+            actual = None
+        if actual != expected:
+            raise RuntimeError(f"{case}: expected {expected}, read {actual}")
+    run(args, root, "network", click(980, 320, 150) + "flip:1150:present:direct.png;" +
+        click(1200, 404, 441) + "flip:1360:present:back.png;flip:1400:quit")
+    reference = None
+    images = {}
+    for scale, crt in [("auto", "off"), ("integer", "off"), ("classic", "off"), ("sharp", "off"),
+                       ("sharp", "subtle"), ("sharp", "classic"), ("sharp", "strong")]:
+        extra = ""
+        if crt in ("off", "classic") and scale == "sharp":
+            extra = ("flip:140:present:movie.png;flip:330:present:movie2.png;"
+                     "flip:850:present:fade.png;flip:940:present:main.png;")
+        case = scale + "-" + crt
+        profile = run(args, root, case, extra + start +
+                      "flip:1700:shot:logical.png;flip:1700:present:frame.png;flip:1730:quit",
+                      config=f"ScalingMode={scale}\nCRTMode={crt}\n")
+        if extra and (profile / "movie.png").read_bytes() == (profile / "movie2.png").read_bytes():
+            raise RuntimeError(f"{case}: movie never changed")
+        raw = (profile / "logical.png").read_bytes()
+        if reference is not None and reference != raw:
+            raise RuntimeError(f"{case}: logical framebuffer changed")
+        reference = raw
+        images[case] = (profile / "frame.png").read_bytes()
+    if images["auto-off"] != images["sharp-off"] or len(set(images.values())) != 6:
+        raise RuntimeError("Expected only Auto and Sharp to match at 1080p")
+    for size in ["2560x1440", "3840x2160", "3024x1964", "3456x2234"]:
+        run(args, root, size, start + "flip:1700:present:frame.png;flip:1730:quit", size,
+            "CRTMode=classic\nCRTCurvature=0.6\n")
+    print("PASS display menus, profile changes, logical parity and final output")
+
+
+if __name__ == "__main__":
+    main()

@@ -6,6 +6,8 @@
 | **Windows** (`x86_64` / x64) | **Preview** | [Install Setup / ZIP](windows-port.md#install-and-play) or [build with MSYS2 CLANG64](windows-port.md#build-from-source) | `%LOCALAPPDATA%\DarkReignModernized` |
 | **Linux** (`x86_64` / x64) | **Headless testing** | [Build and test headlessly](linux.md) | `$XDG_DATA_HOME/darkreign` or `~/.local/share/darkreign` |
 
+See [Display Options](display.md) to choose scaling and CRT effects. The game stores `modernized.ini` and `display.png` in the profile above.
+
 ## Choosing Game Data
 
 All three platforms read the same [retail data layout](#runtime-layout). Point the game at the folder containing both `TACTICS.CFG` and `dark/PACKMAN.CFG` (or its parent if that folder is named `app`). Keep your writable profile outside the retail installation. Remembered data locations are stored in the profile's `data_dir.txt`.

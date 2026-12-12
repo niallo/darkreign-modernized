@@ -16,7 +16,7 @@ A modernized, native **SDL3** port of *Dark Reign: The Future of Warfare* and *R
 ## Features
 
 - **Authentic Gameplay:** Executes the reconstructed original C/C++ simulation, pathfinding, AI, fog-of-war, combat, and mission scripting directly—preserving original gameplay behavior as closely as possible. See [Methodology](docs/methodology.md).
-- **Modern Video (SDL3):** 8-bit palettized framebuffer presented via SDL3 (Metal on macOS, Direct3D 11 on Windows) with aspect-preserved 4:3 HiDPI/Retina letterboxing, nearest-neighbor scaling, live window resizing, and fullscreen toggle (`Alt+Enter`, plus `Cmd+Enter` on macOS).
+- **Modern Video (SDL3):** 8-bit palettized framebuffer presented via SDL3 (Metal on macOS, Direct3D 11 on Windows) with aspect-preserved 4:3 HiDPI/Retina letterboxing, [automatic scaling and optional CRT filters](docs/display.md), live window resizing, and fullscreen toggle (`Alt+Enter`, plus `Cmd+Enter` on macOS).
 - **Native Input:** SDL3 mouse and keyboard handling with software cursor compositing and full Redwin shell + in-game interface dispatch.
 - **Audio & Soundtrack:** Real-time SDL3 software mixer replacing Miles Sound System (`AIL_*`) for digital SFX (`.WAV` from `SOUNDS.FTG`), plus Redbook CD soundtrack playback (numbered `music/TrackNN.ogg` files via `libvorbisfile`).
 - **FMV & Shell Video:** Vendored standalone C `libsmacker` (`third_party/libsmacker/`, LGPLv2.1, zero FFmpeg dependency) decoding intro/briefing FMVs and animated shell `.SMK` sequences with synchronized palettes and audio.
@@ -102,6 +102,12 @@ ctest --test-dir build/linux --output-on-failure --timeout 60
 
 Linux and Windows builds can exchange saves and play lockstep multiplayer matches for the tested scenarios using matching game data and engine versions. Desktop rendering (Wayland/X11), hardware audio, and Linux ARM64 still need validation. See the [Linux x64 guide](docs/linux.md) for dependencies, gameplay tests, and XDG profile paths.
 
+## Display Options
+
+Open **Display Options** from the main menu or **Menu → Display** during a match. Changes preview immediately. **Auto** picks Integer or Sharp Bilinear scaling to suit the current window. Choose **Classic** for the original nearest-neighbor look. CRT effects start off.
+
+Use **Ctrl+Shift+F7** to cycle scaling, **Ctrl+Shift+F8** for CRT presets and **Ctrl+Shift+F9** to capture the final output. See the [display guide](docs/display.md) for fullscreen, VSync, curvature, scanlines, bloom and `modernized.ini`.
+
 ## Command-Line Options & Shortcuts
 
 | Flag | Description |
@@ -124,6 +130,7 @@ Use `Alt+Enter` to toggle fullscreen and `Pause/Break` to pause or resume a matc
 ├── CMakeLists.txt           # Top-level CMake build definition
 ├── cmake/                   # Active game translation unit list
 ├── docs/
+│   ├── display.md           # Scaling, CRT effects, shortcuts and visual tests
 │   ├── methodology.md       # AI decompilation, verification, and 64-bit porting methodology
 │   ├── setup.md             # Cross-platform setup, retail data layout, and macOS guide
 │   ├── windows-port.md      # Windows x64 installation, packaging, and validation

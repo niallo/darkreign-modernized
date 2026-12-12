@@ -1,3 +1,4 @@
+#include "display_menu.h"
 // LP64 override for src/igi_disp_update_display.cpp (RVA 0x317f0).
 // Widens g_igiCurrentSelection, provisional_mouse_unit_346f70, and
 // provisional_mouse_building_346f74 from 32-bit int to void* so clearing them
@@ -176,6 +177,7 @@ void __fastcall IgiDisp_UpdateDisplay(void) {
     }
 
     provisional_sub_2aec0();
+    dr_display_draw();
 
     if (Mouse_IsCursorVisible() != 0) {
         Igidisp_UpdateCursor();

@@ -1,3 +1,4 @@
+#include "display_menu.h"
 #include "state_views.h"
 #include "dr_types.h"
 #include <stdio.h>
@@ -198,6 +199,9 @@ extern "C" void __fastcall Shell_RunMainLoop(void) {
         }
 
         switch (headerSettings) {
+        case 0xf3:
+            g_shellNextScreen = dr_display_shell();
+            break;
         case 1:
             if (g_disable16BitMovies) {
                 activeDialog = RedWin_CreateControl(

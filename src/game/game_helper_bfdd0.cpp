@@ -1,3 +1,4 @@
+#include "display_menu.h"
 #include "pending_event.h"
 #include "dr_types.h"
 // GOG 2.1.0.46 DKREIGN.EXE RVA [0xbfdd0, 0xbfe9c) (204 bytes).
@@ -72,7 +73,7 @@ void __fastcall IgiEvnt_ProcessEvents(void)
 
     Event_CollectPending(&g_eventQueueTail, &g_eventQueueHead);
     while (Event_Dequeue(&g_eventQueueTail, &g_eventQueueHead, &event)) {
-        IgiEvnt_DispatchInputEvent(&event);
+        if (!dr_display_event(event)) IgiEvnt_DispatchInputEvent(&event);
     }
 
     Gamemsg_UpdateSoundQueue();

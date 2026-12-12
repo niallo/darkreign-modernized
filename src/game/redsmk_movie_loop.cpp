@@ -12,6 +12,7 @@
 // Returns 1 if playback ran to completion/interrupt, or 0 on open/bitmap error.
 
 #include "game_report.h"
+#include "sdl_video.h"
 #include "graph_draw.h"
 #include "graph_fill.h"
 #include "retail_strings.h"
@@ -109,6 +110,23 @@ extern const char g_redsmkFileEventFlush8Bit[];                                 
 extern const char g_redsmkMsgEventFlush8Bit[];                                        // RVA 0x20f4c0
 }
 
+extern "C" int g_redwinPaletteScale, g_redwinPaletteFadeStep;
+
+// RedWin starts with a black palette and no pending fade. The first
+// windowed movie would otherwise decode entirely into black. Keep the
+// shell's original transition state (and flip count) on return.
+struct MoviePaletteScope {
+    bool start = g_redwinPaletteScale == 0 && g_redwinPaletteFadeStep == 0;
+    explicit MoviePaletteScope(const SmackerMovie &movie) {
+        dr_sdl_video_movie_area(movie.width, movie.height);
+        if (start) g_redwinPaletteFadeStep = 32;
+    }
+    ~MoviePaletteScope() {
+        dr_sdl_video_movie_area(0, 0);
+        if (start) g_redwinPaletteScale = g_redwinPaletteFadeStep = 0;
+    }
+};
+
 extern "C" int __fastcall RedSmk_PlayCenteredMovie(const char *path)
 {
     SmackerMovie *movie = g_smackerOpen(path, 0xfe000UL, -1);
@@ -116,6 +134,7 @@ extern "C" int __fastcall RedSmk_PlayCenteredMovie(const char *path)
         return 0;
     }
 
+    MoviePaletteScope paletteScope(*movie);
     if (Video_IsFullscreen() && movie->width == 320UL && movie->height == 240UL && !g_disable16BitMovies) {
         BackBuffer_Unlock();
         Video_SetFullscreenDepth(16);

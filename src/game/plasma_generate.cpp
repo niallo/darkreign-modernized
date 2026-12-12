@@ -1,5 +1,5 @@
-#include <MATH.H>
-#include <STRING.H>
+#include <math.h>
+#include <string.h>
 #include "game_error.h"
 #include "game_report.h"
 

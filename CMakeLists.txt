@@ -95,7 +95,11 @@ add_library(dr_asm_compat STATIC
 target_link_libraries(dr_asm_compat PRIVATE dr_port_warnings)
 
 # Vendored standalone libsmacker C library (LGPLv2.1, zero FFmpeg dependency)
-add_library(dr_smacker STATIC
+set(DR_SMACKER_LINKAGE STATIC)
+if(WIN32)
+    set(DR_SMACKER_LINKAGE SHARED)
+endif()
+add_library(dr_smacker ${DR_SMACKER_LINKAGE}
     "${CMAKE_SOURCE_DIR}/third_party/libsmacker/smacker.c"
 )
 target_include_directories(dr_smacker PUBLIC "${CMAKE_SOURCE_DIR}/third_party/libsmacker")
@@ -191,6 +195,16 @@ target_link_libraries(darkreign PRIVATE
 )
 if(WIN32)
     target_link_libraries(darkreign PRIVATE ws2_32)
+    enable_language(RC)
+    target_sources(darkreign PRIVATE packaging/windows/game.rc)
+    target_include_directories(darkreign PRIVATE packaging/windows)
+    set_target_properties(darkreign PROPERTIES WIN32_EXECUTABLE TRUE)
+    install(TARGETS darkreign dr_smacker RUNTIME DESTINATION .)
+    install(FILES packaging/windows/README-Install.txt DESTINATION .)
+    install(FILES packaging/windows/vorbis-COPYING.txt DESTINATION notices)
+    install(FILES third_party/libsmacker/COPYING third_party/libsmacker/smacker.c
+        third_party/libsmacker/smacker.h third_party/libsmacker/smk_malloc.h
+        DESTINATION notices/libsmacker)
 endif()
 if(DR_SANITIZERS)
     target_link_options(darkreign PRIVATE -fsanitize=address,undefined)

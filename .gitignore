@@ -38,3 +38,4 @@ __pycache__/
 .vscode/
 .idea/
 *.swp
+!packaging/windows/modernized.ico

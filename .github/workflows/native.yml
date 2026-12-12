@@ -1,5 +1,9 @@
 name: Native engine
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', '[0-9]+.[0-9]+.[0-9]+']
 permissions:
   contents: read
 
@@ -34,14 +38,32 @@ jobs:
         shell: msys2 {0}
         run: |
           pwsh -NoProfile -File scripts/build_windows.ps1 -Prefix "$(cygpath -w /clang64)" -Configuration ${{ matrix.config }} -Test
-      - name: Stage Windows ZIP and audit runtime dependencies
+      - name: Ensure Inno Setup 6 is available
+        if: runner.os == 'Windows' && matrix.config == 'Release'
+        run: |
+          if (!(Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --version=6.7.1 -y --no-progress
+          }
+      - name: Build Windows installer and ZIP and audit runtime dependencies
         if: runner.os == 'Windows' && matrix.config == 'Release'
         shell: msys2 {0}
         run: |
-          pwsh -NoProfile -File scripts/package_windows.ps1 -Prefix "$(cygpath -w /clang64)" -ZipOnly
+          version=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=(-Version "${GITHUB_REF_NAME#v}")
+          fi
+          pwsh -NoProfile -File scripts/package_windows.ps1 -Prefix "$(cygpath -w /clang64)" \
+            -Compiler 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "${version[@]}"
       - name: Launch the extracted Windows ZIP without retail data
         if: runner.os == 'Windows' && matrix.config == 'Release'
         run: python scripts/test_windows_package.py --zip-only
+      - name: Save Windows installer
+        if: runner.os == 'Windows' && matrix.config == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DarkReign-Modernized-Windows-x64-Setup
+          path: build/dist/DarkReign-Modernized-Windows-x64-Setup.exe
+          if-no-files-found: error
       - name: Build and test Apple Silicon
         if: runner.os == 'macOS'
         run: |
@@ -49,6 +71,28 @@ jobs:
           flags=(--test)
           if [[ "${{ matrix.config }}" == Debug ]]; then flags+=(--debug); fi
           ./scripts/build_macos.sh "${flags[@]}"
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: [build, linux-abi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DarkReign-Modernized-Windows-x64-Setup
+      - name: Publish Windows installer to the tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          installer=DarkReign-Modernized-Windows-x64-Setup.exe
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$installer" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$installer" --verify-tag --generate-notes
+          fi
 
   linux-abi:
     runs-on: ubuntu-24.04

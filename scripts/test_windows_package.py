@@ -163,6 +163,22 @@ def main():
                                "/DIR=" + str(fixture / "dark" / "nested")], expected=7)
     require("Choose a separate installation folder" in guard_log.read_text(errors="replace")
             and original == inventory(fixture), "Retail destination guard failed")
+    invalid_log = work / "missing-detail.log"
+    run("missing-game", setup, [*quiet, "/NOICONS", "/LOG=" + str(invalid_log),
+                                "/DIR=" + str(installed), "/GAMEDIR=" + str(work)], expected=7)
+    require("Game files missing" in invalid_log.read_text(errors="replace")
+            and not installed.exists(), "Setup accepted missing game files")
+    # Exercise the wizard's configuration command without touching the user's profile.
+    parent = work / "GOG \u65e5\u672c"
+    shutil.copytree(fixture, parent / "app")
+    config = ["--user-dir", profile, "--configure-data-dir"]
+    run("configure", exe, [*config, parent])
+    selected = profile / "data_dir.txt"
+    require(Path(selected.read_text(encoding="utf-8").strip()).samefile(parent / "app"),
+            "Setup did not resolve the app subdirectory")
+    configured = selected.read_bytes()
+    run("bad-config", exe, [*config, work], expected=2)
+    require(selected.read_bytes() == configured, "Bad setup path replaced the remembered folder")
     group = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs" / "Dark Reign Modernized"
     require(not group.exists(), "Test shortcut group already exists")
     install = [*quiet, "/DIR=" + str(installed)]

@@ -98,7 +98,7 @@ This creates `build/dist/DarkReign-Modernized-macOS-arm64.dmg` containing a clea
 
 Windows x64 runs natively with SDL3 and Direct3D 11, using `%LOCALAPPDATA%\DarkReignModernized` for saves, settings, logs, and `data_dir.txt`.
 
-- **End users:** Run `DarkReign-Modernized-Windows-x64-Setup.exe` (which creates Start menu shortcuts including **Original Game** and **Change Game Folder**) or extract the portable ZIP and launch `darkreign.exe`. On first launch, confirm the auto-detected GOG folder or browse to your installation.
+- **End users:** Run `DarkReign-Modernized-Windows-x64-Setup.exe` and confirm the suggested game folder or browse to your installed GOG or CD copy. Setup offers a desktop shortcut and creates Start menu shortcuts including **Original Game** and **Change Game Folder**. The portable ZIP prompts on first launch if needed.
 - **From source:** Build and test with MSYS2 **CLANG64** (`./scripts/build_windows.ps1 -Test`) and package the portable ZIP or Inno Setup installer (`./scripts/package_windows.ps1`).
 
 See the [Windows x64 guide](windows-port.md) for full installation, build, testing, and packaging instructions.

@@ -5,7 +5,7 @@ The Windows x64 (`x86_64`) preview runs natively with SDL3 and Direct3D 11, and 
 ## Install and play
 
 1. Run `DarkReign-Modernized-Windows-x64-Setup.exe` or extract the entire ZIP to a new directory and run `darkreign.exe`. Setup installs per user under `%LOCALAPPDATA%\Programs\Dark Reign Modernized` by default.
-2. Supply an installed copy of the game. Confirm the detected GOG folder with **Use this folder**, or choose **Browse...** and select the directory containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. A parent with an `app` child works too. Keep the selected installation available. Neither package contains retail game files.
+2. On **Find your game files**, confirm the remembered or detected GOG folder, or browse to your installed GOG or CD copy containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. A parent with an `app` child works too. Setup shows the detected edition, offers a desktop shortcut and remembers the selection even if you skip playing at the end. The ZIP asks on first launch if needed. Keep the selected folder available. Neither package contains retail files or extracts raw CDs or GOG installers.
 3. Combined installations start Rise of the Shadowhand. Use **Original Game** in Start or pass `--original` to play the base game. **Alt+Enter** toggles fullscreen. **Pause/Break** pauses and resumes a match.
 4. Use **Change Game Folder** or `--choose-data-dir` to replace a remembered location. The ZIP and Setup share `%LOCALAPPDATA%\DarkReignModernized` for saves, settings, logs and `data_dir.txt`. Uninstall preserves this folder. Back it up before testing a different build. A separate `--user-dir` creates an isolated profile.
 
@@ -47,12 +47,20 @@ python scripts/test_gameplay.py build/win-release/darkreign.exe $game --output b
 For distribution install [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the current user and run
 
 ```powershell
-./scripts/package_windows.ps1 -Version 0.1.4
+./scripts/package_windows.ps1 -Version 0.1.5
 ```
 
 Use `-Compiler` to specify a different ISCC.exe path or `-ZipOnly` to omit Setup. CMake stages a fresh allowlisted tree. The wrapper copies runtime DLLs and license notices, audits imports and local paths, then builds both packages from that tree under `build/dist`. The vendored Smacker decoder ships as a replaceable DLL with its C source and license. Never stage a profile, a local macOS app with embedded assets or a GOG directory. This host used Clang 23.1.7, CMake 4.5.1, SDL 3.4.22, SDL_net 3.2.0, libvorbis 1.3.7, libogg 1.3.6, miniupnpc 2.3.5 and Inno Setup 6.7.3. The build uses rolling MSYS2 packages. Record versions with `pacman -Q` when qualifying releases.
 
+### Publish a Windows installer
+
+Push a version tag such as `v1.2.3` or `1.2.3` on the release commit. The **Native engine** workflow builds Setup with version `1.2.3` and waits for the Windows, macOS and Linux checks. It then creates a GitHub release with generated notes or attaches the EXE to the existing release for that tag. Rerunning the workflow replaces the same asset.
+
+The download is named `DarkReign-Modernized-Windows-x64-Setup.exe` on every release. Branch and pull request builds keep the installer as a workflow artifact. Prerelease tags such as `v1.2.3-rc1` do not trigger publication.
+
 ### Repeat the install test
+
+For unattended setup, pass `/VERYSILENT /GAMEDIR="C:\Games\Dark Reign"` to validate and remember an installation. Omitting `/GAMEDIR` in silent mode preserves the current selection. Silent setup skips the desktop shortcut.
 
 Run `python scripts/test_windows_package.py --zip-only` to extract the ZIP, launch the game with only Windows directories on PATH and check the missing-data diagnostic. This is the asset-free Windows Release CI check.
 

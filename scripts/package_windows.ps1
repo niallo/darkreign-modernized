@@ -2,7 +2,7 @@
 param(
     [string] $Prefix = 'C:\msys64\clang64',
     [string] $Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string] $Version = '0.1.4',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string] $Version = '0.1.5',
     [switch] $ZipOnly
 )
 

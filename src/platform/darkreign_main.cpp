@@ -198,6 +198,7 @@ int main(int argc, char **argv) {
     bool originalMode = false;
     bool chooseData = false;
     bool rememberData = false;
+    bool configureOnly = false;
     DrMpCliConfig mpCli{};
 
     for (int i = 1; i < argc; ++i) {
@@ -207,6 +208,7 @@ int main(int argc, char **argv) {
                 "  --data-dir <path>         Dark Reign data directory (containing dark/ and music/)\n"
                 "  --user-dir <path>         Writable directory for saves/logs\n"
                 "  --remember-data-dir       Save a validated --data-dir for future launches\n"
+                "  --configure-data-dir DIR  Remember a game folder and exit without playing\n"
                 "  --choose-data-dir         Change the remembered game folder\n"
                 "  --original                Run in original Dark Reign mode (disable Rise of the Shadowhand expansion)\n"
                 "  --fullscreen              Start in fullscreen mode (toggle anytime with Cmd+Enter or Alt+Enter)\n"
@@ -285,6 +287,10 @@ int main(int argc, char **argv) {
             chooseData = true;
         } else if (std::strcmp(argv[i], "--remember-data-dir") == 0) {
             rememberData = true;
+        } else if (std::strcmp(argv[i], "--configure-data-dir") == 0) {
+            if (++i == argc) return 2;
+            dataDir = argv[i];
+            rememberData = configureOnly = true;
         } else if (std::strcmp(argv[i], "--original") == 0) {
             originalMode = true;
         } else if (std::strcmp(argv[i], "--fullscreen") == 0) {
@@ -367,6 +373,7 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "Cannot remember the game folder in %s.\n", userDir.c_str());
         return 2;
     }
+    if (configureOnly) return 0;
     dr_vfs_set_data_root(dataDir);
     dr_vfs_set_user_root(userDir);
     if (chdir(userDir.c_str()) != 0) {

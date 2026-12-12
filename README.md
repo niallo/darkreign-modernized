@@ -72,7 +72,7 @@ Optionally package a local macOS app bundle at `/Applications/Dark Reign.app` or
 ### Install and Play
 
 1. Run `DarkReign-Modernized-Windows-x64-Setup.exe` for a per-user install, or extract the entire portable ZIP and start `darkreign.exe`. Both preview packages are unsigned.
-2. Confirm the detected GOG installation or choose the folder containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. Keep that folder available.
+2. In Setup, confirm the suggested game folder or browse to your installed GOG or CD copy containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. Keep that folder available. Setup creates Start menu shortcuts and offers a desktop shortcut. The ZIP asks for game files on first launch.
 3. Press **Alt+Enter** to toggle fullscreen or **Pause/Break** to pause a match. Setup and ZIP builds share saves, settings, and logs in `%LOCALAPPDATA%\DarkReignModernized`.
 
 Use **Original Game** (or `--original`) for the base game on a combined installation, and **Change Game Folder** (or `--choose-data-dir`) to switch installations.

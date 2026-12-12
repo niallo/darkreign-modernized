@@ -1,8 +1,9 @@
 Dark Reign Modernized for Windows x64
 
 Run darkreign.exe. Keep the DLLs beside it. You need your own installed
-Dark Reign game files. On first launch, confirm the detected GOG folder
-or browse to the folder containing TACTICS.CFG and dark\PACKMAN.CFG.
+Dark Reign game files. In Setup or on first launch, confirm the suggested
+folder or browse to the GOG or CD installation containing TACTICS.CFG
+and dark\PACKMAN.CFG.
 
 Keep that folder installed. The game reads it in place. The expansion is
 selected automatically when present. Use the Original Game shortcut or

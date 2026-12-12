@@ -44,6 +44,16 @@ For distribution install [Inno Setup 6](https://jrsoftware.org/isinfo.php) for t
 
 Use `-Compiler` to specify a different ISCC.exe path or `-ZipOnly` to omit Setup. CMake stages a fresh allowlisted tree. The wrapper copies runtime DLLs and license notices, audits imports and local paths, then builds both packages from that tree under `build/dist`. The vendored Smacker decoder ships as a replaceable DLL with its C source and license. Never stage a profile, a local macOS app with embedded assets or a GOG directory. This host used Clang 23.1.7, CMake 4.5.1, SDL 3.4.22, SDL_net 3.2.0, libvorbis 1.3.7, libogg 1.3.6, miniupnpc 2.3.5 and Inno Setup 6.7.3. The build uses rolling MSYS2 packages. Record versions with `pacman -Q` when qualifying releases.
 
+### Repeat the install test
+
+On a test account with no existing Modernized installation, run the following from the source checkout after packaging. The script runs local installers silently with shortcuts disabled. It extracts the ZIP, installs into a unique directory under `build`, upgrades, restores a save in a separate Unicode profile, uninstalls the test application and compares the game data inventory. It seeds `data_dir.txt` to exercise relaunch without the picker. Test the picker separately.
+
+```powershell
+python scripts/test_windows_package.py $game --previous build/previous-setup.exe
+```
+
+Supply your own earlier locally built Setup path or omit `--previous` to reinstall the current version. The test refuses to proceed if it finds an existing installation registered under the same AppId.
+
 ## Shared architecture
 
 - **Build and ABI.** One CMake graph uses Clang, C++20, SDL3, SDL3_net, Vorbis/Ogg, miniupnpc and the vendored decoder. `dr_native_layout` requires 64-bit pointers. The historical `DR_PORT_LP64` macro selects the wide pointer layouts on both LP64 and LLP64. Use `dr_iptr` and `dr_uptr` for addresses, and fixed-width fields for serialized values. Windows x64 has 32-bit `long`. Layout checks guard sensitive offsets, including the parser and transporter animation fields.
@@ -55,6 +65,7 @@ Use `-Compiler` to specify a different ISCC.exe path or `-ZipOnly` to omit Setup
 ## Validation checklist
 
 - [x] Windows CLANG64 Debug and Release builds. Six synthetic tests plus optional Smacker and Redbook tests in each configuration.
+- [x] Base-only fixture with no expansion manifest, definitions or soundtrack. Unicode installation under an `app` child. Headless detection of moved data and recovery via `DARKREIGN_DATA_DIR`. Rejected nested profile and dump paths before creating files.
 - [x] Original and expansion save/load with matching checksums. Campaign menu navigation, briefing playback and mission screenshots in both editions. Building, ability and Instant Action AI checks.
 - [x] Windows host/client loopback with orders from both teams, matching team dumps and zero reported desyncs at tick 350.
 - [x] Native Direct3D 11 window resize, logical mouse mapping and fullscreen round trip at 100% scaling. Synthetic checks cover pillarboxing, letterboxing and double resolution.

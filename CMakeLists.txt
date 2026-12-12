@@ -134,7 +134,6 @@ add_library(dr_platform_objs OBJECT
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_input.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_audio.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_smacker.cpp"
-    "${CMAKE_SOURCE_DIR}/src/platform/sdl_net_dp.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/mp_menu.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/win32_compat.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/platform_stubs.cpp"
@@ -164,10 +163,15 @@ if(DR_SANITIZERS)
     )
 endif()
 
+# Socket headers need the host SDK, isolated from legacy game types.
+add_library(dr_transport OBJECT src/platform/sdl_net_dp.cpp)
+target_link_libraries(dr_transport PRIVATE ${DR_SDL3_NET_TARGET} ${DR_SDL3_TARGET} PkgConfig::MINIUPNPC)
+
 # Main native SDL3 executable
 add_executable(darkreign
     $<TARGET_OBJECTS:dr_platform_objs>
     $<TARGET_OBJECTS:dr_game_objs>
+    $<TARGET_OBJECTS:dr_transport>
 )
 target_link_libraries(darkreign PRIVATE
     dr_asm_compat
@@ -180,6 +184,9 @@ target_link_libraries(darkreign PRIVATE
     PkgConfig::VORBIS
     PkgConfig::OGG
 )
+if(WIN32)
+    target_link_libraries(darkreign PRIVATE ws2_32)
+endif()
 if(DR_SANITIZERS)
     target_link_options(darkreign PRIVATE -fsanitize=address,undefined)
 endif()

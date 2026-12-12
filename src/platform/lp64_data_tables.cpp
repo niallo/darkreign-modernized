@@ -79,9 +79,9 @@ void **dr_map_tile_head_slot(int x, int y) {
 
 void *g_drUnitMsgConstruct[200] = { 0 };
 void *g_drUnitMsgCharged[200] = { 0 };
-alignas(8) unsigned char g_drTeamArtilleryList[9 * 24] = { 0 };
+alignas(16) unsigned char g_drTeamArtilleryList[9 * 24] = { 0 };
 
-alignas(8) unsigned char provisional_effect_pairs[18 * 8 * 4] = { 0 };
+alignas(16) unsigned char provisional_effect_pairs[18 * 8 * 4] = { 0 };
 // The object format determines the C label prefix independently of CPU.
 #define DR_STRING_IMPL(x) #x
 #define DR_STRING(x) DR_STRING_IMPL(x)
@@ -91,13 +91,13 @@ alignas(8) unsigned char provisional_effect_pairs[18 * 8 * 4] = { 0 };
 
 DR_ALIAS(effects_entries_347b90, provisional_effect_pairs, 0x200);
 
-alignas(8) unsigned char g_apEntries[9 * 200 * 48] = { 0 };
+alignas(16) unsigned char g_apEntries[9 * 200 * 48] = { 0 };
 DR_ALIAS(apEntries, g_apEntries, 0);
 DR_ALIAS(apEntries_0x08, g_apEntries, 16);
 DR_ALIAS(apEntries_0x10, g_apEntries, 28);
 DR_ALIAS(apEntries_0x18, g_apEntries, 40);
 
-alignas(8) unsigned char g_pathSearchQueues[9 * (1000 * 16 + 24)] = { 0 };
+alignas(16) unsigned char g_pathSearchQueues[9 * (1000 * 16 + 24)] = { 0 };
 
 extern const char *g_igiTextLookupKeys[58] = {
     "MLS_IGI_SAVE_OUTDATE",
@@ -244,7 +244,7 @@ extern const DrBitmapInput provisional_bitmapInputs[29] = {
 extern unsigned char g_paletteShadeBytes[];
 extern unsigned char *g_paletteShadeTable = g_paletteShadeBytes;
 
-alignas(8) unsigned char zones[98 * 136] = { 0 };
+alignas(16) unsigned char zones[98 * 136] = { 0 };
 
 DR_ALIAS(proposed_zones, zones, 8);
 DR_ALIAS(records, zones, 48);
@@ -263,7 +263,7 @@ DR_ALIAS(g_igiSpecialPackZoneEnabled, zones, 96*136 + 88);
 DR_ALIAS(g_igiSpecialExitZoneType, zones, 97*136 + 8);
 DR_ALIAS(g_igiSpecialExitZoneEnabled, zones, 97*136 + 88);
 
-alignas(8) unsigned char g_igiInterfaceBitmaps[29 * 24] = { 0 };
+alignas(16) unsigned char g_igiInterfaceBitmaps[29 * 24] = { 0 };
 
 DR_ALIAS(g_igiSkinBitmaps, g_igiInterfaceBitmaps, 0);
 DR_ALIAS(proposed_skin, g_igiInterfaceBitmaps, 0);
@@ -277,10 +277,10 @@ DR_ALIAS(g_igiBasicAdvancedTabBitmap, g_igiInterfaceBitmaps, 10*24);
 DR_ALIAS(g_igiButtonFrameBitmap, g_igiInterfaceBitmaps, 16*24);
 
 // Single-byte font slots (21 entries * 808 bytes on LP64: void* handle + 0x31c data + 4 pad).
-alignas(8) unsigned char g_fontSlots[21 * 808] = { 0 };
+alignas(16) unsigned char g_fontSlots[21 * 808] = { 0 };
 
 // Unit part types array (LP64 UnitPartType = 128 bytes; parts_slots is at +16 = sprite field).
-alignas(8) unsigned char provisional_parts[1000 * 128] = { 0 };
+alignas(16) unsigned char provisional_parts[1000 * 128] = { 0 };
 DR_ALIAS(parts_slots, provisional_parts, 16);
 
 // 24x24 scratch tile bitmap used by MapView_RenderTile (LP64 GraphBitmap).

@@ -191,6 +191,7 @@ int main(int argc, char **argv) {
     unsigned screenshotFrame = 0;
     unsigned maxTicks = 0;
     bool headless = false;
+    bool showWindow = false;
     bool startFullscreen = false;
     bool aiCampaign = false;
     bool originalMode = false;
@@ -208,6 +209,7 @@ int main(int argc, char **argv) {
                 "  --choose-data-dir         Change the remembered game folder\n"
                 "  --original                Run in original Dark Reign mode (disable Rise of the Shadowhand expansion)\n"
                 "  --fullscreen              Start in fullscreen mode (toggle anytime with Cmd+Enter or Alt+Enter)\n"
+                "  --show-window             Show the window during scripted input tests\n"
                 "  --headless                Run with hidden window for automated tests\n"
                 "  --max-ticks <N>           Exit cleanly after N simulation ticks\n"
                 "  --screenshot-frame <N>    Capture a PNG at frame N\n"
@@ -274,6 +276,8 @@ int main(int argc, char **argv) {
             dumpStatePath = argv[++i];
         } else if (std::strcmp(argv[i], "--dump-interval") == 0 && i + 1 < argc) {
             dumpInterval = static_cast<unsigned>(std::strtoul(argv[++i], nullptr, 10));
+        } else if (std::strcmp(argv[i], "--show-window") == 0) {
+            showWindow = true;
         } else if (std::strcmp(argv[i], "--headless") == 0) {
             headless = true;
         } else if (std::strcmp(argv[i], "--choose-data-dir") == 0) {
@@ -293,7 +297,7 @@ int main(int argc, char **argv) {
     }
 
     if (!scriptInput.empty()) {
-        headless = true;
+        if (!showWindow) headless = true;
         if (maxTicks == 0) maxTicks = 120;
     }
     if (!screenshotOut.empty()) {

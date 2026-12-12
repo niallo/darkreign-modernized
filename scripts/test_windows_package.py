@@ -36,6 +36,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path, help="Combined GOG installation")
     parser.add_argument("--previous", type=Path, help="Previous locally built installer for upgrade testing")
+    parser.add_argument("--display", action="store_true", help="Exercise menu save and load in visible windows")
     args = parser.parse_args()
     check_account()
     data = args.data.resolve(strict=True)
@@ -112,6 +113,21 @@ def main():
         log = run("restore", installed / "darkreign.exe",
                   [*play, "--original", "--script-input", "tick:150:load:test.sav"])
         require("restored tick=100" in log and "g_gameTick=300" in log, log)
+        if args.display:
+            window = ["--show-window", "--max-ticks", "3000", "--user-dir", profile,
+                      "-launch=single", "-map=Burn", "--script-input"]
+            panel = ("flip:130:mousedown:605,17;flip:133:mouseup:605,17;"
+                     "flip:175:mousedown:551,216;flip:178:mouseup:551,216;")
+            write = ("flip:210:mousedown:364,82;flip:213:mouseup:364,82;"
+                     "flip:230:key:p;flip:236:key:o;flip:242:key:r;flip:248:key:t;flip:254:key:enter;"
+                     "flip:280:mousedown:380,296;flip:283:mouseup:380,296;")
+            read = ("flip:210:mousedown:364,108;flip:213:mouseup:364,108;"
+                    "flip:280:mousedown:380,272;flip:283:mouseup:380,272;")
+            for label, actions, expected in (("save", write, "saved tick="), ("load", read, "restored tick=")):
+                script = panel + actions + f"flip:360:shot:{label}.png;flip:395:quit"
+                log = run("window-" + label, installed / "darkreign.exe", [*window, script])
+                require("headless=0" in log and expected in log and "Tactics_Run returned cleanly" in log, log)
+                require((profile / "save" / "darkport.sav").is_file(), "Edited filename missing")
     finally:
         uninstaller = installed / "unins000.exe"
         if uninstaller.is_file():

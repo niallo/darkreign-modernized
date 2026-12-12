@@ -58,7 +58,7 @@ On a test account with no existing Modernized installation, run the following fr
 python scripts/test_windows_package.py $game --previous build/previous-setup.exe
 ```
 
-Supply your own earlier locally built Setup path or omit `--previous` to reinstall the current version. The test refuses to proceed if it finds an existing installation registered under the same AppId.
+Add `--display` to repeat filename editing, saving and loading in two visible game windows after the upgrade. The game flag `--show-window` enables rendering for scripted input. Supply your own earlier locally built Setup path or omit `--previous` to reinstall the current version. The test refuses to proceed if it finds an existing installation registered under the same AppId.
 
 ### Compare two native builds
 
@@ -81,6 +81,7 @@ For a mixed match, start each executable with its own data and profile plus `--h
 - [x] Original and expansion save/load with matching checksums. Campaign menu navigation, briefing playback and mission screenshots in both editions. Building, ability and Instant Action AI checks.
 - [x] Headless Linux x64 build on case-sensitive storage with XDG profile handling. All nine CTests passed. Windows and Linux produced identical saves and loaded each other's saves for both editions.
 - [x] Typed a save name through the game UI and confirmed overwriting a test file. Tested real menu saves and loads in both campaigns. Verified 108 installed maps in Instant Action, switched to 2AMAZON and restored a custom match with 47 units and 18 buildings. Windows and Linux emitted identical campaign and skirmish saves for the scripted cases.
+- [x] Replayed a longer skirmish at tick 41,240 with 88 units and 21 buildings. The next save at tick 42,100 matched uninterrupted play byte for byte.
 - [ ] Test longer sessions with varied player orders and mission objectives, including replay performance and compatibility across engine revisions.
 - [x] Two Linux-hosted matches with a Windows client. State dumps agreed after removing the local viewpoint at tick 350, with zero reported desyncs. The transport test passed 20 consecutive runs on each OS, including reconnect, host loss and reinitialization. This covers reconnecting to the transport before play, not resuming a dropped match.
 - [x] Windows host/client loopback with orders from both teams, matching team dumps and zero reported desyncs at tick 350.

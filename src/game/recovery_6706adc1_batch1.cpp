@@ -9,17 +9,17 @@
 #include "orders_payload_views.h"
 
 extern "C" void* __fastcall RedWin_CreateControl(
-    unsigned long controlType,
+    dr_uptr controlType,
     void* parent,
     int flags,
     int x,
     int y,
     int width,
     int height,
-    unsigned long param,
-    unsigned long styleA,
-    unsigned long styleB,
-    unsigned long styleC);
+    dr_uptr param,
+    dr_uptr styleA,
+    dr_uptr styleB,
+    dr_uptr styleC);
 
 // ---------------------------------------------------------------------------
 // Unit 1: GOG 2.1.0.46 DKREIGN.EXE [0xd6190, 0xd61fe) (110 bytes).
@@ -220,8 +220,8 @@ extern "C" void* __fastcall Shell_CreateMainTextButton(
     int y,
     int width,
     int height,
-    unsigned long buttonParam,
-    unsigned long textParam)
+    int buttonParam,
+    const char *textParam)
 {
     void* button = RedWin_CreateControl(
         0x4254544e,
@@ -244,7 +244,7 @@ extern "C" void* __fastcall Shell_CreateMainTextButton(
             0,
             width,
             height,
-            textParam,
+            reinterpret_cast<dr_uptr>(textParam),
             0xa,
             0xb,
             0xc);

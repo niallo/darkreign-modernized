@@ -1,3 +1,4 @@
+#include <cstddef>
 #include "state_views.h"
 // Provisional reconstruction of Unitmisc.c routine at RVA 0x6f210 (1702 bytes)
 // Target: GOG 2.1.0.46 DKREIGN.EXE (decoded build/game.pe SHA-256
@@ -27,12 +28,21 @@ struct UnitType6f210 {
     unsigned char unknown00[0xca8];
 #endif
     UnitResourceSpec resources[5]; // +0xca8..+0xce3
+#ifdef DR_PORT_LP64
+    unsigned char unknownCE4[3996 - 3316];
+#else
     unsigned char unknownCE4[0x28c];
+#endif
     int loadFacing;   // +0xf70
     int loadAnim;     // +0xf74
     int unloadFacing; // +0xf78
     int unloadAnim;   // +0xf7c
 };
+
+#ifdef DR_PORT_LP64
+// The definition parser and transfer logic must agree on the animation fields.
+static_assert(offsetof(UnitType6f210, loadFacing) == 3996);
+#endif
 
 typedef UnitPart UnitPart6f210;
 

@@ -1,81 +1,64 @@
-# Windows port plan
+# Windows x64 port
 
-Target native Windows x64 first. Keep one engine, the existing SDL3 front end and the macOS build. The first playable milestone is a single-player build that runs both editions from an installed game directory. Ship a per-user installer after testing the same staged files as a ZIP. Track Windows ARM64 separately until there is hardware to validate it.
+This branch builds native Windows x64 packages for local testing. Windows, macOS and future Linux builds use the same game sources. The packages are unsigned.
 
-## Shared architecture and delivery checklist
+## Install and play
 
-Use one source list and dependency graph for macOS, Windows and Linux. Keep platform choices at the edge of the engine. SDL3 owns presentation, input, audio and dialogs. Share C++20 path handling, asset validation, user overlays and network protocol code. Restrict OS adapters to facilities such as registry discovery, special directories and socket operations without portable equivalents. Separate compiler flags, object format, CPU and data model checks. Prefer replacing a nonportable implementation for every target over adding another copy.
+1. Run `DarkReign-Modernized-Windows-x64-Setup.exe` or extract the entire ZIP to a new directory and run `darkreign.exe`. Setup installs per user under `%LOCALAPPDATA%\Programs\Dark Reign Modernized` by default.
+2. Supply an installed copy of the game. Confirm the detected GOG folder with **Use this folder**, or choose **Select Game Folder...** and select the directory containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. A parent with an `app` child works too. Keep the selected installation available. Neither package contains retail game files.
+3. Combined installations start Rise of the Shadowhand. Use **Original Game** in Start or pass `--original` to play the base game. **Alt+Enter** toggles fullscreen.
+4. Use **Change Game Folder** or `--choose-data-dir` to replace a remembered location. The ZIP and Setup share `%LOCALAPPDATA%\DarkReignModernized` for saves, settings, logs and `data_dir.txt`. Uninstall preserves this folder. Back it up before testing a different build. A separate `--user-dir` creates an isolated profile.
 
-Track validation independently from implementation. Use the same synthetic fixtures on every OS and keep installed-data runs local.
+## Build from source
 
-- [x] Inspect GOG layout and document architecture
-- [ ] Establish reproducible native build and ABI tests
-- [ ] Link engine and pass asset-free tests in Debug and Release
-- [ ] Validate shared paths, discovery and write isolation
-- [ ] Exercise both editions, campaigns, skirmishes, media, input and save/load
-- [ ] Validate multiplayer and compare simulation state
-- [ ] Stage, audit and test ZIP and installer through upgrade and uninstall
-- [ ] Run cross-platform CI and record remaining hardware validation
+Install [MSYS2](https://www.msys2.org/) and update it with `pacman -Syu`, reopening the shell if prompted. In **CLANG64** run
 
-## What players should experience
+```sh
+pacman -S --needed mingw-w64-clang-x86_64-{clang,cmake,ninja,pkgconf,sdl3,sdl3-net,libvorbis,miniupnpc}
+```
 
-1. Run Setup, accept the default location under `%LOCALAPPDATA%\Programs\Dark Reign Modernized`, and launch from Start. No administrator access, developer tools or GOG Galaxy session should be needed.
-2. If a valid GOG installation is detected, show its path and offer **Use this folder**, **Browse…** and **Quit**. Otherwise open the existing SDL folder picker with instructions for installed GOG or CD files. Accept the root or its `app\` child. Explain which required files are missing and allow retry.
-3. Use the selected files in place. Save the validated path in `%LOCALAPPDATA%\DarkReignModernized\data_dir.txt`. Keep saves, configuration overrides and logs under the same user root. If the installation moves, prompt again. Provide a **Change game folder** shortcut using a proposed `--choose-data-dir` flag. Cancel preserves the previous selection.
-4. Detect the expansion automatically, retain `--original`, and offer a base-game Start shortcut for combined installs. Make clear that uninstalling GOG removes access to its data. Users wanting an independent copy can put their own data under the user root's `data\` folder. Defer offline installer extraction.
+Use PowerShell from the checkout root. The wrapper temporarily adds the native toolchain to PATH. Supply `-Prefix` for a location other than `C:\msys64\clang64`.
 
-The installer should never need access to game files. A second Windows account, a moved library and a fresh install all use the same first-run flow.
+```powershell
+./scripts/build_windows.ps1 -Test
+./scripts/build_windows.ps1 -Configuration Debug -Test
+```
 
-## Build and validation sequence
-
-### 1. Prove the toolchain and binary layout first
-
-- Start with [MSYS2 CLANG64](https://www.msys2.org/docs/environments/), CMake, Ninja and pkgconf. Clang fits the existing forced includes, compiler flags and GNU assembly syntax. Windows still changes the object format and data model. Keep the build native and verify that the output runs outside the MSYS2 shell. On this x64 host, winget is present but CMake, Ninja, Clang and MSVC were unavailable on the current PATH.
-- Add a Windows preset and `scripts/build_windows.ps1 -Test`. Resolve SDL3, Vorbis/Vorbisfile and Ogg in one toolchain prefix. Record versions and use pinned source builds for missing dependencies. Make SDL3_net and miniupnpc conditional on multiplayer, enabled by default on macOS. Keep the vendored Smacker decoder. Apply compiler flags per target and compiler, including the existing pointer diagnostics and zero initialization.
-- Build `test_asm_compat`, then compile representative game objects and a small link test for a forwarded function, a class method and an interior data alias. Capture all remaining compile errors by category before editing hundreds of translation units. Run the same layout checks on macOS.
-- Separate 64-bit pointers from the LP64 assumption in CMake, `port_compat.h` and `dr_types.h`. Windows x64 uses LLP64, with 32-bit `long` and 64-bit pointers. Audit existing `DR_PORT_LP64` branches by meaning. Use `dr_iptr` and `dr_uptr` for addresses, fixed widths for serialized fields and direct null checks for cases like `ai_part_into_team.cpp`. Check format strings, variadic calls, struct offsets and strides shared across files. Avoid global replacements of `long`.
-
-**Exit test** — A native x64 test executable runs from PowerShell, layout and alias tests pass, and the remaining errors are reproducible from a clean checkout.
-
-### 2. Link the single-player engine
-
-- Isolate the legacy headers in `src/platform/win32_shims`. They include `windows.h`, `io.h` and `direct.h` and can shadow real SDK and CRT headers. Give legacy includes explicit names and prefix emulated symbols where they collide with system imports. Compile Windows host helpers separately without the forced compatibility header or shim include directory.
-- Inventory the 106 globals in `platform_cpp_stubs.S`. Replace Apple ARM64 branches with correctly typed C++ forwarding functions and definitions where possible. Preserve variadic forwarding and audit dummy RTTI and constructor/destructor symbols against actual linker references. Keep any residual ABI-specific assembly target-local. Verify the linker map and fail tests if an unexpected placeholder is reached.
-- Replace Mach-O aliases in `lp64_data_tables.cpp` with shared storage and typed accessors or tested COFF aliases. Preserve addresses, including `apEntries_0x08` at byte offset 16. A pointer variable in place of an array symbol changes what callers read.
-- Port pthread locks, file mapping and handle lifetimes in `win32_compat.cpp`, POSIX diagnostics in `darkreign_main.cpp` and Unix-only test fixtures. Use recursive locks where required. Keep the multiplayer menu disabled with a clear explanation until transport support lands. Reject multiplayer CLI options explicitly in that build.
-
-**Exit test** — Link the full executable, run `--help`, and pass all six existing CTest targets without retail data. Keep macOS release and sanitizer tests green.
-
-### 3. Load real data without modifying it
-
-- Share default user-root resolution between startup and `vfs.cpp`. Use the Windows LocalAppData known folder, Unicode-safe arguments and file operations, and UTF-8 for the saved path. Preserve `--user-dir`. Handle drive roots, UNC paths, separators, spaces, mixed case and long paths. Check legacy 260-byte buffers before copying and report unsupported lengths clearly.
-- Resolve an explicit `--data-dir` first and report invalid input directly. Otherwise try `DARKREIGN_DATA_DIR`, saved selection, user data directory, then a confirmed GOG suggestion or manual browse. Keep automated headless runs dialog-free. Validate `TACTICS.CFG` and `dark\PACKMAN.CFG`. Require both `dark\PackmnEx.cfg` and `dark\deftxtEx\` for expansion mode. Music is optional.
-- Remove the Windows dependency on changing the working directory to the retail folder. Audit direct file opens, writes, renames and deletes outside the VFS. Resolve user overrides ahead of retail reads and confine writes to the user root. Load DLLs from the staged application or system locations. This GOG installation contains its own legacy DLLs alongside the data.
-- Reuse `SDL_ShowOpenFolderDialog` and the saved-path logic in `darkreign_main.cpp`. Query the 32-bit registry view of `HKLM\SOFTWARE\GOG.com\Games\1207658904` for `path`. Fall back to the uninstall key `1207658904_is1` and `InstallLocation`. Both entries were verified on this machine. Treat them as suggestions and validate every candidate.
-
-**Local acceptance test** — The combined install at `C:\Program Files (x86)\GOG Galaxy\Games\Dark Reign` has both manifests, `deftxtex` and OGG tracks. The following is a proposed smoke test after the build exists. Run it from the repo root with the staged executable, with a timeout per process.
+The executables are under `build/win-release` and `build/win-debug`. Use `-TestsOnly` for a faster check of the compatibility and SDL targets. A development executable needs the toolchain DLLs on PATH. The following optional tests use Python 3 and the English combined GOG installation. Adjust the game path as needed.
 
 ```powershell
 $game = 'C:\Program Files (x86)\GOG Galaxy\Games\Dark Reign'
-$exe = '.\build\windows-x64\darkreign.exe'
-foreach ($edition in 'original', 'expansion') {
-    $profileDir = Join-Path $env:TEMP ("dr-$edition-" + [guid]::NewGuid())
-    $options = @('--data-dir', $game, '--user-dir', $profileDir,
-                 '--headless', '--max-ticks', '300', '-launch=single', '-map=Burn')
-    if ($edition -eq 'original') { $options += '--original' }
-    & $exe @options
-    if ($LASTEXITCODE -ne 0) { throw "$edition failed with $LASTEXITCODE" }
-}
+./scripts/build_windows.ps1 -Test -MediaDir $game
+$env:Path = "C:\msys64\clang64\bin;$env:Path"
+./build/win-release/test_sdl_ux.exe --display
+python scripts/test_gameplay.py build/win-release/darkreign.exe $game --output build --multiplayer
 ```
 
-Check logs for the selected edition, map load and actual tick count. Compare the game directory before and after. Exercise the existing gameplay tests with suitable maps and tick budgets, save and reload in each edition, and compare simulation results with macOS before claiming cross-platform save compatibility. Manually test intro video, menus, campaign, skirmish, audio with and without music, high DPI, mouse capture, Alt+Enter, task switching and clean exit.
+`--display` opens a real window and switches fullscreen twice. The Python runner creates fresh profiles, logs, screenshots and state dumps under its output directory. Keep them private. Omit `--multiplayer` to skip the TCP listener. The two local players use port 29674 by default and disable UPnP. The OS may ask about firewall access. The campaign scripts depend on English GOG menu positions and movie lengths. Burn is a scripted mission with enemy mineral harvesters. The water collection test uses Instant Action on 2ALASKA and waits for the AI to train a transporter.
 
-### 4. Restore direct-IP multiplayer
+For distribution install [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the current user and run
 
-`sdl_net_dp.cpp` uses SDL3_net for name resolution but also calls POSIX sockets, `poll`, a wake pipe and `getifaddrs`. Keep packet encoding and lockstep logic shared. Isolate Winsock startup, socket-sized handles, nonblocking errors, polling, worker wakeup, shutdown and adapter enumeration behind a small interface. Test loopback with two profiles first, then Windows-to-macOS orders and simulation checksums, disconnects, reconnect attempts and shutdown. Test optional UPnP separately. Keep the single-player preview clearly labelled until this passes.
+```powershell
+./scripts/package_windows.ps1 -Version 0.1.1
+```
 
-### 5. Package and release
+Use `-Compiler` to specify a different ISCC.exe path or `-ZipOnly` to omit Setup. CMake stages a fresh allowlisted tree. The wrapper copies runtime DLLs and license notices, audits imports and local paths, then builds both packages from that tree under `build/dist`. The vendored Smacker decoder ships as a replaceable DLL with its C source and license. Never stage a profile, a local macOS app with embedded assets or a GOG directory. This host used Clang 23.1.7, CMake 4.5.1, SDL 3.4.22, SDL_net 3.2.0, libvorbis 1.3.7, libogg 1.3.6, miniupnpc 2.3.5 and Inno Setup 6.7.3. The build uses rolling MSYS2 packages. Record versions with `pacman -Q` when qualifying releases.
 
-- Use CMake install rules to stage only the executable, required non-system runtime DLLs, notices and a short setup guide. Include libsmacker distribution materials and check dependency licensing before publication. Reject unexpected files, retail icons, game assets, profiles, logs and build-machine paths. Build both artifacts from that clean directory.
-- Smoke-test a ZIP first. Wrap the identical payload with Inno Setup for a per-user install, Start shortcuts, stable upgrade identity and uninstaller. Use a GUI entry point for Explorer launches with useful error dialogs and logs. Preserve CLI exit codes and wait for completion in automated tests. Sign release binaries and Setup when credentials are available.
-- Run Windows CI with synthetic fixtures and all CTests alongside macOS checks. Keep real-data tests local and opt-in. Test Setup in a clean standard-user Windows VM without MSYS2 or Galaxy, then on this host with GOG. Cover first launch, cancellation, invalid and moved folders, Unicode paths, relaunch, upgrade and uninstall. Verify that user saves and the original GOG tree survive unchanged.
+## Shared architecture
+
+- **Build and ABI.** One CMake graph uses Clang, C++20, SDL3, SDL3_net, Vorbis/Ogg, miniupnpc and the vendored decoder. `dr_native_layout` requires 64-bit pointers. The historical `DR_PORT_LP64` macro selects the wide pointer layouts on both LP64 and LLP64. Use `dr_iptr` and `dr_uptr` for addresses, and fixed-width fields for serialized values. Windows x64 has 32-bit `long`. Layout checks guard sensitive offsets, including the parser and transporter animation fields.
+- **Legacy interfaces.** Explicit compatibility headers separate reconstructed Win32 names from real SDK imports. Host path and network objects compile without the forced game header. Raster and monochrome routines use portable C++. `platform_cpp_stubs.S` retains legacy C++ symbols, placeholder entries and variadic tail jumps. CPU selection controls the instructions and the compiler label prefix controls symbol decoration. Shared data aliases in `lp64_data_tables.cpp` refer to storage at byte offsets. Preserve those addresses when replacing stubs with typed definitions.
+- **Assets and profiles.** `host_paths.cpp` supplies Windows known folders and registry discovery, the macOS Application Support path and Linux XDG defaults. `game_paths.cpp` validates, canonicalizes and remembers installations. Startup checks explicit `--data-dir`, the environment, saved selection, profile data, bundle resources and working directory. With no valid candidate, interactive startup offers GOG detection and SDL's native picker. Headless startup fails without prompting. The VFS checks profile overrides first, resolves legacy separators and case, and confines writes to the profile. Legacy relative I/O runs from the profile. Users can keep their own copy under `data` within that profile.
+- **Runtime.** Both platforms use the same SDL renderer, input dispatch, software mixer, FMV playback, game simulation, save code and network protocol. `socket_host.h` adapts handle sizes, errors and polling to POSIX or Winsock. A loopback datagram wakes the shared worker. SDL3_net supplies local addresses. Avoid per-platform changes to simulation or packet layout.
+- **Next ports.** For Linux, use Clang and Ninja with the same dependencies and `cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_ASM_COMPILER=clang`. Build, check ELF aliases and linkage, run CTest and the same Python suite on case-sensitive storage, then validate XDG paths, Wayland/X11, audio and cross-host networking on x64 and ARM64. Windows ARM64 also needs native dependencies, a matching installer architecture and device testing. Only the assembler was cross-checked for Linux x64 and Apple ARM64 here.
+
+## Validation checklist
+
+- [x] Windows CLANG64 Debug and Release builds. Six synthetic tests plus optional Smacker and Redbook tests in each configuration.
+- [x] Original and expansion save/load with matching checksums. Campaign menu navigation, briefing playback and mission screenshots in both editions. Building, ability and Instant Action AI checks.
+- [x] Windows host/client loopback with orders from both teams, matching team dumps and zero reported desyncs at tick 350.
+- [x] Native Direct3D 11 window resize, logical mouse mapping and fullscreen round trip at 100% scaling. Synthetic checks cover pillarboxing, letterboxing and double resolution.
+- [x] GOG registry suggestion shown, profile separation and Unicode save paths. ZIP run with only Windows directories on PATH. Silent per-user Setup upgrade from 0.1.0 to 0.1.1, installed payload compared byte-for-byte with the ZIP, saved location read on relaunch, save restored and preserved after uninstall. Verified 1,491 GOG files by hash, size and modification time.
+- [ ] Interactively check folder selection, cancellation, invalid and moved installations, shortcut launch and remembered selection on a clean standard-user PC without developer tools. Verify sound by ear, mouse capture, task switching and mixed-DPI monitors.
+- [ ] Run hosted Windows and Apple Silicon CI, compare macOS performance and saves in both directions, test inter-OS play, reconnects and optional router mapping. Local loopback only verifies Windows peers.
+- [ ] Review release licensing, sign with release credentials and repeat the package checks on the signed artifacts before publication.

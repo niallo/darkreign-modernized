@@ -97,4 +97,4 @@ Original CDs use Redbook audio. To play the soundtrack, rip tracks 2 through 11 
 
 ## Other platforms
 
-Linux and Windows ports still need platform-specific startup paths, build scripts and replacements for the existing platform stubs and inline assembly in the LP64 compatibility layer. The engine data tables are C++ and require no platform-specific generator.
+The [Windows guide](windows-port.md) covers the x64 installer, ZIP, GOG discovery, local builds, tests and the validation plan for Linux. The native builds share asset discovery and the SDL3 runtime.

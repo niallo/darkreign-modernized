@@ -10,18 +10,24 @@ A modernized, native **SDL3** port of *Dark Reign: The Future of Warfare* and *R
 | Platform | Architecture | Status | Notes |
 | --- | --- | --- | --- |
 | **macOS** | Apple Silicon (`arm64`) | **Supported** | Native SDL3 + Metal, `.app` bundling supported |
-| **Linux** | `x86_64` / `arm64` | **Planned** | Needs platform-specific startup paths and assembly stub replacements |
-| **Windows** | `x86_64` / `arm64` | **Planned** | [Windows port plan](docs/windows-port.md) covers x64 first, GOG detection and installer testing |
+| **Linux** | `x86_64` / `arm64` | **Planned** | Shared XDG paths and CPU stubs in place, Linux build pending |
+| **Windows** | `x86_64` | **Preview** | [Build, installation and validation](docs/windows-port.md). ARM64 pending |
 
 ## Features
 
 - **Authentic Gameplay:** Executes the reconstructed original C/C++ simulation, pathfinding, AI, fog-of-war, combat, and mission scripting directly—preserving original gameplay behavior as closely as possible. See [Methodology](docs/methodology.md).
 - **Modern Video (SDL3):** 8-bit palettized framebuffer presented via SDL3 (Metal on macOS) with aspect-preserved 4:3 HiDPI/Retina letterboxing, nearest-neighbor scaling, live window resizing, and fullscreen toggle (`Cmd+Enter` / `Alt+Enter`).
 - **Native Input:** SDL3 mouse and keyboard handling with software cursor compositing and full Redwin shell + in-game interface dispatch.
-- **Audio & Soundtrack:** Real-time SDL3 software mixer replacing Miles Sound System (`AIL_*`) for digital SFX (`.WAV` from `SOUNDS.FTG`), plus Redbook CD soundtrack playback (`music/Track02.ogg`–`Track11.ogg` via `libvorbisfile`).
+- **Audio & Soundtrack:** Real-time SDL3 software mixer replacing Miles Sound System (`AIL_*`) for digital SFX (`.WAV` from `SOUNDS.FTG`), plus Redbook CD soundtrack playback (numbered `music/TrackNN.ogg` files via `libvorbisfile`).
 - **FMV & Shell Video:** Vendored standalone C `libsmacker` (`third_party/libsmacker/`, LGPLv2.1, zero FFmpeg dependency) decoding intro/briefing FMVs and animated shell `.SMK` sequences with synchronized palettes and audio.
 - **Campaigns, Expansion, Skirmish & Mods:** Freedom Guard and Imperium campaigns, *Rise of the Shadowhand* expansion (with `--original` flag for base-game mode), Instant Action skirmish, custom missions, mod compatibility, and native 64-bit Save/Load.
 - **Direct-IP Multiplayer:** TCP lockstep multiplayer via `SDL3_net` with optional UPnP port forwarding (`miniupnpc`).
+
+## Quick Start (Windows x64)
+
+Run Setup or extract the full ZIP and start `darkreign.exe`. Confirm your GOG installation or choose the folder containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. Keep that folder available. Both packages store saves and settings in `%LOCALAPPDATA%\DarkReignModernized`.
+
+Use **Original Game** or `--original` for the base game on a combined installation. Use **Change Game Folder** or `--choose-data-dir` to switch installations. See the [Windows guide](docs/windows-port.md) for MSYS2 dependencies, build commands, testing and packaging.
 
 ## Quick Start (macOS Apple Silicon)
 
@@ -71,14 +77,15 @@ Optionally package a local macOS app bundle at `/Applications/Dark Reign.app` or
 
 | Flag | Description |
 | --- | --- |
-| `--data-dir <path>` | Directory containing `dark/`, `music/`, and `TACTICS.CFG` (default: `~/Library/Application Support/DarkReign/data`, or `$DARKREIGN_DATA_DIR`) |
-| `--user-dir <path>` | Writable directory for saves and `tactics.log` (default: `~/Library/Application Support/DarkReign`) |
+| `--choose-data-dir` | Prompt for the installation and remember the selected folder |
+| `--data-dir <path>` | Installed game folder with `dark/` and `TACTICS.CFG`. Overrides `DARKREIGN_DATA_DIR` and saved selection |
+| `--user-dir <path>` | Writable profile. Defaults to `%LOCALAPPDATA%\DarkReignModernized` on Windows and `~/Library/Application Support/DarkReign` on macOS |
 | `--original` | Run in original *Dark Reign* mode (disable *Rise of the Shadowhand* expansion) |
 | `--fullscreen` | Launch directly in fullscreen mode |
 | `--mp-host` / `--mp-join <HOST[:PORT]>` | Host or join a Direct-IP TCP multiplayer match |
-| `-launch=single -map=Burn` | Skip the shell menu and launch a skirmish map directly |
+| `-launch=single -map=Burn` | Launch the Burn mission directly |
 
-**macOS Shortcuts:** `Cmd+Enter` or `Alt+Enter` toggles fullscreen; `Cmd+Q` quits cleanly.
+**Shortcuts:** `Cmd+Enter` or `Alt+Enter` toggles fullscreen; `Cmd+Q` quits cleanly.
 
 ## Repository Layout
 
@@ -92,6 +99,9 @@ Optionally package a local macOS app bundle at `/Applications/Dark Reign.app` or
 ├── include/                 # Shared engine headers (LP64-ready)
 ├── scripts/
 │   ├── setup_gog.sh         # GOG and CD runtime asset installation
+│   ├── build_windows.ps1    # Native Windows x64 build and tests
+│   ├── package_windows.ps1  # Installer and ZIP
+│   ├── test_gameplay.py     # Opt-in installed-data suite
 │   ├── build_macos.sh       # macOS Apple Silicon Release/Debug build wrapper
 │   ├── package_macos_app.sh # macOS .app bundle packager (local or --dist)
 │   └── package_macos_dmg.sh # Redistributable macOS .dmg packager (zero retail assets)
@@ -106,7 +116,7 @@ Optionally package a local macOS app bundle at `/Applications/Dark Reign.app` or
 ## Documentation
 
 - [**Methodology & Verification**](docs/methodology.md) — How the AI decompilation was produced, why it matches original gameplay behavior, LP64 modernization, and human verification/improvement of the port.
-- [**Setup & Retail Data Guide**](docs/setup.md) — Detailed setup instructions for GOG and original CD assets, and the Linux/Windows roadmap.
+- [**Setup & Retail Data Guide**](docs/setup.md) — Detailed setup instructions for GOG and original CD assets, and links to Windows and Linux notes.
 
 ## Third-Party Licenses
 

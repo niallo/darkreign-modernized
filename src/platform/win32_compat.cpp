@@ -509,7 +509,7 @@ int PeekMessageA(void *lpMsg, void *, uint32_t, uint32_t, uint32_t) {
     if (g_drHeadlessMaxTicks > 0 && g_igiCapturedZone == 3) {
         g_igiCapturedZone = 0;
     }
-    if (g_drHeadlessMaxTicks > 0 && g_runMode == 4) {
+    if (g_drHeadlessMaxTicks > 0 && g_runMode == 4 && !std::getenv("DR_TEST_OUTCOME_DIALOG")) {
         g_runMode = 3;
     }
     if (g_gameTick != s_lastTick) {

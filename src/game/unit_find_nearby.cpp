@@ -21,4 +21,18 @@ int __fastcall provisional_sub_6d4f0(int x, int y, unsigned limit, int team, int
     }
     return 0;
 }
+
+// RVA 0x6d580 (101 B) - retail @Unit_AnyWithinRect@24
+int __fastcall Unit_AnyWithinRect(int x1, int y1, int x2, int y2, int team, int relationshipMask) {
+    UnitTeamIterator iter;
+    UnitTeamIterator_Start(&iter, team, relationshipMask, 6);
+    SquadMember *unit;
+    while ((unit = UnitTeamIterator_Next(&iter)) != 0) {
+        if (unit->x >= x1 && unit->x <= x2 &&
+            unit->y >= y1 && unit->y <= y2) {
+            return 1;
+        }
+    }
+    return 0;
+}
 }

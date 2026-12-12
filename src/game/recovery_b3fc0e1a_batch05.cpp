@@ -50,16 +50,6 @@ struct PartInstance {
     PartInstance *next;
 };
 
-struct UnitTeamIterator {
-    int data[16];
-};
-
-struct Unit {
-    char pad_00[0x12c];
-    int tileX;
-    int tileY;
-};
-
 struct BuildingUnit {
     char pad_00[0x4c];
     int id;
@@ -93,8 +83,6 @@ void __fastcall Game_FreeSlot(void **slot);                                     
 void __fastcall Sprite_Release(void *sprite);                                                // RVA 0x23680
 void __fastcall HealthExplosions_Clear(void *healthExplosions);                              // RVA 0x980e0
 void __fastcall Save_RegisterBlock(int type, void *ptr, int tag, int size);                  // RVA 0x8e300
-void __fastcall UnitTeamIterator_Start(UnitTeamIterator *iter, int team, int mask, int mode);// RVA 0x6b590
-Unit *__fastcall UnitTeamIterator_Next(UnitTeamIterator *iter);                              // RVA 0x6b6f0
 void __fastcall Mapgrid_UnlinkOverlay(OverlayInstance *ovl);                                 // RVA 0x1ea20
 void __fastcall Mapgrid_AddOverlay(OverlayInstance *ovl);                                    // RVA 0x1e910
 void __fastcall SortDisplay_SetPosition(void *sprite, int worldX, int worldY);               // RVA 0x7c8e0
@@ -173,20 +161,6 @@ void __fastcall _dr_dup_Parts_RegisterSaveBlocks(void) {
     for (int i = 0; i < parts_count; i++) {
         Save_RegisterBlock(3, &provisional_parts[i], 23, sizeof(PartType));
     }
-}
-
-// RVA 0x6d580 (101 B) - retail @Unit_AnyWithinRect@24
-int __fastcall Unit_AnyWithinRect(int x1, int y1, int x2, int y2, int team, int relationshipMask) {
-    UnitTeamIterator iter;
-    UnitTeamIterator_Start(&iter, team, relationshipMask, 6);
-    Unit *unit;
-    while ((unit = UnitTeamIterator_Next(&iter)) != 0) {
-        if (unit->tileX >= x1 && unit->tileX <= x2 &&
-            unit->tileY >= y1 && unit->tileY <= y2) {
-            return 1;
-        }
-    }
-    return 0;
 }
 
 // RVA 0x6dfb0 (110 B) - retail @_dr_dup_Unitmisc_RemoveBuildingRefs@4

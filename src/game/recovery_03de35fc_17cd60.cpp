@@ -269,6 +269,8 @@ static inline void Shell_CommitLoadSaveEdit(char *savePathBuf) {
 }
 
 static inline void Shell_BeginLoadSaveEdit(const char *seedName) {
+    // The first real key in a fresh process has sequence number zero.
+    g_loadSaveLastKeyStamp = -1;
     g_loadSaveEditActive = 1;
     sprintf(
         g_loadSaveEditText,

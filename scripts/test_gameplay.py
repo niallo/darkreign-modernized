@@ -1,6 +1,7 @@
 """Run opted-in installed-data tests against a native build or unpacked ZIP."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -30,7 +31,7 @@ def main():
             "--data-dir", str(args.data.resolve(strict=True))]
     failures = []
 
-    def run(name, flags, checks, imported=None):
+    def run(name, flags, checks, imported=None, env=None):
         profile = output / name
         profile.mkdir(exist_ok=True)
         if imported:
@@ -39,7 +40,7 @@ def main():
         log = profile / ("relaunch.log" if (profile / "output.log").exists() else "output.log")
         with log.open("wb") as stream:
             try:
-                status = subprocess.run(command, stdout=stream, stderr=stream, timeout=150).returncode
+                status = subprocess.run(command, env=env, stdout=stream, stderr=stream, timeout=150).returncode
             except subprocess.TimeoutExpired:
                 status = "timed out"
         text = log.read_text(errors="replace")
@@ -194,6 +195,28 @@ def main():
             [r"replayed [1-9]\d+ ticks", restored.replace("100", r"[1-9]\d+")])
         if not (output / name / "mission.png").is_file():
             failures.append(f"{name} screenshot")
+
+    # Move SH1's extraction zone near the start in a disposable profile.
+    # Keep the real objective script, debrief, progress save and SH2 intact.
+    profile = output / "progress"
+    scenario = Path("dark/scenario/FIXED/SH1/SH1.scn")
+    original = (args.data / scenario).read_bytes()
+    zone = b"1925 r 2612 21 2868 235"
+    require(original.count(zone) == 1, "Unexpected SH1 objective layout")
+    (profile / scenario).parent.mkdir(parents=True)
+    (profile / scenario).write_bytes(original.replace(zone, b"1925 r 1656 1920 1872 2160"))
+    extract = clicks([(4480, 168, 162), (4520, 532, 436)])
+    debrief = clicks([(4850, 225, 211), (5500, 197, 387), (6000, 401, 428), (6500, 402, 425)])
+    run("progress", [*ui_flags, clicks(campaigns["expansion"][0]) + extract +
+                     "flip:4800:shot:won.png;" + debrief +
+                     "flip:6560:key:z;flip:6600:key:enter;flip:6900:quit"],
+        [r"captured won.png .*tick=468\b"], env=dict(os.environ, DR_TEST_OUTCOME_DIALOG="1"))
+    require((profile / "save/z.sav").is_file(), "Missing single-character campaign save")
+    launch = clicks([(2240, 193, 216), (2350, 320, 202), (2800, 195, 385)])
+    run("progress", [*ui_flags, load_screen + launch +
+                     "tick:850:save:second.sav;flip:4000:quit"],
+        ["saved tick=850 .*units=194 buildings=209"])
+    require((profile / "second.sav").read_bytes()[16:20] == b"sh2\0", "SH2 did not unlock")
 
     if args.multiplayer:
         loopback(base, output, args.port)

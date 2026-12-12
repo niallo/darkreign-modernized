@@ -65,20 +65,29 @@ bool saveDataDir(const std::string &userDir, const std::string &dataDir) {
     const auto resolved = resolveValidGameDataDir(dataDir);
     if (resolved.empty() || resolved.find_first_of("\r\n") != std::string::npos) return false;
 
-    // Never truncate the last working selection on a failed write. Stage the
-    // replacement on the same filesystem, then atomically rename it.
-    const fs::path profile(userDir);
+    return replaceFileAtomically(fs::path(userDir) / "data_dir.txt", [&](const fs::path &temp) {
+        std::ofstream out(temp);
+        out << resolved << "\n";
+        out.close();
+        return out.good();
+    });
+}
+
+bool replaceFileAtomically(const fs::path &destination,
+                           const std::function<bool(const fs::path &)> &write) {
+    // A private sibling directory keeps even an interrupted .sav out of
+    // the game's file list and ensures rename stays on one filesystem.
+    if (destination.empty() || !destination.has_filename()) return false;
+    const auto parent = destination.parent_path();
     std::error_code ec;
-    fs::create_directories(profile, ec);
+    fs::create_directories(parent, ec);
     if (ec) return false;
-    const auto staging = profile / (".selection-" + std::to_string(std::random_device{}()));
+    const auto staging = parent / (".staging-" + std::to_string(std::random_device{}()));
     if (!fs::create_directory(staging, ec)) return false;
-    const auto temp = staging / "data_dir.txt";
-    std::ofstream out(temp);
-    out << resolved << "\n";
-    out.close();
-    if (out) fs::rename(temp, profile / "data_dir.txt", ec);
-    const bool saved = out && !ec;
+    const auto temp = staging / "new";
+    const bool written = write(temp);
+    if (written) fs::rename(temp, destination, ec);
+    const bool saved = written && !ec;
     if (!saved) fs::remove(temp, ec);
     fs::remove(staging, ec);
     return saved;

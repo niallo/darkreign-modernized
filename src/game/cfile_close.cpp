@@ -1,22 +1,17 @@
-// GOG 2.1.0.46 DKREIGN.EXE RVA [0x326b0, 0x326eb) (59 bytes).
-// Queue/existing binding: @CFile_Close@4 (legacy alias: @provisional_sub_326b0@4).
-// Flushes the CFile stream, and if the CFile is open, closes any non-null stream and clears isOpen.
-
 #include <stdio.h>
 
-struct CFile {
+// CFile_OpenRead and CFile_OpenWrite use the full filename pointer as the
+// open marker. A short buffered write can surface only when fclose flushes.
+struct CFileHandle {
     FILE *stream;
-    int isOpen;
+    const char *filename;
 };
 
-extern "C" int __fastcall CFile_Close(CFile *file) {
-    fflush(file->stream);
-    if (!file->isOpen) {
-        return 0;
-    }
-    if (file->stream != 0) {
-        fclose(file->stream);
-    }
-    file->isOpen = 0;
-    return 1;
+extern "C" int __fastcall CFile_Close(CFileHandle *file) {
+    if (!file->filename || !file->stream) return 0;
+    const bool failed = ferror(file->stream) != 0;
+    const int result = fclose(file->stream);
+    file->stream = nullptr;
+    file->filename = nullptr;
+    return !failed && result == 0;
 }

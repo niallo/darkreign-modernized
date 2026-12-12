@@ -42,10 +42,10 @@ void __fastcall UnitTeamIterator_StartAll(EntityIterator *it);
 SquadMember *__fastcall UnitTeamIterator_Next(EntityIterator *it);
 
 void __fastcall WriteWord(void *out, unsigned value);
-void __fastcall WriteSizedData(void *out, const void *data, unsigned size);
+size_t __fastcall WriteSizedData(void *out, const void *data, int size);
 uint32_t __fastcall BlockChecksum(const void *data, unsigned size);
 
-int __fastcall provisional_SaveBody_8ee60(void *out) {
+int __fastcall provisional_SaveBody_8ee60(void *out, WriteResult *result) {
     if (!out) {
         return 0;
     }
@@ -137,12 +137,9 @@ int __fastcall provisional_SaveBody_8ee60(void *out) {
     WriteWord(out, kLp64SaveMagic);
     WriteWord(out, payloadSize);
     WriteWord(out, crc);
-    WriteSizedData(out, payload.data(), payloadSize);
+    if (WriteSizedData(out, payload.data(), payloadSize) != payloadSize) return 0;
 
-    fprintf(stderr,
-            "[lp64-save] saved tick=%u viewTeam=%d cam=(%d,%d) units=%u buildings=%u bytes=%u crc=0x%08x\n",
-            hdr.gameTick, hdr.viewTeam, hdr.mapViewX, hdr.mapViewY,
-            hdr.unitCount, hdr.buildingCount, payloadSize, crc);
+    *result = {hdr, payloadSize, crc};
     return 1;
 }
 }

@@ -99,7 +99,23 @@ def main():
         run("invalid", portable / "darkreign.exe",
             [*play, "--data-dir", work, "--remember-data-dir"], expected=2)
         require(selection.read_bytes() == remembered, "Invalid folder replaced the last selection")
+        # Simulate a failed overwrite of a real, existing slot. A failed
+        # rename must preserve the old bytes and leave no staging directory.
+        save.chmod(0o444)
+        try:
+            log = run("locked", portable / "darkreign.exe",
+                      [*play, "--original", "--script-input", "tick:160:save:test.sav;tick:200:load:test.sav"])
+            require("save(test.sav) -> 0" in log and "saved tick=160" not in log and
+                    "restored tick=100" in log and save.read_bytes() == saved, log)
+            require(not list(profile.glob(".staging-*")), "Temporary files after failed overwrite")
+        finally:
+            save.chmod(0o600)
         run("install", previous, install)
+        log = run("before-upgrade", installed / "darkreign.exe",
+                  [*play, "--data-dir", data, "--script-input", "tick:140:save:previous.sav"])
+        require("saved tick=140" in log, log)
+        old_slot = profile / "previous.sav"
+        previous_bytes = old_slot.read_bytes()
         require(save.read_bytes() == saved, "Save changed on install")
         run("upgrade", setup, [*install, "/LOG=" + str(work / "upgrade-detail.log")])
         for shortcut in ("Dark Reign Modernized", "Original Game", "Change Game Folder"):
@@ -108,7 +124,9 @@ def main():
             if file.is_file():
                 require(file.read_bytes() == (installed / file.relative_to(portable)).read_bytes(),
                         f"Installer payload differs: {file}")
-        log = run("expansion", installed / "darkreign.exe", play)
+        log = run("expansion", installed / "darkreign.exe",
+                  [*play, "--script-input", "tick:200:load:previous.sav"])
+        require("restored tick=140" in log and old_slot.read_bytes() == previous_bytes, log)
         require("edition=expansion" in log and "g_gameTick=300" in log, log)
         log = run("restore", installed / "darkreign.exe",
                   [*play, "--original", "--script-input", "tick:150:load:test.sav"])
@@ -136,6 +154,7 @@ def main():
     require(not group.exists(), "Start menu group still installed")
     require(not (installed / "darkreign.exe").exists(), "Executable still installed")
     require(save.read_bytes() == saved, "Save changed after upgrade/uninstall")
+    require(old_slot.read_bytes() == previous_bytes, "Previous version save changed after uninstall")
     require(selection.read_bytes() == remembered, "Selection changed after uninstall")
     check_account()
     print(f"PASS ZIP, upgrade, restore, uninstall and {len(before)} unchanged retail files")

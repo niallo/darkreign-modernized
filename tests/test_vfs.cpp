@@ -119,6 +119,21 @@ int main() {
     assert(save_read.find(user_root) == 0);
     assert(read_text(save_read) == "save_payload");
 
+    // A failed writer must leave the prior slot intact, even after writing
+    // a partial replacement. A successful writer replaces it in place.
+    assert(!replaceFileAtomically(save_read, [](const auto &temp) {
+        write_text(temp.string(), "partial");
+        return false;
+    }));
+    assert(read_text(save_read) == "save_payload");
+    assert(replaceFileAtomically(save_read, [](const auto &temp) {
+        write_text(temp.string(), "complete");
+        return true;
+    }));
+    assert(read_text(save_read) == "complete");
+    for (const auto &entry : std::filesystem::directory_iterator(user_root + "/saves/slot01"))
+        assert(std::filesystem::equivalent(entry.path(), save_read));
+
     dr_vfs_set_data_root(user_root + "/moved");
     assert(dr_vfs_resolve_write("moved/tactics.cfg").empty());
     assert(!dr_vfs_resolve_write("save/test.sav").empty());

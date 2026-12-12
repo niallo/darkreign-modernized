@@ -64,6 +64,13 @@ struct SavedCoreHeader {
     SavedTeamState teams[9];
 };
 
+// Runtime diagnostics, reported only after a successful replacement.
+struct WriteResult {
+    SavedCoreHeader header;
+    uint32_t payloadSize;
+    uint32_t crc;
+};
+
 static_assert(std::endian::native == std::endian::little);
 static_assert(sizeof(SavedTeamState) == 124);
 static_assert(sizeof(SavedCoreHeader) == 1156);

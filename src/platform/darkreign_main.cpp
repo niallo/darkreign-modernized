@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
                 "  --mp-port <PORT>          TCP port for Direct-IP multiplayer (default: 26214)\n"
                 "  --mp-map <MAP>            Multiplayer map name (default: 2ALASKA)\n"
                 "  --mp-name <NAME>          Multiplayer player name\n"
-                "  -launch=single -map=Burn  Launch a skirmish map directly\n");
+                "  -launch=single -map=Burn  Launch the Burn mission directly\n");
             return 0;
         } else if (std::strcmp(argv[i], "--mp-host") == 0) {
             mpCli.enabled = true;
@@ -340,6 +340,11 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    // Explorer gives a GUI executable no standard error stream. Preserve
+    // redirected output for callers running the same binary in automation.
+    if (fileno(stderr) < 0) {
+        std::freopen("darkreign.log", "w", stderr);
+    }
     dr_sdl_video_configure(headless ? 1 : 0, screenshotFrame,
                            screenshotOut.empty() ? nullptr : screenshotOut.c_str());
     dr_sdl_video_set_start_fullscreen(startFullscreen ? 1 : 0);
@@ -363,6 +368,10 @@ int main(int argc, char **argv) {
 
     if (!Tactics_LoadConfig(cfgPath)) {
         std::fprintf(stderr, "darkreign: Tactics_LoadConfig(%s) failed\n", cfgPath);
+        if (!headless) {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Dark Reign",
+                "Cannot load TACTICS.CFG. Check your game files or choose another game folder.", nullptr);
+        }
         return 2;
     }
 

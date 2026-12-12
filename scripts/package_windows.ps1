@@ -2,7 +2,7 @@
 param(
     [string] $Prefix = 'C:\msys64\clang64',
     [string] $Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string] $Version = '0.1.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string] $Version = '0.1.1',
     [switch] $ZipOnly
 )
 
@@ -28,6 +28,10 @@ $allowed = $runtime + @('darkreign.exe','libdr_smacker.dll','README-Install.txt'
 foreach ($item in Get-ChildItem -LiteralPath $stage -Force) {
     if ($item.Name -notin $allowed) { throw "Unexpected file in package $item" }
     if ($item.Extension -in '.exe','.dll') {
+        $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($item.FullName))
+        if ($binary.Contains($root) -or $binary.Contains($root.Replace('\', '/'))) {
+            throw "Local source path in $item"
+        }
         $imports = & "$Prefix\bin\llvm-objdump.exe" -p $item.FullName
         if ($LASTEXITCODE) { throw "Cannot inspect $item" }
         foreach ($line in $imports) {

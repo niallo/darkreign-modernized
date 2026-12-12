@@ -23,6 +23,14 @@ if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
     set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Target macOS architecture" FORCE)
 endif()
 
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "The native engine requires 64-bit pointers")
+endif()
+# DR_PORT_LP64 selects reconstructed 64-bit pointer layouts on both LP64 and
+# LLP64. The width of C long is independent. See dr_types.h for field types.
+add_library(dr_native_layout INTERFACE)
+target_compile_definitions(dr_native_layout INTERFACE DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+
 option(DR_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(DR_BUILD_TESTS "Build unit tests" ON)
 
@@ -81,7 +89,7 @@ target_include_directories(dr_port_core PUBLIC
     "${CMAKE_SOURCE_DIR}/src/platform"
     "${CMAKE_SOURCE_DIR}/include"
 )
-target_compile_definitions(dr_port_core PUBLIC DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+target_link_libraries(dr_port_core PUBLIC dr_native_layout)
 target_link_libraries(dr_port_core PRIVATE dr_port_warnings)
 if(WIN32)
     target_link_libraries(dr_port_core PRIVATE shell32 ole32 uuid advapi32)
@@ -103,7 +111,7 @@ add_library(dr_smacker ${DR_SMACKER_LINKAGE}
     "${CMAKE_SOURCE_DIR}/third_party/libsmacker/smacker.c"
 )
 target_include_directories(dr_smacker PUBLIC "${CMAKE_SOURCE_DIR}/third_party/libsmacker")
-target_compile_options(dr_smacker PRIVATE -Wno-sign-compare -Wno-unused-variable -Wno-unused-parameter)
+target_compile_options(dr_smacker PRIVATE "-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=." -Wno-sign-compare -Wno-unused-variable -Wno-unused-parameter)
 if(DR_SANITIZERS)
     target_compile_options(dr_smacker PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 endif()
@@ -116,7 +124,7 @@ target_include_directories(dr_game_objs PRIVATE
     "${CMAKE_SOURCE_DIR}/include"
     "${CMAKE_SOURCE_DIR}/src/platform"
 )
-target_compile_definitions(dr_game_objs PRIVATE DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+target_link_libraries(dr_game_objs PRIVATE dr_native_layout)
 target_compile_options(dr_game_objs PRIVATE
     -include "${DR_COMPAT_HEADER}"
     -fno-strict-aliasing
@@ -154,7 +162,8 @@ target_include_directories(dr_platform_objs PRIVATE
     "${CMAKE_SOURCE_DIR}/include"
     "${CMAKE_SOURCE_DIR}/third_party/libsmacker"
 )
-target_compile_definitions(dr_platform_objs PRIVATE DR_PORT_NATIVE=1 DR_PORT_LP64=1 DR_PORT_NO_FOPEN_REDIRECT=1)
+target_link_libraries(dr_platform_objs PRIVATE dr_native_layout)
+target_compile_definitions(dr_platform_objs PRIVATE DR_PORT_NO_FOPEN_REDIRECT=1)
 target_compile_options(dr_platform_objs PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-include;${DR_COMPAT_HEADER};-Wno-unused-parameter>
 )

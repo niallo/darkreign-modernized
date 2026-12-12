@@ -18,7 +18,9 @@ To resume a campaign or Instant Action match, choose Single Player
 and then Load Saved Game. In a match, use Menu and then Load/Save Game.
 Press Enter after editing the filename. Use the same game edition and
 data files when loading. Long matches can take longer to reconstruct.
-This preview writes native version 2 saves. Keep backups of earlier saves.
+To keep campaign progress after a victory, use Load/Save on the mission
+selection screen. This preview writes version 3 saves and can read versions
+1 and 2. Keep backups of earlier saves.
 
 Third-party license notices are in notices\. The included libsmacker
 decoder is a replaceable DLL. Its source and LGPL license are included

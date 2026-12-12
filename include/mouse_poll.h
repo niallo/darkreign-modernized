@@ -1,6 +1,6 @@
 #pragma once
 
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 struct MousePollPacket {
     DWORD kind;

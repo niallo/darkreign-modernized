@@ -4,7 +4,7 @@
 // Tfscen_LoadTeamEndConds, Tfscen_ResolveEndCondPath, and
 // Tfscen_LoadTeamEndCondFile).
 
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 #include "game_error.h"
 #include "retail_strings.h"

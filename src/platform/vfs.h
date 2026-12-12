@@ -11,7 +11,7 @@ void        dr_vfs_set_user_root(const std::string &path);
 std::string dr_vfs_get_data_root();
 std::string dr_vfs_get_user_root();
 
-/* Convert backslashes to '/', strip Windows drive prefix if present, collapse '//'. */
+/* Convert backslashes to '/', preserve Windows drives and UNC prefixes. */
 std::string dr_vfs_normalize_separators(const std::string &raw);
 
 /*

@@ -1,5 +1,5 @@
 #include <fcntl.h>
-#include <io.h>
+#include "win32_shims/io.h"
 #include <stdarg.h>
 #include <unistd.h>
 #include "file_io.h"

@@ -4,7 +4,7 @@
 // On success (dp_RES_OK == 0), logs the update collection, shuts down subsystems,
 // and exits; otherwise hides the cursor, restores the window, and reports via Net_CheckResult.
 
-#include <windows.h>
+#include "win32_shims/windows.h"
 #include <stdlib.h>
 
 #include "game_report.h"

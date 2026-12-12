@@ -4,7 +4,7 @@
 // inserting it into the phonebook list headed at slot_34f344 (0x34f344).
 // Called from 0x51f94d immediately after the sibling AddressBook loader (0x46a30).
 // Original function name (@Tactics_LoadPhoneBook@0) remains provisional.
-#include <windows.h>
+#include "win32_shims/windows.h"
 #include <string.h>
 #include "retail_strings.h"
 

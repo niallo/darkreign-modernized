@@ -5,7 +5,7 @@
 //   - RVA [0xb7a60, 0xb7ab1) (81 bytes): @IgiEvnt_OnTrailNameEdit@4
 //     Edit-box callback for trail-name edit zone 0x41 (registered in
 //     IgiEvnt_InitTrailZones at RVA 0xbefb1).
-#include <io.h>
+#include "win32_shims/io.h"
 #include "igievnt_button_callbacks.h"
 #include "retail_strings.h"
 

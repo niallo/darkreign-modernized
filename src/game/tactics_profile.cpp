@@ -1,4 +1,4 @@
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 extern "C" {
 char g_tacticsProfilePath[256];

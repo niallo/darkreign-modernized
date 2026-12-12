@@ -4,8 +4,8 @@
 // Recursively copies subdirectories and files from srcDir to dstDir.
 
 #include <string.h>
-#include <io.h>
-#include <direct.h>
+#include "win32_shims/io.h"
+#include "win32_shims/direct.h"
 #include "retail_strings.h"
 
 extern "C" {

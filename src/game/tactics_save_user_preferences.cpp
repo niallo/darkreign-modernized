@@ -8,7 +8,7 @@
 
 #include "retail_strings.h"
 #include <stdlib.h>
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 extern "C" {
 extern char g_tacticsProfilePath[256];                    // RVA 0x21a680 (_g_tacticsProfilePath)

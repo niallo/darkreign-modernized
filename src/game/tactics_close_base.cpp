@@ -4,7 +4,7 @@
 #include "game_report.h"
 #include "game_error.h"
 #include <stdio.h>
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 extern "C" {
 char closeEntryFile[] = "D:\\Dev\\Projects\\DarkReign\\Tactics.c";

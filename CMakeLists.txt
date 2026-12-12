@@ -77,7 +77,6 @@ add_library(dr_port_core STATIC
 )
 target_include_directories(dr_port_core PUBLIC
     "${CMAKE_SOURCE_DIR}/src/platform"
-    "${CMAKE_SOURCE_DIR}/src/platform/win32_shims"
     "${CMAKE_SOURCE_DIR}/include"
 )
 target_compile_definitions(dr_port_core PUBLIC DR_PORT_NATIVE=1 DR_PORT_LP64=1)
@@ -107,7 +106,6 @@ add_library(dr_game_objs OBJECT ${DR_GAME_SOURCES})
 target_include_directories(dr_game_objs PRIVATE
     "${CMAKE_SOURCE_DIR}/include"
     "${CMAKE_SOURCE_DIR}/src/platform"
-    "${CMAKE_SOURCE_DIR}/src/platform/win32_shims"
 )
 target_compile_definitions(dr_game_objs PRIVATE DR_PORT_NATIVE=1 DR_PORT_LP64=1)
 target_compile_options(dr_game_objs PRIVATE
@@ -145,7 +143,6 @@ add_library(dr_platform_objs OBJECT
 )
 target_include_directories(dr_platform_objs PRIVATE
     "${CMAKE_SOURCE_DIR}/src/platform"
-    "${CMAKE_SOURCE_DIR}/src/platform/win32_shims"
     "${CMAKE_SOURCE_DIR}/include"
     "${CMAKE_SOURCE_DIR}/third_party/libsmacker"
 )
@@ -190,6 +187,8 @@ endif()
 # Unit tests
 if(DR_BUILD_TESTS)
     enable_testing()
+    # Test fixtures use assert for setup as well as verification in Release.
+    add_compile_options(-UNDEBUG)
 
     add_executable(test_compat
         tests/test_compat.cpp

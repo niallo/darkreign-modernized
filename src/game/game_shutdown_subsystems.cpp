@@ -1,4 +1,4 @@
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 extern "C" {
 extern HWND g_gameWindow; // RVA 0x34d66c

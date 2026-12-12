@@ -4,7 +4,7 @@
 // Counterpart of Tactics_LoadAddressBook (0x46a30).
 // Queue placeholder: provisional_sub_46b80.
 // Callers at VA 0x55318e and 0x5532eb invoke with no arguments and ignore return value.
-#include <windows.h>
+#include "win32_shims/windows.h"
 #include <stdio.h>
 #include "retail_strings.h"
 

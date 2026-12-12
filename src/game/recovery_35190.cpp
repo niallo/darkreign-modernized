@@ -1,4 +1,4 @@
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 
 #include "retail_strings.h"

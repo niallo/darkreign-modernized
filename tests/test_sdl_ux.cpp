@@ -51,7 +51,7 @@ void dr_ai_campaign_on_tick(unsigned) {}
 void dr_gameplay_test_on_tick(unsigned) {}
 
 int main() {
-    setenv("SDL_VIDEODRIVER", "dummy", 1);
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
 
     // 1. Aspect-preserved letterbox/pillarbox window -> logical 640x480 coordinate mapping
     int lx = -1, ly = -1;

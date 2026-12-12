@@ -4,7 +4,7 @@
 // path resolution via Path_JoinParts + _access and Tfscen_LoadTeamEndCondFile
 // from lines 385..401).
 
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 #include "game_error.h"
 #include "retail_strings.h"

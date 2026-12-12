@@ -28,7 +28,7 @@ extern "C" void __fastcall Graph_GetPalette(GraphRgb *destination, int first, in
     }
 }
 
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 extern "C" {
 PALETTEENTRY g_graphVideoPalette[256];

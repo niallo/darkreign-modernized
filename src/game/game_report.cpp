@@ -1,5 +1,5 @@
-#include <windows.h>
-#include <mmsystem.h>
+#include "win32_shims/windows.h"
+#include "win32_shims/mmsystem.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>

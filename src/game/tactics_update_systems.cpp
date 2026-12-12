@@ -1,4 +1,4 @@
-#include <windows.h>
+#include "win32_shims/windows.h"
 #include "retail_strings.h"
 
 // Reconstructed from GOG 2.1.0.46 DKREIGN.EXE [0x10f20, 0x1103a) (282 bytes).

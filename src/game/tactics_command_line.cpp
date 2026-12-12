@@ -1,5 +1,5 @@
-#include <windows.h>
-#include <io.h>
+#include "win32_shims/windows.h"
+#include "win32_shims/io.h"
 #include <string.h>
 #include "scenario_paths_inline.h"
 #include "tactics_media.h"

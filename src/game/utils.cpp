@@ -2,8 +2,8 @@
 // The observed successful rmdir return is zero; preserve that value rather
 // than inventing a Boolean success convention. Names remain inferred.
 #include <string.h>
-#include <io.h>
-#include <direct.h>
+#include "win32_shims/io.h"
+#include "win32_shims/direct.h"
 #include "game_report.h"
 extern "C" {
 char * __fastcall String_CopyBounded(char *, const char *, unsigned);

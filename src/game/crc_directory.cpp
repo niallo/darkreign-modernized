@@ -6,7 +6,7 @@
 #include "genllist_types.h"
 #include "game_report.h"
 #include <stdio.h>
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 extern "C" {
 extern unsigned long g_crcTable[256];

@@ -2,7 +2,7 @@
 // Queue provenance: provisional_sub_311a0, 32790, 327d0, 328e0, 32910,
 // 33d80, 34d10, 358f0, 35920, 3d060, 3eef0, 3f920 respectively.
 #include <stdio.h>
-#include <io.h>
+#include "win32_shims/io.h"
 #include "graph_blit.h"
 
 // Scope-local layouts reuse the existing SizedFileStream and Slist owner views.

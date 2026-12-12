@@ -1,3 +1,4 @@
+#include "temp_dir.h"
 #include "vfs.h"
 
 #include <assert.h>
@@ -28,17 +29,15 @@ static std::string read_text(const std::string &path) {
 }
 
 int main() {
-    /* 1. Separator normalization & Windows drive stripping */
+    /* 1. Separator normalization & Windows drive preservation */
     assert(dr_vfs_normalize_separators("dark\\shell\\SOUNDS.FTG") == "dark/shell/SOUNDS.FTG");
     assert(dr_vfs_normalize_separators("D:\\Dev\\\\Projects\\DarkReign\\TACTICS.CFG")
-           == "/Dev/Projects/DarkReign/TACTICS.CFG");
+           == "D:/Dev/Projects/DarkReign/TACTICS.CFG");
 
     /* 2. Temporary read-only data root + separate writable user root */
-    char data_tmpl[] = "/tmp/dr_vfs_data_XXXXXX";
-    char user_tmpl[] = "/tmp/dr_vfs_user_XXXXXX";
-    char *data_root = mkdtemp(data_tmpl);
-    char *user_root = mkdtemp(user_tmpl);
-    assert(data_root != NULL && user_root != NULL);
+    TempDir tempData, tempUser;
+    auto data_root = tempData.path();
+    auto user_root = tempUser.path();
 
     dr_vfs_set_data_root(data_root);
     dr_vfs_set_user_root(user_root);
@@ -89,21 +88,6 @@ int main() {
     std::string save_read = dr_vfs_resolve_read("SAVES\\SLOT01\\GAME.SAV");
     assert(save_read.find(user_root) == 0);
     assert(read_text(save_read) == "save_payload");
-
-    /* Cleanup */
-    unlink(data_packman.c_str());
-    unlink(data_packmnex.c_str());
-    unlink(data_sprites.c_str());
-    unlink(data_cfg.c_str());
-    rmdir((std::string(data_root) + "/dark/graphics").c_str());
-    rmdir((std::string(data_root) + "/dark").c_str());
-    rmdir(data_root);
-
-    unlink((std::string(user_root) + "/tactics.cfg").c_str());
-    unlink((std::string(user_root) + "/saves/slot01/game.sav").c_str());
-    rmdir((std::string(user_root) + "/saves/slot01").c_str());
-    rmdir((std::string(user_root) + "/saves").c_str());
-    rmdir(user_root);
 
     printf("test_vfs: ALL PASSED\n");
     return 0;

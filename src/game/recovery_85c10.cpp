@@ -1,7 +1,7 @@
 // GOG 2.1.0.46 DKREIGN.EXE RVA [0x85c10, 0x85c7a) (106 bytes).
 // Queue provenance: provisional_sub_85c10.
 // Semantic name: Mouse_DequeuePacket (original name unknown).
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 #include "mouse_poll.h"
 

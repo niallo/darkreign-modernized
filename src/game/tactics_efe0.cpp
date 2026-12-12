@@ -3,8 +3,8 @@
 // Profile: vc42-squad (/Gr default __fastcall).
 
 #include <stdio.h>
-#include <windows.h>
-#include <mmsystem.h>
+#include "win32_shims/windows.h"
+#include "win32_shims/mmsystem.h"
 
 #include "game_error.h"
 #include "game_report.h"

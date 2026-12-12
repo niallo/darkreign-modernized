@@ -174,7 +174,7 @@ endif()
 
 # Socket headers need the host SDK, isolated from legacy game types.
 add_library(dr_transport OBJECT src/platform/sdl_net_dp.cpp)
-target_link_libraries(dr_transport PRIVATE ${DR_SDL3_NET_TARGET} ${DR_SDL3_TARGET} PkgConfig::MINIUPNPC)
+target_link_libraries(dr_transport PRIVATE dr_port_warnings ${DR_SDL3_NET_TARGET} ${DR_SDL3_TARGET} PkgConfig::MINIUPNPC)
 
 # Main native SDL3 executable
 add_executable(darkreign
@@ -282,7 +282,7 @@ if(DR_BUILD_TESTS)
     set(DR_TEST_DATA_DIR "" CACHE PATH "Optional local GOG directory for media tests")
     if(DR_TEST_DATA_DIR)
         add_executable(test_sdl_smacker tests/test_sdl_smacker.cpp src/platform/sdl_smacker.cpp)
-        target_link_libraries(test_sdl_smacker PRIVATE dr_port_core dr_smacker ${DR_SDL3_TARGET})
+        target_link_libraries(test_sdl_smacker PRIVATE dr_port_core dr_smacker dr_port_warnings ${DR_SDL3_TARGET})
         add_test(NAME smacker_media COMMAND test_sdl_smacker "${DR_TEST_DATA_DIR}")
         add_test(NAME redbook_media COMMAND test_sdl_audio "${DR_TEST_DATA_DIR}")
     endif()

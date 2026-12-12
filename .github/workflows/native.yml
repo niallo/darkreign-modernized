@@ -1,0 +1,41 @@
+name: Native engine
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+        config: [Debug, Release]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-sdl3
+            mingw-w64-clang-x86_64-sdl3-net
+            mingw-w64-clang-x86_64-libvorbis
+            mingw-w64-clang-x86_64-miniupnpc
+      - name: Build and test Windows
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          pwsh -NoProfile -File scripts/build_windows.ps1 -Prefix "$(cygpath -w /clang64)" -Configuration ${{ matrix.config }} -Test
+      - name: Build and test Apple Silicon
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja pkg-config sdl3 sdl3_net libvorbis miniupnpc
+          flags=(--test)
+          if [[ "${{ matrix.config }}" == Debug ]]; then flags+=(--debug); fi
+          ./scripts/build_macos.sh "${flags[@]}"

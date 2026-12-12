@@ -1,3 +1,4 @@
+#include "font_draw.h"
 // Target: GOG 2.1.0.46 DKREIGN.EXE [0x29600, 0x29765) (357 bytes)
 // Provisional symbol: provisional_sub_29600 -> IgiDisp_DrawZoneTooltip
 // Module: Igidisp (adjacent to IgiDisp_DrawBuildButton at 0x29e40; called from
@@ -16,7 +17,7 @@ struct Zone {
     unsigned short value;
     unsigned char dirty;
     unsigned char flag17;
-    unsigned long argument;
+    dr_uptr argument;
     Zone *nextActive;
     Zone *prevActive;
 #ifdef DR_PORT_LP64
@@ -34,10 +35,6 @@ extern unsigned char g_igiBackdropDirty;
 
 int __fastcall Font_MeasureText(const unsigned char *text, int fontIndex);
 int __fastcall Font_GetHeight(int fontIndex);
-void __fastcall provisional_sub_5a900(int x, int y, const unsigned char *text,
-                                      int maxWidth, int fontIndex,
-                                      unsigned char *paletteRemap, int flag1,
-                                      int flag2);
 void __fastcall Graph_FillBitmapRect(GraphBitmap *bitmap,
                                      const GraphClipRect *clip,
                                      GraphDirtyGrid *dirty, int x, int y,

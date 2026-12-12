@@ -10,7 +10,7 @@ extern "C" {
 extern void *net_context_20f4f0;
 extern char g_tacticsActiveNetServer[64];
 extern const char g_netSessionSourcePath[];
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 
 extern int g_netSessionConnected; // 0x314114
 extern int g_netSkipGameServer;   // 0x367d50

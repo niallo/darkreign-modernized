@@ -4,8 +4,8 @@
 // Recursively copies subdirectories and files from srcDir to dstDir.
 
 #include <string.h>
-#include <io.h>
-#include <direct.h>
+#include "win32_shims/io.h"
+#include "win32_shims/direct.h"
 #include "retail_strings.h"
 
 extern "C" {
@@ -25,7 +25,7 @@ extern "C" int __fastcall Utils_CopyDirectory(const char *srcDir, const char *ds
     char srcPath[260];
     struct _finddata_t findData;
     char dstPath[260];
-    long handle;
+    intptr_t handle;
 
     String_CopyBounded(srcPath, srcDir, sizeof(srcPath));
     String_AppendBounded(srcPath, DR_STR(g_utilsCopyDirSubdirMask, "\\*.*"), sizeof(srcPath));

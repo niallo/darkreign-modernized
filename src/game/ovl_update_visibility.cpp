@@ -81,7 +81,7 @@ static inline void Ovl_Remove(Overlay *overlay) {
     Mapgrid_UnlinkOverlay(overlay);
     int typeIndex = overlay->typeIndex;
     if (typeIndex >= 0) {
-        --g_overlayTypes[typeIndex].unknown168[4];
+        --g_overlayTypes[typeIndex].liveCount;
     }
     SortDisplay_RemoveAndFree(overlay->display);
     if (overlay->secondaryDisplay) {

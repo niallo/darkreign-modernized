@@ -1,6 +1,6 @@
 extern "C" {
 
-__declspec(dllimport) unsigned int __stdcall AIL_ms_count();
+unsigned int __stdcall AIL_ms_count();
 
 unsigned char __fastcall provisional_Clock_deadline_test_with_sampled_output_071b50(
     unsigned int previousSample,

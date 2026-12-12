@@ -9,7 +9,7 @@ extern "C" {
 typedef void *HANDLE;
 
 HANDLE g_netEventHandle = {}; // RVA 0x313e00
-__declspec(dllimport) unsigned long __stdcall WaitForSingleObject(HANDLE hHandle, unsigned long dwMilliseconds); // IAT RVA 0x368590
+unsigned long __stdcall WaitForSingleObject(HANDLE hHandle, unsigned long dwMilliseconds); // IAT RVA 0x368590
 
 int __fastcall Net_IsEventSignaled(void) {
     if (WaitForSingleObject(g_netEventHandle, 0) != 0) {

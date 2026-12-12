@@ -106,9 +106,9 @@ extern "C" void __fastcall Sprite_ReadFrameOffsets(Sprite *sprite, int variant, 
 extern "C" unsigned char *__fastcall Sprite_GetFrameData(Sprite *sprite, int frame, int rotation);
 
 static inline void readSectionInfoForWrapper(Sprite *sprite, int index, SpriteSectionInfo *info) {
-    if (!(unsigned long)sprite)
+    if (!sprite)
         Game_Assert(432, g_spriteSectionSpriteFile, g_spriteSectionSpriteCondition);
-    if (!(unsigned long)info)
+    if (!info)
         Game_Assert(433, g_spriteSectionInfoFile, g_spriteSectionInfoCondition);
     if (index >= 0 && index < sprite->sectionCount) {
         *info = sprite->sections[index];

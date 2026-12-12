@@ -1,7 +1,7 @@
 #include "retail_strings.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 
 // RVA 0xd6c90 (existing binding: _provisional_sub_d6c90): writes text to monochrome video memory at (col, row).
 void __cdecl Monochrome_WriteAt(int col, int row, const char *text);

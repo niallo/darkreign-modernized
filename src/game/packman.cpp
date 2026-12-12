@@ -194,7 +194,7 @@ struct PackmanFile {
     FILE *stream;
     int archive;
     unsigned position;
-    long offset;
+    int64_t offset;
     unsigned size;
     unsigned atEnd;
 };
@@ -427,7 +427,7 @@ extern "C" unsigned __fastcall Packman_LoadArchiveByClassName(
 
 // Independent recovery of GOG decoded RVA 0x873a0; names remain provisional.
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall GetPrivateProfileStringA(
+unsigned long __stdcall GetPrivateProfileStringA(
     const char *, const char *, const char *, char *, unsigned long, const char *);
 unsigned __fastcall Packman_LoadConfig(const char *root, const char *name);
 extern const char g_pmExecExtension[] = "";

@@ -195,7 +195,7 @@ static inline MessageSound *__fastcall allocateMessageSound() {
 
 static inline MessageDefinition *__fastcall createDefinition(const char *name) {
     // VC4.2 retains the address test across the allocation.
-    if (!reinterpret_cast<unsigned long>(name))
+    if (!name)
         Game_Assert(151, gamemsgAssertNameFile, gamemsgAssertNameCondition);
     if (!name[0]) {
         g_reportFile = gamemsgEmptyNameFile;
@@ -212,7 +212,7 @@ static inline MessageDefinition *__fastcall createDefinition(const char *name) {
         return 0;
     }
 
-    if (!reinterpret_cast<unsigned long>(name))
+    if (!name)
         Game_Assert(166, gamemsgAssertCopyFile, gamemsgAssertCopyCondition);
     String_CopyBounded(message->name, name, sizeof(message->name));
     return message;
@@ -228,7 +228,7 @@ static inline unsigned __fastcall appendSound(MessageDefinition *message, const 
     if (!message)
         Game_Assert(247, gamemsgAssertSoundMessageFile, gamemsgAssertSoundMessageCondition);
     // The retail inline expansion retains this assertion for a stack buffer.
-    if (!reinterpret_cast<unsigned long>(soundName))
+    if (!soundName)
         Game_Assert(248, gamemsgAssertSoundNameFile, gamemsgAssertSoundNameCondition);
     if (!soundName[0])
         return 0;

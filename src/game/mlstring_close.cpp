@@ -1,17 +1,10 @@
+#include "mlstring_table.h"
 // Retail function Mlstring_Close (@Mlstring_Close@0, provisional_sub_40d10)
 // GOG 2.1.0.46 DKREIGN.EXE decoded [0x40d10, 0x40dcc) (188 bytes).
 // Frees all untagged (tag == 0) MlstringTable entries from g_mlstringTables
 // while preserving tagged tables in their original list order.
 
 struct MlstringEntry;
-
-struct MlstringTable {
-    int tag;
-    int count;
-    unsigned char *storage;
-    MlstringEntry *entries;
-    MlstringTable *next;
-};
 
 extern "C" {
 extern MlstringTable *g_mlstringTables;

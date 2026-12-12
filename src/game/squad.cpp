@@ -44,7 +44,7 @@ static inline void releaseSquad(Squad *&squad) {
 
 void __fastcall SquadMatchEntry_Delete(SquadMatchEntry *entry) {
     // Selected entries can reach cleanup after the caller has cleared their squad.
-    if (!entry->onSelectedList && !entry->squad->partner && entry->squad) {
+    if (!entry->onSelectedList && entry->squad && !entry->squad->partner) {
         Squad *squad = entry->squad;
         releaseSquad(squad);
     }

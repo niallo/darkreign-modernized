@@ -13,7 +13,7 @@ struct EditorConfigNode;
 
 extern "C" {
 #ifndef DR_PORT_NATIVE
-__declspec(dllimport) _iobuf* __cdecl fopen(const char* path, const char* mode);
+_iobuf* __cdecl fopen(const char* path, const char* mode);
 #endif
 #ifndef DR_PORT_NATIVE
 __declspec(dllimport) int __cdecl fclose(_iobuf* stream);

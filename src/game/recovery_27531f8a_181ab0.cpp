@@ -144,7 +144,7 @@ static inline const char *Shell_FindDebriefSection(const char *text, char sectio
 
 extern "C" int __fastcall Shell_DebriefDialogProc(
     ShellDialogWindow *window,
-    unsigned long msg,
+    dr_uptr msg,
     dr_iptr p1,
     dr_iptr p2,
     dr_iptr p3,

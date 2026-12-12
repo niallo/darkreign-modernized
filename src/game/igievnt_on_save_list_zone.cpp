@@ -25,16 +25,11 @@
 #include "igizone.h"
 #include "retail_strings.h"
 
-struct Slist;
+#include "slist.h"
 
 extern "C" {
 // Bound callees (config/claims.json and config/bindings.json)
-int __fastcall Slist_Scroll(Slist *list, int dx, int dy);               // RVA 0x35510
-int __fastcall Slist_SelectAtPoint(Slist *list, int x, int y, int toggle); // RVA 0x355e0
 void __fastcall ListBox_SetSelectedIndex(Slist *list, int index);       // RVA 0x35810
-int __fastcall Slist_GetItemAtPoint(Slist *list, int x, int y,
-                                    char **outText, void **outData,
-                                    int *outItemId);                    // RVA 0x35a40
 void __fastcall Mouse_SetClipBounds(int x1, int y1, int x2, int y2);    // RVA 0x85f60
 void __fastcall Mouse_SetPosition(int x, int y);                        // RVA 0x85fe0
 void __fastcall Mouse_ShowCursor(void);                                 // RVA 0x86d70

@@ -40,24 +40,24 @@ extern const char g_redwinListHeightSample[];   // RVA 0x20f114 ("X")
 
 int __fastcall Font_MeasureText(const unsigned char *text, int fontIndex); // RVA 0x5a6b0 (@Font_MeasureText@8)
 int __fastcall Font_GetHeight(int fontIndex);                              // RVA 0x5abf0 (@Font_GetHeight@4)
-void *__fastcall RedWin_CreateControl(unsigned long classTag,
+void *__fastcall RedWin_CreateControl(dr_uptr classTag,
                                       void *parent,
                                       int style,
                                       int x,
                                       int y,
                                       int width,
                                       int height,
-                                      unsigned long param1,
-                                      unsigned long param2,
-                                      unsigned long param3,
-                                      unsigned long param4);               // RVA 0x18ae70 (@RedWin_CreateControl@44)
+                                      dr_uptr param1,
+                                      dr_uptr param2,
+                                      dr_uptr param3,
+                                      dr_uptr param4);               // RVA 0x18ae70 (@RedWin_CreateControl@44)
 
 static inline int Redwin_DispatchMessage(RedwinControlBase *control,
-                                         unsigned long message,
-                                         unsigned long param1,
-                                         unsigned long param2,
-                                         unsigned long param3,
-                                         unsigned long param4) {
+                                         dr_uptr message,
+                                         dr_uptr param1,
+                                         dr_uptr param2,
+                                         dr_uptr param3,
+                                         dr_uptr param4) {
     if (control == 0 || control->handler == 0) {
         return -2;
     }
@@ -137,11 +137,11 @@ static inline void Redwin_LayoutListItems(RedwinListControl *control) {
 }
 
 int __fastcall Redwin_ListControlProc(void *controlInstance,
-                                      unsigned long message,
-                                      unsigned long param1,
-                                      unsigned long param2,
-                                      unsigned long param3,
-                                      unsigned long param4) {
+                                      dr_uptr message,
+                                      dr_uptr param1,
+                                      dr_uptr param2,
+                                      dr_uptr param3,
+                                      dr_uptr param4) {
     RedwinListControl *control = (RedwinListControl *)controlInstance;
 
     switch (message & 0xffff) {
@@ -254,7 +254,7 @@ int __fastcall Redwin_ListControlProc(void *controlInstance,
         while (insertAfter->nextSibling != 0) {
             char itemText[256];
             Redwin_DispatchMessage(
-                insertAfter->nextSibling, 0x71, (unsigned long)itemText, 0, 0, 0);
+                insertAfter->nextSibling, 0x71, (dr_uptr)itemText, 0, 0, 0);
             if (Redwin_CompareStringsInline((const char *)param1, itemText) <= 0) {
                 break;
             }
@@ -288,7 +288,7 @@ int __fastcall Redwin_ListControlProc(void *controlInstance,
             Redwin_DispatchMessage(
                 control->header.parent,
                 0x6b,
-                (unsigned long)control->selectedItem,
+                (dr_uptr)control->selectedItem,
                 0,
                 0,
                 0);

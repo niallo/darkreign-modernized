@@ -78,7 +78,7 @@ static inline void IgiEvnt_InitArea(int zoneId, void *callback,
     IgiZone_Init(zoneId, 5, x, y,
                  (unsigned short)(x + width - 1),
                  (unsigned short)(y + height - 1),
-                 value, (unsigned long)callback);
+                 value, (dr_uptr)callback);
     zones[zoneId].popupValue = 0;
 }
 
@@ -86,7 +86,7 @@ extern "C" void __fastcall IgiEvnt_InitMainZones(void)
 {
     // Main map viewport (zone 0x25) and minimap (zone 0x24)
     IgiZone_Init(0x25, 5, 0, 0x20, 0x1bf, 0x1df, 0x1fe,
-                 (unsigned long)provisional_Igievnt_c_routine_at_0xb2a90);
+                 (dr_uptr)provisional_Igievnt_c_routine_at_0xb2a90);
     zones[0x25].popupValue = 0;
 
     IgiEvnt_InitArea(0x24, (void *)IgiEvnt_OnMinimapZone,
@@ -95,29 +95,29 @@ extern "C" void __fastcall IgiEvnt_InitMainZones(void)
 
     // Chat and network overlay zones (zones 3, 4, 2)
     IgiZone_Init(3, 5, 0x31, 0x60, 0x18e, 0x19f, 0x1fe,
-                 (unsigned long)IgiEvnt_OnChatListZone);
+                 (dr_uptr)IgiEvnt_OnChatListZone);
     zones[3].listBox = 0;
     IgiZone_SetVisible(3, 0);
 
     IgiZone_Init(4, 5, 0x31, 0x60, 0x18e, 0x19f, 0x1fe,
-                 (unsigned long)IgiEvnt_OnChatTargetListZone);
+                 (dr_uptr)IgiEvnt_OnChatTargetListZone);
     zones[4].listBox = 0;
     IgiZone_SetVisible(4, 0);
 
     IgiZone_Init(2, 5, 0xa4, 0xc4, 0x11b, 0xeb, 0x1fe,
-                 (unsigned long)IgiEvnt_OnNetStatusZone);
+                 (dr_uptr)IgiEvnt_OnNetStatusZone);
     zones[2].popupValue = 0;
     IgiZone_SetVisible(2, 0);
 
     // Top-bar standard buttons (zones 0x17..0x19, 0x1b..0x1d) and mode tabs (zones 0x1e..0x23)
     IgiZone_Init(0x17, 0, 0x06, 0, 0x36, 0x1f, 0x1fe,
-                 (unsigned long)IgiEvnt_OnTopBarButton0);
+                 (dr_uptr)IgiEvnt_OnTopBarButton0);
     zones[0x17].button.state = 0;
     zones[0x17].button.selector = 3;
     zones[0x17].button.active = 1;
 
     IgiZone_Init(0x18, 0, 0x37, 0, 0x67, 0x1f, 0x1fe,
-                 (unsigned long)IgiEvnt_OnTopBarButton1);
+                 (dr_uptr)IgiEvnt_OnTopBarButton1);
     zones[0x18].button.state = 0;
     zones[0x18].button.selector = 3;
     zones[0x18].button.active = 1;
@@ -136,25 +136,25 @@ extern "C" void __fastcall IgiEvnt_InitMainZones(void)
 
     // Top-bar funds display (zone 0x1a) and side-panel alliance/power gauges (zones 0x26, 0x27)
     IgiZone_Init(0x1a, 5, 0x99, 0, 0x125, 0x1f, 0x1fe,
-                 (unsigned long)IgiEvnt_OnFundsZone);
+                 (dr_uptr)IgiEvnt_OnFundsZone);
     zones[0x1a].fundsValue = 0;
 
     IgiZone_Init(0x26, 5, 0x24c, 0x156, 0x27f, 0x177, 0x1fe,
-                 (unsigned long)IgiEvnt_OnAlliancePanelZone);
+                 (dr_uptr)IgiEvnt_OnAlliancePanelZone);
     zones[0x26].popupValue = 0;
 
     IgiZone_Init(0x27, 5, 0x24c, 0x178, 0x27f, 0x1df, 0x1fe,
-                 (unsigned long)IgiEvnt_OnPowerGaugeZone);
+                 (dr_uptr)IgiEvnt_OnPowerGaugeZone);
     zones[0x27].popupValue = 0;
 
     // Kick player popup dialog (zone 0x14) and child zones (0x12, 0x13)
     IgiZone_Init(0x14, 3, 0xdc, 0xb4, 0x171, 0x171, 0x1fe,
-                 (unsigned long)IgiEvnt_OnKickPopupZone);
+                 (dr_uptr)IgiEvnt_OnKickPopupZone);
     zones[0x14].popupValue = 0;
     IgiZone_SetVisible(0x14, 0);
 
     IgiZone_Init(0x12, 5, 0xe6, 0xdc, 0x167, 0x149, 0x1fe,
-                 (unsigned long)IgiEvnt_OnKickListZone);
+                 (dr_uptr)IgiEvnt_OnKickListZone);
     zones[0x12].popupValue = 0;
 
     IgiEvnt_InitMenuButton(0x13, (void *)IgiEvnt_OnKickDoItButton,
@@ -165,7 +165,7 @@ extern "C" void __fastcall IgiEvnt_InitMainZones(void)
 
     // Side/surrender popup dialog (zone 0x16) and child button (0x15)
     IgiZone_Init(0x16, 3, 0xdc, 0xb4, 0x19b, 0x117, 0x1fe,
-                 (unsigned long)IgiEvnt_OnSidePopupZone);
+                 (dr_uptr)IgiEvnt_OnSidePopupZone);
     zones[0x16].popupValue = 0;
     IgiZone_SetVisible(0x16, 0);
 
@@ -176,7 +176,7 @@ extern "C" void __fastcall IgiEvnt_InitMainZones(void)
 
     // OK message popup dialog (zone 0x0e) and OK button (0x0d)
     IgiZone_Init(0x0e, 3, 0x86, 0x82, 0x139, 0xe5, 0x1fe,
-                 (unsigned long)IgiEvnt_OnOkPopupZone);
+                 (dr_uptr)IgiEvnt_OnOkPopupZone);
     zones[0x0e].popupValue = 0;
     IgiZone_SetVisible(0x0e, 0);
 
@@ -187,7 +187,7 @@ extern "C" void __fastcall IgiEvnt_InitMainZones(void)
 
     // Confirmation popup dialog (zone 0x11) and Yes/No buttons (0x0f, 0x10)
     IgiZone_Init(0x11, 3, 0x86, 0x82, 0x139, 0xe5, 0x1fe,
-                 (unsigned long)IgiEvnt_OnConfirmPopupZone);
+                 (dr_uptr)IgiEvnt_OnConfirmPopupZone);
     zones[0x11].popupValue = 0;
     IgiZone_SetVisible(0x11, 0);
 

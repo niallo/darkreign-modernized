@@ -26,11 +26,11 @@ extern const char retail_source_path_001d1e00[];
 extern const char g_soundCdPlayText[];
 extern const char g_soundCdInvalidText[];
 
-__declspec(dllimport) unsigned int __stdcall AIL_redbook_tracks(void *);
-__declspec(dllimport) void __stdcall AIL_redbook_track_info(void *, unsigned int,
+unsigned int __stdcall AIL_redbook_tracks(void *);
+void __stdcall AIL_redbook_track_info(void *, unsigned int,
                                                           unsigned int *, unsigned int *);
-__declspec(dllimport) unsigned int __stdcall AIL_redbook_play(void *, unsigned int, unsigned int);
-__declspec(dllimport) unsigned int __stdcall AIL_ms_count();
+unsigned int __stdcall AIL_redbook_play(void *, unsigned int, unsigned int);
+unsigned int __stdcall AIL_ms_count();
 
 unsigned int __fastcall Sound_PlayCdTrack(unsigned int track) {
     if (g_soundRedbook && g_soundCdStopEnabled) {

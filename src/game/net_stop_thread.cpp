@@ -8,8 +8,8 @@
 #include "retail_strings.h"
 
 extern "C" {
-__declspec(dllimport) int __stdcall SetEvent(void *eventHandle); // IAT RVA 0x36858c
-__declspec(dllimport) void __stdcall Sleep(unsigned long ms);    // IAT RVA 0x368550
+int __stdcall SetEvent(void *eventHandle); // IAT RVA 0x36858c
+void __stdcall Sleep(unsigned long ms);    // IAT RVA 0x368550
 
 extern const char *g_reportFile;           // RVA 0x327608
 extern int g_reportLine;                   // RVA 0x32772c

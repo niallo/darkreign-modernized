@@ -1,4 +1,7 @@
+#include "temp_dir.h"
 #include "vfs.h"
+#include "game_paths.h"
+#include <fstream>
 
 #include <assert.h>
 #include <stdio.h>
@@ -28,17 +31,15 @@ static std::string read_text(const std::string &path) {
 }
 
 int main() {
-    /* 1. Separator normalization & Windows drive stripping */
+    /* 1. Separator normalization & Windows drive preservation */
     assert(dr_vfs_normalize_separators("dark\\shell\\SOUNDS.FTG") == "dark/shell/SOUNDS.FTG");
     assert(dr_vfs_normalize_separators("D:\\Dev\\\\Projects\\DarkReign\\TACTICS.CFG")
-           == "/Dev/Projects/DarkReign/TACTICS.CFG");
+           == "D:/Dev/Projects/DarkReign/TACTICS.CFG");
 
     /* 2. Temporary read-only data root + separate writable user root */
-    char data_tmpl[] = "/tmp/dr_vfs_data_XXXXXX";
-    char user_tmpl[] = "/tmp/dr_vfs_user_XXXXXX";
-    char *data_root = mkdtemp(data_tmpl);
-    char *user_root = mkdtemp(user_tmpl);
-    assert(data_root != NULL && user_root != NULL);
+    TempDir tempData, tempUser;
+    auto data_root = tempData.path();
+    auto user_root = tempUser.path();
 
     dr_vfs_set_data_root(data_root);
     dr_vfs_set_user_root(user_root);
@@ -53,6 +54,34 @@ int main() {
     write_text(data_packmnex, "data_packmnex");
     write_text(data_sprites, "data_sprites");
     write_text(data_cfg, "default_cfg");
+
+    assert(dr_vfs_fopen(data_cfg.c_str(), "wb") == nullptr);
+    assert(dr_vfs_fopen("../outside.txt", "wb") == nullptr);
+    assert(dr_vfs_resolve_write("saves/../../escape").empty());
+    assert(dr_vfs_normalize_separators("\\\\server\\share\\x") == "//server/share/x");
+    assert(!resolveValidGameDataDir(data_root).empty());
+    assert(resolveValidGameDataDir(user_root).empty());
+    assert(isInsideGameData(data_root));
+    assert(isInsideGameData(data_root + "/new/profile"));
+    assert(!isInsideGameData(user_root));
+    assert(saveDataDir(user_root, data_root));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(data_root));
+    assert(!saveDataDir(user_root, user_root + "/missing"));
+    assert(!saveDataDir(data_root + "/profile", data_root));
+    assert(!std::filesystem::exists(data_root + "/profile"));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(data_root));
+    const auto nested = user_root + "/APP";
+    write_text(nested + "/tactics.cfg", "fixture");
+    assert(resolveValidGameDataDir(user_root).empty());
+    write_text(nested + "/DARK/PackMan.cfg", "fixture");
+    assert(resolveValidGameDataDir(user_root) == resolveValidGameDataDir(nested));
+
+    assert(saveDataDir(user_root, user_root));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(nested));
+    std::filesystem::rename(nested, user_root + "/moved");
+    assert(loadSavedDataDir(user_root).empty());
+    assert(saveDataDir(user_root, user_root + "/moved"));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(user_root + "/moved"));
 
     /* 3. Case-insensitive + backslash lookup against data root */
     std::string r1 = dr_vfs_resolve_read("DARK\\packman.cfg");
@@ -90,20 +119,24 @@ int main() {
     assert(save_read.find(user_root) == 0);
     assert(read_text(save_read) == "save_payload");
 
-    /* Cleanup */
-    unlink(data_packman.c_str());
-    unlink(data_packmnex.c_str());
-    unlink(data_sprites.c_str());
-    unlink(data_cfg.c_str());
-    rmdir((std::string(data_root) + "/dark/graphics").c_str());
-    rmdir((std::string(data_root) + "/dark").c_str());
-    rmdir(data_root);
+    // A failed writer must leave the prior slot intact, even after writing
+    // a partial replacement. A successful writer replaces it in place.
+    assert(!replaceFileAtomically(save_read, [](const auto &temp) {
+        write_text(temp.string(), "partial");
+        return false;
+    }));
+    assert(read_text(save_read) == "save_payload");
+    assert(replaceFileAtomically(save_read, [](const auto &temp) {
+        write_text(temp.string(), "complete");
+        return true;
+    }));
+    assert(read_text(save_read) == "complete");
+    for (const auto &entry : std::filesystem::directory_iterator(user_root + "/saves/slot01"))
+        assert(std::filesystem::equivalent(entry.path(), save_read));
 
-    unlink((std::string(user_root) + "/tactics.cfg").c_str());
-    unlink((std::string(user_root) + "/saves/slot01/game.sav").c_str());
-    rmdir((std::string(user_root) + "/saves/slot01").c_str());
-    rmdir((std::string(user_root) + "/saves").c_str());
-    rmdir(user_root);
+    dr_vfs_set_data_root(user_root + "/moved");
+    assert(dr_vfs_resolve_write("moved/tactics.cfg").empty());
+    assert(!dr_vfs_resolve_write("save/test.sav").empty());
 
     printf("test_vfs: ALL PASSED\n");
     return 0;

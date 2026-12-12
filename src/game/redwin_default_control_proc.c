@@ -22,11 +22,11 @@
 void __fastcall Game_FreeSlot(void *slot); /* RVA 0x262e0 (@Game_FreeSlot@4) */
 
 static __inline int Redwin_SendControlMessage(RedwinControlBase *target,
-                                              unsigned long message,
-                                              unsigned long param1,
-                                              unsigned long param2,
-                                              unsigned long param3,
-                                              unsigned long param4) {
+                                              dr_uptr message,
+                                              dr_uptr param1,
+                                              dr_uptr param2,
+                                              dr_uptr param3,
+                                              dr_uptr param4) {
     if (target != 0 && target->handler != 0) {
         return target->handler(target, message, param1, param2, param3, param4);
     }
@@ -34,11 +34,11 @@ static __inline int Redwin_SendControlMessage(RedwinControlBase *target,
 }
 
 int __fastcall Redwin_DefaultControlProc(void *control,
-                                         unsigned long message,
-                                         unsigned long param1,
-                                         unsigned long param2,
-                                         unsigned long param3,
-                                         unsigned long param4) {
+                                         dr_uptr message,
+                                         dr_uptr param1,
+                                         dr_uptr param2,
+                                         dr_uptr param3,
+                                         dr_uptr param4) {
     if ((message & REDWIN_FLAG_PROPAGATE_CHILDREN) != 0) {
         Redwin_SendControlMessage(((RedwinControlBase *)control)->firstChild,
                                   message | REDWIN_FLAG_PROPAGATE_SIBLINGS,

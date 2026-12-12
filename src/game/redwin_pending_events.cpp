@@ -1,26 +1,13 @@
+#include "pending_event.h"
 // LP64 override for src/redwin_pending_events.cpp (Redwin_HasPendingInputEvent).
-// Uses int32_t x, y matching DrPendingEvent in port/sdl_input.cpp (sizeof == 40),
+// Uses int32_t x, y matching PendingEvent in pending_event.h (sizeof == 40),
 // and interrupts Smacker playback immediately when dr_platform_should_quit() is set.
 #include "dr_types.h"
 #include "game_report.h"
 #include <stdint.h>
 #include <string.h>
 
-struct PendingEvent {
-    unsigned flags;
-    int32_t x, y;
-    unsigned mouseWord;
-    unsigned char ascii;
-    int scanCode;
-    unsigned modifiers;
-    unsigned mouseButtonEvent;
-    PendingEvent *next;
-};
-
 extern "C" {
-void __fastcall provisional_sub_64230(PendingEvent **tail, PendingEvent **head);
-int __fastcall Event_Dequeue(PendingEvent **tail, PendingEvent **head,
-                             PendingEvent *event);
 int dr_platform_should_quit(void);
 extern const char retail_source_path_0020f138[];
 extern const char retail_source_path_0020f178[];
@@ -37,7 +24,7 @@ int __fastcall provisional_sub_18b3d0()
     PendingEvent event;
     int handled = 0;
     memset(&event, 0, sizeof(event));
-    provisional_sub_64230(&tail, &head);
+    Event_CollectPending(&tail, &head);
     while (Event_Dequeue(&tail, &head, &event)) {
         switch (event.flags) {
         case 0x200:

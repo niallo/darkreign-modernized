@@ -4,7 +4,7 @@
 // Compiled with vc42-omit-frame-pointer (EBP is used as a general-purpose register).
 
 #include <string.h>
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 #include "game_report.h"
 #include "retail_strings.h"

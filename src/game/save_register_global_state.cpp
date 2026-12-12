@@ -71,7 +71,7 @@ void __fastcall Ai_RegisterSaveState();
 static inline void registerStatic(void *data) {
     SaveBlock *block = SaveBlock_Allocate();
     block->data = data;
-    if (!reinterpret_cast<unsigned long>(data))
+    if (!data)
         Game_Assert(1092, g_saveBlockPointerFile, g_saveBlockPointerCondition);
     block->tag = 3;
     block->mode = 1;

@@ -24,11 +24,11 @@ struct RedwinControl {
 DR_I386_SIZE_CHECK(DrRedwinControlPrefixSizeCheck, sizeof(RedwinControl) == 0x50);
 
 typedef int (__fastcall *RedwinControlProc)(void *control,
-                                            unsigned long message,
-                                            unsigned long param1,
-                                            unsigned long param2,
-                                            unsigned long param3,
-                                            unsigned long param4);
+                                            dr_uptr message,
+                                            dr_uptr param1,
+                                            dr_uptr param2,
+                                            dr_uptr param3,
+                                            dr_uptr param4);
 
 struct RedwinControlClass {
     RedwinControlClass *next;

@@ -6,41 +6,35 @@
 // header checksum to the output stream, and returns 1.
 #include <string.h>
 #include "retail_strings.h"
+#include "header_settings.h"
 
 extern "C" {
 extern int g_hasExpansionCd;               // RVA 0x34d6f8 (_g_hasExpansionCd)
 extern unsigned g_scenarioDirectoryKind;   // RVA 0x34e714 (_g_scenarioDirectoryKind)
 extern char g_scenarioBaseName[];          // RVA 0x34e718 (_g_scenarioBaseName)
-extern char headerSettings[952];           // RVA 0x20c220 (_headerSettings)
+extern SaveHeaderSettings headerSettings;           // RVA 0x20c220 (_headerSettings)
 extern const char headerComment[];         // RVA 0x1ef304 (_headerComment)
 
 void __cdecl WriteComment(void *out, const char *fmt, ...); // RVA 0x32860 (_WriteComment)
 void __fastcall WriteWord(void *out, unsigned value);       // RVA 0x32810 (@WriteWord@8)
-void __fastcall WriteSizedData(void *out, void *data, unsigned size); // RVA 0x32990 (@WriteSizedData@12)
+size_t __fastcall WriteSizedData(void *out, const void *data, int size); // RVA 0x32990 (@WriteSizedData@12)
 unsigned __fastcall BlockChecksum(void *data, unsigned size);         // RVA 0x153d0 (@BlockChecksum@8)
 }
 
-struct SaveFileHeader {
-    unsigned short major;
-    unsigned short minor;
-    unsigned short argument;
-    unsigned short expansion;
-    unsigned directory;
-    char name[16];
-    char settings[952];
-};
-
 extern "C" int __fastcall Save_WriteHeader(void *out, int argument) {
-    SaveFileHeader header;
+    SaveHeader header{};
+    if (strlen(g_scenarioBaseName) >= sizeof(header.name)) return 0;
     header.major = 3;
     header.minor = 7;
     header.argument = (unsigned short)argument;
     header.expansion = (unsigned short)g_hasExpansionCd;
-    memcpy(header.settings, headerSettings, sizeof(header.settings));
+    header.settings = headerSettings;
+    // Direct launches skip the shell that normally sets the game type.
+    if (!header.settings.gameType) header.settings.gameType = 0xeb;
     header.directory = g_scenarioDirectoryKind;
     strcpy(header.name, g_scenarioBaseName);
     WriteComment(out, DR_STR(headerComment, "Header:\n- Version%d.%d\n"), header.major, header.minor);
-    WriteSizedData(out, &header, sizeof(header));
+    if (WriteSizedData(out, &header, sizeof(header)) != sizeof(header)) return 0;
     WriteWord(out, BlockChecksum(&header, sizeof(header)));
     return 1;
 }

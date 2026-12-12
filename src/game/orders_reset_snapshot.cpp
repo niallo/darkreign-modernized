@@ -8,7 +8,7 @@
 // and resets the backwards-formatting sync scratch cursor to the end of its
 // static buffer.
 
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 
 #include "retail_strings.h"

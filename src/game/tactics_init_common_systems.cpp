@@ -1,3 +1,4 @@
+#include "save_orders.h"
 // GOG 2.1.0.46 DKREIGN.EXE RVA [0xe450, 0xe5ab) (347 bytes) in Tactics.c.
 // Former provisional_sub_e450; InitCommonGameSystems() name is independently
 // evidenced by the entry report string at RVA 0x1c5f30 and already-initialized
@@ -92,6 +93,7 @@ extern "C" void __fastcall Tactics_InitCommonGameSystems()
 
     g_tacticsDisplayCycle = 0;
     g_gameTick = 0;
+    NativeSave::resetOrders();
     tactics_slot_1c54a0 = 0;
     tactics_slot_1c54a4 = 0;
     tactics_slot_1c54a8 = 0;

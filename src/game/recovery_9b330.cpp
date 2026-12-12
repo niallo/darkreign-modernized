@@ -28,7 +28,7 @@ int __fastcall Tfendcnd_WriteIdList(FILE *fp, GenList *list, int indent)
             if (col > 80) {
                 fprintf(fp, DR_STR(g_tfendcndIdListWrapFmt, "\n%*s"), indent, DR_STR(g_tfendcndIdListWrapEmpty, ""));
             }
-            fprintf(fp, DR_STR(g_tfendcndIdListItemFmt, "%4d  "), (dr_iptr)GLL_GetCurrentReference(list));
+            fprintf(fp, DR_STR(g_tfendcndIdListItemFmt, "%4d  "), static_cast<int>(reinterpret_cast<dr_iptr>(GLL_GetCurrentReference(list))));
             col += 6;
             provisional_sub_6ae90(list);
         }

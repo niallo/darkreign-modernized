@@ -4,7 +4,7 @@
 // Counterpart of Tactics_LoadPhoneBook (0x46970).
 // Queue placeholder: provisional_sub_46af0.
 // Callers at VA 0x56b24f and 0x56b3bb invoke with no arguments and ignore return value.
-#include <windows.h>
+#include "win32_shims/windows.h"
 #include <stdio.h>
 #include "retail_strings.h"
 

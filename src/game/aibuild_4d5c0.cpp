@@ -83,7 +83,7 @@ DR_I386_SIZE_CHECK(BuildingUnknown228Offset, offsetof(BuildingType, unknown228) 
 DR_I386_SIZE_CHECK(BuildingFlags27cOffset, offsetof(BuildingType, flags27c) == 0x27c);
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
 BuildingType *__fastcall Prereq_GetBuildingType(int buildingId);
 int __fastcall provisional_sub_4c6c0(BuildingType *bt, int x, int y);

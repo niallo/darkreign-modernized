@@ -167,7 +167,7 @@ static inline void Tfendcnd_WriteIdList(FILE *fp, GenList *list, int indent)
                 fprintf(fp, DR_STR(g_tfendcndIdListWrapFmt, "\n%*s"), indent, DR_STR(g_tfendcndIdListWrapEmpty, ""));
             }
             col += 6;
-            fprintf(fp, DR_STR(g_tfendcndIdListItemFmt, "%4d  "), (dr_iptr)GLL_GetCurrentReference(list));
+            fprintf(fp, DR_STR(g_tfendcndIdListItemFmt, "%4d  "), static_cast<int>(reinterpret_cast<dr_iptr>(GLL_GetCurrentReference(list))));
             provisional_sub_6ae90(list);
         }
         fprintf(fp, DR_STR(g_tfendcndIdListNewline, "\n"));

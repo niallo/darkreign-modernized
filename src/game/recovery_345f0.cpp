@@ -14,7 +14,7 @@ struct PcmWaveFormat {
 };
 #pragma pack(pop)
 
-extern "C" __declspec(dllimport) int __stdcall AIL_waveOutOpen(
+extern "C" int __stdcall AIL_waveOutOpen(
     void **outDriver,
     void *hWaveOut,
     unsigned int deviceId,

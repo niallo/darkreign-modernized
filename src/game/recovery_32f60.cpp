@@ -6,7 +6,7 @@
 #include "retail_strings.h"
 extern "C" {
 void __fastcall Game_FreeSlot(void *slot);
-__declspec(dllimport) void __stdcall AIL_mem_free_lock(void *memory);
+void __stdcall AIL_mem_free_lock(void *memory);
 // Reuse existing bound string symbols (legacy address names).
 extern const char text_1d1890[];
 extern const char text_1d18b4[];

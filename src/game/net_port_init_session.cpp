@@ -6,7 +6,7 @@
 // console is the host, records it locally in g_netSlotSyncRecords and marks
 // g_netSlotSyncReceived; otherwise sends a 0x4143 ('CA') sync packet to host.
 
-#include <io.h>
+#include "win32_shims/io.h"
 #include <stdio.h>
 #include <string.h>
 #include "game_report.h"

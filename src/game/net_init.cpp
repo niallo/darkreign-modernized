@@ -34,8 +34,7 @@ DR_I386_SIZE_CHECK(NetCommInitReqSizeCheck, sizeof(NetCommInitReq) == 0x2c);
 
 extern "C" {
 __declspec(dllimport) int __cdecl rand(void);
-__declspec(dllimport) long __cdecl time(long *timer);
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);
+unsigned long __stdcall timeGetTime(void);
 
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
 int __fastcall Net_CheckResult(int result, const char *operation, const char *file, int line);

@@ -50,19 +50,7 @@ struct EditBase : Panel {
     void *ScalarDeletingDtor(unsigned int flags);
 };
 
-inline EditBase::~EditBase()
-{
-    PanelLink::vtable = g_editBaseVtable;
-    PanelRect::vtable = g_editBaseRectVtable;
-    if (textString != 0) {
-        delete editBuffer;
-        editBuffer = 0;
-        if (editFlags & 1u) {
-            delete textString;
-        }
-        textString = 0;
-    }
-}
+
 
 void *EditBase::ScalarDeletingDtor(unsigned int flags)
 {

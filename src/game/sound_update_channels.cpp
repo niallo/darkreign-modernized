@@ -65,18 +65,18 @@ extern const char text_1d2578[];
 
 void __fastcall Game_FreeSlot(void *slot);
 
-__declspec(dllimport) void __stdcall AIL_startup();
-__declspec(dllimport) int __stdcall AIL_set_preference(int number, int value);
-__declspec(dllimport) int __stdcall AIL_waveOutOpen(void **driver, void *hWaveOut,
+void __stdcall AIL_startup();
+int __stdcall AIL_set_preference(int number, int value);
+int __stdcall AIL_waveOutOpen(void **driver, void *hWaveOut,
                                                     int wDeviceID, WaveFormat *format);
-__declspec(dllimport) const char *__stdcall AIL_last_error();
-__declspec(dllimport) void __stdcall AIL_digital_configuration(void *driver, int *rate,
+const char *__stdcall AIL_last_error();
+void __stdcall AIL_digital_configuration(void *driver, int *rate,
                                                                int *format, char *name);
-__declspec(dllimport) void *__stdcall AIL_allocate_sample_handle(void *driver);
-__declspec(dllimport) void __stdcall AIL_init_sample(void *sample);
-__declspec(dllimport) void __stdcall AIL_mem_free_lock(void *memory);
-__declspec(dllimport) void *__stdcall AIL_redbook_open(int which);
-__declspec(dllimport) int __stdcall AIL_redbook_volume(void *redbook);
+void *__stdcall AIL_allocate_sample_handle(void *driver);
+void __stdcall AIL_init_sample(void *sample);
+void __stdcall AIL_mem_free_lock(void *memory);
+void *__stdcall AIL_redbook_open(int which);
+int __stdcall AIL_redbook_volume(void *redbook);
 
 #define SOUND_REPORT_AT(file, line) \
     g_reportFile = (file); \

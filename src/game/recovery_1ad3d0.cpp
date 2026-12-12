@@ -7,7 +7,7 @@
 #include "retail_strings.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...); // RVA 0x368704
+int __cdecl sprintf(char *buffer, const char *format, ...); // RVA 0x368704
 extern char g_uiLevelValueFormat[]; // RVA 0x2130d4 ("Level=%d")
 extern char g_uiLevelValueBuf[];    // RVA 0x3177f0
 }

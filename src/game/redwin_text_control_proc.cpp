@@ -92,9 +92,9 @@ void __fastcall sub_188bb0(int fontIndex, int x, int y,
     const unsigned char *text, const GraphClipRect *clip);                 // RVA 0x188bb0 (@sub_188bb0@20)
 void __fastcall sub_188d10(int fontIndex, int x, int y,
     const unsigned char *text);                                            // RVA 0x188d10 (@sub_188d10@16)
-int __fastcall Redwin_DefaultControlProc(void *control, unsigned long message,
-    unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4);                           // RVA 0x189030 (@Redwin_DefaultControlProc@24)
+int __fastcall Redwin_DefaultControlProc(void *control, dr_uptr message,
+    dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4);                           // RVA 0x189030 (@Redwin_DefaultControlProc@24)
 
 static __inline void Redwin_MeasureTextInline(int fontIndex, const unsigned char *text,
                                               int *outWidth, int *outHeight) {
@@ -133,8 +133,8 @@ static __inline void Redwin_CopyString(char *dst, const char *src) {
 }
 
 int __fastcall Redwin_TextControlProc(void *controlInstance,
-    unsigned long message, unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4)
+    dr_uptr message, dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4)
 {
     RedwinTextControl *control = (RedwinTextControl *)controlInstance;
 

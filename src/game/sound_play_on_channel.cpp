@@ -12,7 +12,7 @@ struct SoundPlaybackEntry {
 };
 
 extern "C" {
-__declspec(dllimport) unsigned int __stdcall AIL_sample_status(void *sample);
+unsigned int __stdcall AIL_sample_status(void *sample);
 int __fastcall Sound_LoadEffect(SoundEffect *effect);
 int __fastcall provisional_sub_33340(int cacheIndex, SoundChannel *channel, int volume,
                                      int owner, int priority, int channelTag,

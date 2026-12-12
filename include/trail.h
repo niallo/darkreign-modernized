@@ -36,6 +36,7 @@ extern "C" {
 void __fastcall provisional_sub_56590(TrailList *trail); // RVA 0x56590
 TrailWaypoint *__fastcall provisional_sub_56630(TrailList *trail, int *outKind,
                                         int *outX, int *outY, int *outGroup); // RVA 0x56630
+TrailWaypoint *__fastcall provisional_Trail_GetTail(TrailList *trail, int *, int *, int *, int *);
 void __fastcall Orders_QueueGlobalTrailWaypoints(unsigned owner, int trailnum,
                                                  const TrailList *trail); // RVA 0xd1600
 #ifdef __cplusplus

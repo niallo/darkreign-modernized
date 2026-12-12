@@ -2,7 +2,7 @@
 // Queue provisional symbol: provisional_sub_a7a60.
 // Semantic name: Ai_ResolveAipFilePath.
 
-#include <io.h>
+#include "win32_shims/io.h"
 
 extern "C" {
 extern char g_scenarioDirectory[];

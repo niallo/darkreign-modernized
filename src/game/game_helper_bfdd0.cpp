@@ -1,3 +1,4 @@
+#include "pending_event.h"
 #include "dr_types.h"
 // GOG 2.1.0.46 DKREIGN.EXE RVA [0xbfdd0, 0xbfe9c) (204 bytes).
 // Queue / provisional symbol: @provisional_sub_bfdd0@0 (semantic: IgiEvnt_ProcessEvents).
@@ -7,7 +8,7 @@
 // External dependencies:
 //   - Bound/claimed callees: UnitList_PurgeInvalidForTeam (0x54010), UnitList_GetFirst (0x54250),
 //     Igievnt_UpdateSelectionState (0xab8d0), BuildId_Get (0x64160), Mouse_SamplePollPoint (0x860d0),
-//     provisional_sub_64230 (0x64230), Event_Dequeue (0x64520), IgiEvnt_DispatchInputEvent (0xbfba0).
+//     Event_CollectPending (0x64230), Event_Dequeue (0x64520), IgiEvnt_DispatchInputEvent (0xbfba0).
 //   - Unbound callees (proposed bindings):
 //     IgiZone_DispatchActiveEvent (0x66990), Gamemsg_UpdateSoundQueue (0x63a40),
 //     IgiZone_DispatchAllEvent (0x66a30).
@@ -15,20 +16,6 @@
 //     g_igiPollMouseButtons (0x346fb4).
 
 #include <stdint.h>
-struct IgiPendingEvent {
-    uint32_t flags;
-    int32_t x;
-    int32_t y;
-    uint32_t mouseWord;
-    uint8_t ascii;
-    uint8_t pad11[3];
-    int32_t scanCode;
-    uint32_t modifiers;
-    uint32_t mouseButtonEvent;
-    IgiPendingEvent *next;
-};
-
-DR_I386_SIZE_CHECK(IgiPendingEventSizeCheck, sizeof(IgiPendingEvent) == 36);
 
 struct UnitListOpaque;
 struct BuildingIdOpaque;
@@ -40,9 +27,7 @@ void *__fastcall UnitList_GetFirst(UnitListOpaque *list);                     //
 void __fastcall Igievnt_UpdateSelectionState(void);                           // RVA 0xab8d0
 void *__fastcall BuildId_Get(BuildingIdOpaque *buildId);                      // RVA 0x64160
 void __fastcall Mouse_SamplePollPoint(int32_t *x, int32_t *y, int *buttons);        // RVA 0x860d0
-void __fastcall provisional_sub_64230(IgiPendingEvent **head, IgiPendingEvent **tail); // RVA 0x64230
-int __fastcall Event_Dequeue(IgiPendingEvent **head, IgiPendingEvent **tail, IgiPendingEvent *outEvent); // RVA 0x64520
-void __fastcall IgiEvnt_DispatchInputEvent(const IgiPendingEvent *event);     // RVA 0xbfba0
+void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *event);     // RVA 0xbfba0
 
 // Unbound callees (proposed bindings)
 void __fastcall IgiZone_DispatchActiveEvent(int eventCode);                   // RVA 0x66990
@@ -62,15 +47,13 @@ extern unsigned short igi_346fda;               // RVA 0x346fda (hover map tile 
 extern void *igi_346fdc;                        // RVA 0x346fdc (hovered unit pointer)
 extern void *igi_346fe0;                        // RVA 0x346fe0 (hovered building pointer)
 extern int igi_346fe4;                          // RVA 0x346fe4 (hovered mode-3 target)
-extern IgiPendingEvent *g_eventQueueHead;       // RVA 0x1e2f40
-extern IgiPendingEvent *g_eventQueueTail;       // RVA 0x1e2f44
 
 // Unbound global (proposed binding)
 extern int g_igiPollMouseButtons;               // RVA 0x346fb4
 
 void __fastcall IgiEvnt_ProcessEvents(void)
 {
-    IgiPendingEvent event;
+    PendingEvent event;
 
     UnitList_PurgeInvalidForTeam(&g_igiSelectedUnits, g_viewTeam);
     g_igiSelectedUnit = UnitList_GetFirst(&g_igiSelectedUnits);
@@ -87,8 +70,8 @@ void __fastcall IgiEvnt_ProcessEvents(void)
 
     IgiZone_DispatchActiveEvent(1);
 
-    provisional_sub_64230(&g_eventQueueHead, &g_eventQueueTail);
-    while (Event_Dequeue(&g_eventQueueHead, &g_eventQueueTail, &event)) {
+    Event_CollectPending(&g_eventQueueTail, &g_eventQueueHead);
+    while (Event_Dequeue(&g_eventQueueTail, &g_eventQueueHead, &event)) {
         IgiEvnt_DispatchInputEvent(&event);
     }
 

@@ -1,7 +1,7 @@
 #include "cursor_info.h"
 #include "game_error.h"
 #include <fcntl.h>
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 
 

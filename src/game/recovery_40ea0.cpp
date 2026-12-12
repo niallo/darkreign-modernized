@@ -1,3 +1,4 @@
+#include "mlstring_table.h"
 // LP64 override for src/recovery_40ea0.cpp (Mlstring_LookUp).
 // Uses a native "Undefined" fallback string.
 
@@ -6,25 +7,11 @@
 #include "game_report.h"
 #include "retail_strings.h"
 
-struct MlstringEntry {
-    const char *key;
-    unsigned long hash;
-    const unsigned char *text;
-};
-
-struct MlstringTable {
-    unsigned char unknown00[4];
-    unsigned count;
-    unsigned char unknown08[4];
-    MlstringEntry *entries;
-    MlstringTable *next;
-};
-
 extern "C" {
 extern MlstringTable *g_mlstringTables;
 extern const char g_mlstringLookUpSourcePath[];
 extern const char g_mlstringMissingNoFallbackFormat[];
-unsigned long __fastcall Crc_Update(unsigned long seed, const unsigned char *bytes, unsigned count);
+dr_ulong32 __fastcall Crc_Update(dr_ulong32 seed, const unsigned char *bytes, unsigned count);
 int __cdecl Mlstring_CompareHash(const void *search, const void *item);
 }
 

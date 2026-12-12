@@ -1,3 +1,4 @@
+#include "mlstring_table.h"
 #include <stddef.h>
 #include <string.h>
 #include "aibuild_team_lp64.h"
@@ -29,13 +30,6 @@ extern unsigned char g_gridReloadProgressContext[];   // RVA 0x1d3dec
 
 // Unit 2 (0x405b0): Mlstring_FreeAllTables
 void __fastcall Game_FreeSlot(void **slot); // RVA 0x262e0
-
-struct MlstringTable {
-    unsigned char pad00[0x08];
-    void *entries;      // +0x08
-    void *textBuffer;   // +0x0c
-    MlstringTable *next;// +0x10
-};
 
 extern MlstringTable *g_mlstringTables; // RVA 0x21a668
 
@@ -122,10 +116,10 @@ void __fastcall Mlstring_FreeAllTables(void) {
         MlstringTable *table = g_mlstringTables;
         g_mlstringTables = table->next;
         if (table->entries != 0) {
-            Game_FreeSlot(&table->entries);
+            Game_FreeSlot((void **)&table->entries);
         }
-        if (table->textBuffer != 0) {
-            Game_FreeSlot(&table->textBuffer);
+        if (table->storage != 0) {
+            Game_FreeSlot((void **)&table->storage);
         }
         Game_FreeSlot((void **)&table);
     }

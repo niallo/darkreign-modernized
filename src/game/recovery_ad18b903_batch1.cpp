@@ -39,7 +39,7 @@ MapElement *__fastcall Line_MapElementAt(int x, int y, const char *file, int lin
 void __fastcall provisional_sub_5a900(int x, int y, const unsigned char *text, int limit,
                               int index, const unsigned char *remap,
                               const GraphClipRect *clip, GraphBitmap *dest);
-__declspec(dllimport) int __cdecl sprintf(char *, const char *, ...);
+int __cdecl sprintf(char *, const char *, ...);
 }
 
 // ---------------------------------------------------------------------------

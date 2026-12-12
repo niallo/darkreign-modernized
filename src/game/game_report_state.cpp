@@ -1,6 +1,6 @@
-#include <windows.h>
-#include <io.h>
-#include <mmsystem.h>
+#include "win32_shims/windows.h"
+#include "win32_shims/io.h"
+#include "win32_shims/mmsystem.h"
 #include <string.h>
 
 #include "game_report.h"

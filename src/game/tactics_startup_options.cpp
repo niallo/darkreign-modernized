@@ -1,7 +1,7 @@
 // GOG 2.1.0.46 DKREIGN.EXE RVA 0x45c60 (1915 bytes): @Tactics_ReadStartupOptions@0
 // Independent reconstruction from decoded retail control flow under vc42-squad.
-#include <windows.h>
-#include <direct.h>
+#include "win32_shims/windows.h"
+#include "win32_shims/direct.h"
 #include <string.h>
 #include "game_error.h"
 

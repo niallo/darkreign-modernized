@@ -11,6 +11,7 @@
 
 #include "sdl_audio.h"
 #include "vfs.h"
+#include "temp_dir.h"
 
 extern "C" {
 unsigned timeGetTime(void) {
@@ -207,8 +208,8 @@ static void testDigitalWavMixing() {
     AIL_shutdown();
 }
 
-static void testRedbookOggStreaming() {
-    const char *gogDir = "/tmp/dr-game-dir/app";
+static void testRedbookOggStreaming(const char *gogDir) {
+    TempDir profile;
     struct stat st;
     if (stat(gogDir, &st) != 0 || !S_ISDIR(st.st_mode)) {
         std::printf("[test_sdl_audio] SKIP Redbook OGG test (%s not found)\n", gogDir);
@@ -216,7 +217,7 @@ static void testRedbookOggStreaming() {
     }
 
     dr_vfs_set_data_root(gogDir);
-    dr_vfs_set_user_root(gogDir);
+    dr_vfs_set_user_root(profile.path());
     CHECK(AIL_startup() == 1, "AIL_startup for redbook");
     void *driver = nullptr;
     CHECK(AIL_waveOutOpen(&driver, nullptr, 0, nullptr) == 0, "waveOutOpen for redbook");
@@ -259,7 +260,7 @@ static void testRedbookOggStreaming() {
     AIL_shutdown();
 }
 
-int main() {
+int main(int argc, char **argv) {
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
     if (!SDL_Init(SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "SDL_Init(SDL_INIT_AUDIO) failed: %s\n", SDL_GetError());
@@ -267,12 +268,12 @@ int main() {
     }
 
     testDigitalWavMixing();
-    testRedbookOggStreaming();
+    if (argc == 2) testRedbookOggStreaming(argv[1]);
 
     SDL_Quit();
 
     if (g_failures == 0) {
-        std::printf("[test_sdl_audio] PASS (WAV 8/16-bit mono/stereo mixing, pan/volume, Redbook OGG)\n");
+        std::printf("[test_sdl_audio] PASS (WAV 8/16-bit mono/stereo mixing, pan/volume)\n");
         return 0;
     }
     std::fprintf(stderr, "[test_sdl_audio] FAILED (%d assertion(s))\n", g_failures);

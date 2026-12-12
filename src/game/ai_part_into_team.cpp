@@ -61,7 +61,7 @@ extern "C" void __fastcall Ai_PartIntoTeam(AiParticipationUnit *unit) {
                 (unsigned int)unit->teamIndex, unit->id);
     // Integer pointer test preserves the observed late null diagnostic under
     // pinned VC4.2 despite the preceding loads. Other profiles unverified.
-    if (!(unsigned long)unit)
+    if (!unit)
         DR_ASSERT_AT(1816, g_aiPartUnitAssertFile, g_aiPartUnitExpression, "unit");
     int found = 0;
     AiSpecialForce *force = 0;

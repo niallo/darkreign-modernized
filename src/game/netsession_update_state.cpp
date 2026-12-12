@@ -42,7 +42,7 @@ extern "C" {
 char *__cdecl strcpy(char *dst, const char *src);
 #pragma intrinsic(strcpy)
 
-__declspec(dllimport) int __cdecl _unlink(const char *path); // 0x36872c
+int __cdecl _unlink(const char *path); // 0x36872c
 
 int __fastcall Net_Init(int topology);                       // 0x18c3f0
 void __fastcall Net_Done(void);                              // 0x18c9a0

@@ -58,7 +58,7 @@ extern "C" void __fastcall IgiEvnt_PlaySelectionSound(void)
         IgiSelectionSoundSet *soundSet =
             &((IgiSelectionSoundTypeView *)g_igiSelectedUnit->type)->selectSounds;
         // Integer address test preserves the retail diagnostic under VC4.2.
-        if (!(unsigned long)soundSet)
+        if (!soundSet)
             DR_ASSERT_AT(144, g_igiEvntAssertFileLine144, g_igiAssertCondSoundSet, "s");
         if (soundSet->count > 0) {
             if (soundSet->count > 4)

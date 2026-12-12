@@ -10,7 +10,7 @@ extern "C" {
     extern const char g_strMultiPlayer[];
     extern const char g_strActiveNetScan[];
     extern const char g_strOne[];
-    __declspec(dllimport) int __stdcall WritePrivateProfileStringA(
+    int __stdcall WritePrivateProfileStringA(
         const char *lpAppName,
         const char *lpKeyName,
         const char *lpString,

@@ -4,12 +4,12 @@ extern "C" {
 
 typedef void *HANDLE;
 
-__declspec(dllimport) HANDLE __stdcall CreateEventA(
+HANDLE __stdcall CreateEventA(
     void *securityAttrs,
     int manualReset,
     int initialState,
     const char *name);
-__declspec(dllimport) unsigned long __stdcall GetLastError(void);
+unsigned long __stdcall GetLastError(void);
 int __cdecl atexit(void (__cdecl *func)(void));
 
 HANDLE g_shellWaitThreadStopEvent = {};               /* RVA 0x30fbb8 */

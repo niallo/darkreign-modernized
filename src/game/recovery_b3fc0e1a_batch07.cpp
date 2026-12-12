@@ -97,7 +97,7 @@ void __fastcall _dr_dup_IgiZone_RefreshSlider(int zd) {
 }
 
 // 0xbdb20 (101 B) @_dr_dup_IgiEvnt_InitButton@28
-void __fastcall _dr_dup_IgiEvnt_InitButton(int zd, unsigned long argument,
+void __fastcall _dr_dup_IgiEvnt_InitButton(int zd, dr_uptr argument,
     unsigned short x, unsigned short y, unsigned short width, unsigned short height,
     unsigned short value) {
     IgiZone_Init(zd, 0, x, y, (unsigned short)(x + width - 1), (unsigned short)(y + height - 1), value, argument);

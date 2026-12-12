@@ -1,3 +1,4 @@
+#include "igi_list_draw.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xaf4b0, 0xaf617) (359 bytes).
 // Provisional Igievnt.c scrolling text-file list builder (provisional_sub_af4b0).
 // Creates a scrolling list sized inside zones[zoneId], populates it with lines
@@ -37,8 +38,6 @@ void __fastcall Slist_AddItem(Slist *list, int key, const char *text,
 
 // Unbound external symbols (recorded in missing_bindings):
 extern const char g_igiTextReadMode[]; // RVA 0x1f9030: "rt"
-void __fastcall Igidisp_DrawTextListItem(int a0, int a1, int a2, int a3,
-                                         int a4, int a5, int a6, int a7); // RVA 0x2a3c0
 Slist * __fastcall ListBox_Create(int x0, int y0, int x1, int y1,
                                 int style, int itemHeight,
                                 void *drawCallback, void *cleanupCallback); // RVA 0x34c00

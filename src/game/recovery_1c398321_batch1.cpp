@@ -38,7 +38,7 @@ extern const char retail_1c3798[], pathStatsFormat[];
 extern unsigned char g_playBackOrders;
 extern unsigned g_orderSkip, g_gameTick;
 extern int g_tacticsMaxUpdatesPerFrame;
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 extern const char retail_source_path_001c69f8[], addressBookLabel[];
 extern int g_tacticsConfiguredSpeed, g_gameSpeed;
 extern unsigned g_gameTickStep, g_gameLastTick;

@@ -28,7 +28,7 @@ unsigned short __fastcall NetSlot_ReadPlayerId(int);
 void __fastcall NetSession_DestroyPlayer(unsigned short);
 signed char __fastcall NetSlot_GetTeam(int);
 void __fastcall Orders_EnqueueCommand60(int);
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 
 #define CONTEXT(n) (g_reportFile = source_path, g_reportLine = (n))
 #define REPORT(n, t) CONTEXT(n); Game_Report(0x1000, t)

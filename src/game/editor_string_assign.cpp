@@ -13,18 +13,7 @@ struct EditorString {
     unsigned int capacity;
     unsigned int length;
 
-    inline EditorString(const EditorString &other) {
-        if (other.text != 0) {
-            capacity = other.capacity;
-            length = other.length;
-            text = new char[capacity];
-            memcpy(text, other.text, length + 1);
-        } else {
-            capacity = 0;
-            length = 0;
-            text = 0;
-        }
-    }
+    EditorString(const EditorString &other);
 
     ~EditorString();
     EditorString operator=(const EditorString &other);

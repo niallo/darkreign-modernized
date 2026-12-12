@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 #include <stdio.h>
 // Shared PMFILE view established by the existing Packman owner and read-file operands.
 struct PackmanFile {
@@ -6,7 +7,7 @@ struct PackmanFile {
     FILE *stream;
     int archive;
     unsigned position;
-    long offset;
+    int64_t offset;
     unsigned size;
     unsigned atEnd;
 };

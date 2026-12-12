@@ -1,3 +1,4 @@
+#include "igi_list_draw.h"
 #include "graph_blit.h"
 #include "graph_draw.h"
 #include "retail_strings.h"
@@ -128,8 +129,9 @@ extern const char igidisp_assert_firstunit[];
 
 // Target: GOG 2.1.0.46 DKREIGN.EXE [0x29e40, 0x2a132) (754 bytes), Igidisp.c.
 extern "C" void __fastcall IgiDisp_DrawBuildButton(
-    int unused, int x, int y, int a, IgiBuildEntry *entry, int b, int c,
+    int unused, int x, int y, char *, void *data, int b, int c,
     const GraphClipRect *clip) {
+    auto *entry = static_cast<IgiBuildEntry *>(data);
     IgiBuildEntry *saved = 0;
     int special = 0;
 

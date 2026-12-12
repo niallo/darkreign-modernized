@@ -3,7 +3,7 @@
 
 #include <dirent.h>
 #include <errno.h>
-#include <fnmatch.h>
+#include <filesystem>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +15,7 @@
 
 extern "C" {
 
+#ifndef _WIN32
 static const unsigned short g_dr_pctype_table[257] = {
     0, /* EOF (-1) */
     0x20,0x20,0x20,0x20,0x20,0x20,0x20,0x20,0x20,0x68,0x28,0x28,0x28,0x28,0x20,0x20,
@@ -27,6 +28,7 @@ static const unsigned short g_dr_pctype_table[257] = {
     0x102,0x102,0x102,0x102,0x102,0x102,0x102,0x102,0x102,0x102,0x102,0x10,0x10,0x10,0x10,0x20,
 };
 const unsigned short *const _pctype = &g_dr_pctype_table[1];
+#endif
 
 char *dr_strlwr(char *s) {
     if (!s) {
@@ -162,6 +164,27 @@ void dr_makepath(char *path, const char *drive, const char *dir, const char *fna
     memcpy(path, out.c_str(), out.size() + 1);
 }
 
+// Legacy file searches use DOS wildcards, with ASCII case folding.
+static bool matches_filename(const char *pattern, const char *name) {
+    const char *star = nullptr, *retry = nullptr;
+    while (*name) {
+        if (*pattern == '*') {
+            star = ++pattern;
+            retry = name;
+        } else if (*pattern == '?' || tolower((unsigned char)*pattern) == tolower((unsigned char)*name)) {
+            ++pattern;
+            ++name;
+        } else if (star) {
+            pattern = star;
+            name = ++retry;
+        } else {
+            return false;
+        }
+    }
+    while (*pattern == '*') ++pattern;
+    return !*pattern;
+}
+
 struct DrFindHandle {
     std::vector<struct _finddata_t> entries;
     size_t index;
@@ -181,7 +204,7 @@ static void fill_finddata(const std::string &full_path, const char *name, struct
         out->time_create = st.st_ctime;
         out->time_access = st.st_atime;
         out->time_write  = st.st_mtime;
-        out->size = st.st_size > static_cast<off_t>(UINT32_MAX)
+        out->size = st.st_size > 0 && static_cast<uint64_t>(st.st_size) > UINT32_MAX
             ? UINT32_MAX
             : static_cast<uint32_t>(st.st_size);
     }
@@ -217,7 +240,7 @@ intptr_t dr_findfirst(const char *filespec, struct _finddata_t *fileinfo) {
         if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) {
             continue;
         }
-        if (fnmatch(pattern.c_str(), de->d_name, FNM_CASEFOLD) == 0) {
+        if (matches_filename(pattern.c_str(), de->d_name)) {
             std::string child = resolved_dir;
             if (!child.empty() && child.back() != '/') {
                 child.push_back('/');
@@ -289,7 +312,10 @@ int dr_mkdir(const char *path) {
         return -1;
     }
     std::string resolved = dr_vfs_resolve_write(path);
-    return mkdir(resolved.c_str(), 0755);
+    std::error_code ec;
+    if (std::filesystem::create_directory(resolved, ec)) return 0;
+    errno = ec ? ec.default_error_condition().value() : EEXIST;
+    return -1;
 }
 
 int dr_rmdir(const char *path) {

@@ -2,7 +2,7 @@
 // Target: RVA 0x71af0 (28 bytes), queue symbol provisional_sub_71af0
 
 extern "C" {
-__declspec(dllimport) int __stdcall AIL_ms_count(void);
+int __stdcall AIL_ms_count(void);
 }
 
 extern "C" int __fastcall Timer_ComputeRemainingTicks(int baseTicks, int targetTicks) {

@@ -17,11 +17,11 @@
  */
 
 typedef int (__fastcall *RedwinControlProc)(void *control,
-                                            unsigned long message,
-                                            unsigned long param1,
-                                            unsigned long param2,
-                                            unsigned long param3,
-                                            unsigned long param4);
+                                            dr_uptr message,
+                                            dr_uptr param1,
+                                            dr_uptr param2,
+                                            dr_uptr param3,
+                                            dr_uptr param4);
 
 typedef struct RedwinControlBase {
     struct RedwinControlBase *nextSibling;    /* +0x00 */
@@ -33,20 +33,20 @@ typedef struct RedwinControlBase {
     int style;                                /* +0x20 */
     uint32_t reserved18;                      /* +0x24 */
 #else
-    unsigned long classTag;                   /* +0x0c */
-    unsigned long reserved10;                 /* +0x10 */
+    dr_uptr classTag;                   /* +0x0c */
+    dr_uptr reserved10;                 /* +0x10 */
     int style;                                /* +0x14 */
-    unsigned long reserved18;                 /* +0x18 */
+    dr_uptr reserved18;                 /* +0x18 */
 #endif
     void *userData;                           /* +0x28 */
-    unsigned long fontHandle;                 /* +0x30 */
+    dr_uptr fontHandle;                 /* +0x30 */
     short outlineColor;                       /* +0x38 */
     short fillColor;                          /* +0x3a */
     short highlightColor;                     /* +0x3c */
     short textColor;                          /* +0x3e */
     short shadowColor;                        /* +0x40 */
     short altColor;                           /* +0x42 */
-    unsigned long controlSlots[4];            /* +0x48 .. +0x67 */
+    dr_uptr controlSlots[4];            /* +0x48 .. +0x67 */
     int drawX;                                /* +0x68 */
     int drawY;                                /* +0x6c */
     int drawWidth;                            /* +0x70 */
@@ -92,18 +92,18 @@ extern "C" {
 #endif
 
 int __fastcall Redwin_DefaultControlProc(void *control,
-                                         unsigned long message,
-                                         unsigned long param1,
-                                         unsigned long param2,
-                                         unsigned long param3,
-                                         unsigned long param4);
+                                         dr_uptr message,
+                                         dr_uptr param1,
+                                         dr_uptr param2,
+                                         dr_uptr param3,
+                                         dr_uptr param4);
 
 int __fastcall Redwin_ScrollControlProc(void *control,
-                                        unsigned long message,
-                                        unsigned long param1,
-                                        unsigned long param2,
-                                        unsigned long param3,
-                                        unsigned long param4);
+                                        dr_uptr message,
+                                        dr_uptr param1,
+                                        dr_uptr param2,
+                                        dr_uptr param3,
+                                        dr_uptr param4);
 
 /* RVA 0x179100 (@Redwin_NextWordToken@8): ECX=outWord, EDX=text */
 const char *__fastcall Redwin_NextWordToken(char *outWord, const char *text);

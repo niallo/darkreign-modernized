@@ -54,7 +54,7 @@ int __fastcall List_RemoveAll(LinkList *list, void *value);
 }
 
 static inline void detachUnitFromSquad(SquadMember *subtract_unit) {
-    if (!(unsigned long)subtract_unit) {
+    if (!subtract_unit) {
         DR_ASSERT_FILE_AT(
             263,
             g_aiPartsDetachUnitFile,

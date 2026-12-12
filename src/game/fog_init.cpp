@@ -3,7 +3,7 @@
 // symbol @Fog_Init@16. Caller at RVA 0x3da83 passes 3 in ECX (unused),
 // fogtile path in EDX, blackEnabled in [esp+4], and fogEnabled in [esp+8].
 
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 
 #include "game_error.h"

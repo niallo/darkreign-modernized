@@ -9,7 +9,7 @@
 // Compiled under vc42-omit-frame-pointer (/Oy) matching retail Net_session.c.
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void); // 0x368830 (__imp__timeGetTime@0)
+unsigned long __stdcall timeGetTime(void); // 0x368830 (__imp__timeGetTime@0)
 
 extern int g_netSessionListReady;               // 0x210b4c (.data, initial value 1)
 extern unsigned int g_netSessionLastRefreshTick; // 0x313fb0 (.data/BSS)

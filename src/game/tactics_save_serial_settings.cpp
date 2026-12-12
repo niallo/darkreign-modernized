@@ -4,7 +4,7 @@
 // section of g_tacticsProfilePath, formatting baudRate with _itoa(..., 10).
 
 #include <stdlib.h>
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 #include "retail_strings.h"
 

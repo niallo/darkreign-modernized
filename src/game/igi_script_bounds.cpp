@@ -20,7 +20,7 @@ void __fastcall IgiEvnt_InitMenuButton(int index, void *forwarded, const char *n
     IgiZone_Init(index, 0, x, y,
         static_cast<unsigned short>(x + selectorTable[selector].width - 1),
         static_cast<unsigned short>(y + selectorTable[selector].height - 1),
-        extra, reinterpret_cast<unsigned long>(forwarded));
+        extra, reinterpret_cast<dr_uptr>(forwarded));
     zones[index].button.state = 0;
     zones[index].button.selector = selector;
     zones[index].button.active = 1;

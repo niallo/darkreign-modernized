@@ -1,0 +1,86 @@
+name: Native engine
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+        config: [Debug, Release]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: CLANG64
+          path-type: inherit
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-llvm
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-sdl3
+            mingw-w64-clang-x86_64-sdl3-net
+            mingw-w64-clang-x86_64-libvorbis
+            mingw-w64-clang-x86_64-miniupnpc
+      - name: Build and test Windows
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          pwsh -NoProfile -File scripts/build_windows.ps1 -Prefix "$(cygpath -w /clang64)" -Configuration ${{ matrix.config }} -Test
+      - name: Stage Windows ZIP and audit runtime dependencies
+        if: runner.os == 'Windows' && matrix.config == 'Release'
+        shell: msys2 {0}
+        run: |
+          pwsh -NoProfile -File scripts/package_windows.ps1 -Prefix "$(cygpath -w /clang64)" -ZipOnly
+      - name: Launch the extracted Windows ZIP without retail data
+        if: runner.os == 'Windows' && matrix.config == 'Release'
+        run: python scripts/test_windows_package.py --zip-only
+      - name: Build and test Apple Silicon
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja pkg-config sdl3 sdl3_net libvorbis miniupnpc
+          flags=(--test)
+          if [[ "${{ matrix.config }}" == Debug ]]; then flags+=(--debug); fi
+          ./scripts/build_macos.sh "${flags[@]}"
+
+  linux-abi:
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+      CXX: clang++
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libvorbis-dev libminiupnpc-dev
+      - name: Build headless SDL dependencies
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fLSsO https://github.com/libsdl-org/SDL/releases/download/release-3.2.20/SDL3-3.2.20.tar.gz
+          curl -fLSsO https://github.com/libsdl-org/SDL_net/releases/download/release-3.2.0/SDL3_net-3.2.0.tar.gz
+          echo '467600ae090dd28616fa37369faf4e3143198ff1da37729b552137e47f751a67  SDL3-3.2.20.tar.gz' | sha256sum -c
+          echo '098522fc26d4e302ef9348aee6e76e67fe504dfefd7f596236568f8330570c41  SDL3_net-3.2.0.tar.gz' | sha256sum -c
+          for dep in SDL3-3.2.20 SDL3_net-3.2.0; do
+            tar xzf "$dep.tar.gz"
+            cmake -S "$dep" -B "$dep-build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl" -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl" \
+              -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_TEST_LIBRARY=OFF -DSDLNET_SAMPLES=OFF
+            cmake --build "$dep-build"
+            cmake --install "$dep-build"
+          done
+      - name: Check shared engine on case-sensitive Linux x64
+        run: |
+          cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_ASM_COMPILER=clang -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl"
+          cmake --build build/linux
+          ctest --test-dir build/linux --output-on-failure --timeout 60

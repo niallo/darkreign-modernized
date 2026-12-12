@@ -170,18 +170,7 @@ public:
     unsigned int drawLayeredFrame : 1; // +0x48 bit 2
     UiBitmap backgroundBitmap;         // +0x4c..+0x7b
 
-    TiPanel(const char *name, void *parent, const UiBounds &bounds, int)
-        : TiContainer(name, parent), backgroundBitmap() {
-        primaryVtable = g_tiPanelVtable;
-        boundsVtable = g_tiPanelBoundsVtable;
-        x = bounds.x;
-        y = bounds.y;
-        width = bounds.width;
-        height = bounds.height;
-        drawFrame = 1;
-        drawLayeredFrame = 0;
-        drawButtonFace = 0;
-    }
+    TiPanel(const char *name, void *parent, const UiBounds &bounds, int);
 
     ~TiPanel(); // RVA 0x102410 (bound: ??1TiPanel@@QAE@XZ)
 };

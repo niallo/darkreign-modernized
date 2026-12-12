@@ -29,7 +29,7 @@ char *__fastcall provisional_sub_179170(
 
 // RVA 0x179540 (@Shell_BaseWindowProc@24)
 int __fastcall Shell_BaseWindowProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
 
 // RVA 0x179940 (@Shell_SelectMission@8)
 void __fastcall Shell_SelectMission(int missionIndex, int side);
@@ -61,7 +61,7 @@ void __fastcall Shell_PopulateTextBox(
 
 // RVA 0x188f80 (@Redwin_SendMessage@24)
 int __fastcall Redwin_SendMessage(
-    void *control, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
+    void *control, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
 
 // RVA 0x18ae70 (@RedWin_CreateControl@44)
 void *__fastcall RedWin_CreateControl(
@@ -155,7 +155,7 @@ static inline void Shell_LoadTrainingBriefing(void *textBox) {
 
 extern "C" int __fastcall Shell_TrainingDialogProc(
     ShellTrainingWindow *window,
-    unsigned long msg,
+    dr_uptr msg,
     dr_iptr p1,
     dr_iptr p2,
     dr_iptr p3,

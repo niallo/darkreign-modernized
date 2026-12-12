@@ -1558,20 +1558,21 @@ void tickAiHarvestersTest(unsigned tick) {
     static int startFunds = -1;
     static int sawHarvestOrder = 0;
     static int sawCargo = 0;
-    static int sawFundsIncrease = 0;
     static int killedOne = 0;
+    // Instant Action starts with construction rigs. Give the AI time to train
+    // a transporter, then run the same observation window as a prebuilt map.
+    static unsigned firstHarvester = 0;
     if (tick == 1) {
         startFunds = -1;
         sawHarvestOrder = 0;
         sawCargo = 0;
-        sawFundsIncrease = 0;
         killedOne = 0;
+        firstHarvester = 0;
     }
     if (tick < 15) return;
 
     int aiTeam = 1;
     if (startFunds < 0) startFunds = g_teamData[aiTeam].funds;
-    if (g_teamData[aiTeam].funds > startFunds) sawFundsIncrease = 1;
 
     int harvCount = 0;
     for (SquadMember *u : collectUnits(aiTeam)) {
@@ -1581,6 +1582,7 @@ void tickAiHarvestersTest(unsigned tick) {
         int minCap = *reinterpret_cast<const int *>(
             reinterpret_cast<const unsigned char *>(u->type) + 3268);
         if (!waterCap && !minCap) continue;
+        if (!firstHarvester) firstHarvester = tick;
         harvCount++;
         if (u->order == 18) {
             char buf[160];
@@ -1594,7 +1596,7 @@ void tickAiHarvestersTest(unsigned tick) {
             reinterpret_cast<const unsigned char *>(u) + 76);
         if (u->order == 9 || u->trail != nullptr) sawHarvestOrder = 1;
         if (cargo0 > 0) sawCargo = 1;
-        if (tick == 20 || tick == 100 || tick == 200 || tick == 400 || tick == 650) {
+        if ((tick - firstHarvester) % 150 == 0) {
             int prodId = *reinterpret_cast<const int *>(
                 reinterpret_cast<const unsigned char *>(u) + 692);
             int destId = *reinterpret_cast<const int *>(
@@ -1605,17 +1607,21 @@ void tickAiHarvestersTest(unsigned tick) {
                         g_teamData[aiTeam].funds);
             std::fflush(stdout);
         }
-        if (tick == 680 && !killedOne) {
+        if (tick >= firstHarvester + 665 && !killedOne) {
             killedOne = 1;
             u->health = 0;
         }
     }
-    if (tick == 750) {
+    if (!firstHarvester && tick >= 8000) {
+        failTest("AI_HARVESTER_ASSIGNED", "AI never acquired a harvester");
+        return;
+    }
+    if (firstHarvester && tick >= firstHarvester + 735) {
         if (!sawHarvestOrder) {
             failTest("AI_HARVESTER_ASSIGNED", "no AI harvester received harvest/trail order (order=9)");
             return;
         }
-        if (!sawFundsIncrease && !sawCargo) {
+        if (!sawCargo) {
             char buf[128];
             std::snprintf(buf, sizeof(buf),
                           "AI harvesters did not collect/deliver water (funds %d->%d)",

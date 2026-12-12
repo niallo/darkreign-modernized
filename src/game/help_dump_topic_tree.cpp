@@ -35,7 +35,7 @@ extern "C" void __fastcall Help_DumpTopicTree(
     case 1:
         fprintf(
             stream,
-            DR_STR(g_helpDumpTextNodeFormat, "Level: %d, BranchCnt: %d, TextOff: %d\n"),
+            DR_STR(g_helpDumpTextNodeFormat, "Level: %d, BranchCnt: %d, TextOff: %ld\n"),
             level,
             node->branchCount,
             node->textOffset);

@@ -10,11 +10,8 @@
 
 #define UNITS_IGIGROUPS 10
 
-struct IgiUnitList {
-    void *head;
-    void *tail;
-    int count;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct IgiUnit {
     unsigned char pad00[4];
@@ -158,7 +155,7 @@ extern "C" void __fastcall IgiEvnt_CreateListBoxes(void)
 
     IgiEvnt_InitButton(0x28, (void *)IgiEvnt_OnBuildScrollUp, 0x1c4, 0x13f, 0x16, 0x16, 2);
     IgiEvnt_InitButton(0x29, (void *)IgiEvnt_OnBuildScrollDown, 0x1da, 0x13f, 0x16, 0x16, 2);
-    IgiZone_Init(0x2c, 5, 0x1c0, 0x40, 0x27f, 0x139, 2, (unsigned long)IgiEvnt_OnBuildListZone);
+    IgiZone_Init(0x2c, 5, 0x1c0, 0x40, 0x27f, 0x139, 2, (dr_uptr)IgiEvnt_OnBuildListZone);
     zones[0x2c].listBox = 0;
 
     IgiEvnt_InitMenuButton(0x2b, (void *)IgiEvnt_OnBuildUpgradeButton,

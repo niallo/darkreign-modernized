@@ -5,34 +5,17 @@
 // key with Crc_Update, decodes backslash escapes (including 3-digit decimal
 // byte escapes \NNN and Shift-JIS lead-byte passthrough when !g_singleByteText),
 // compacts each decoded string in-place into the front of the input buffer, and
-// populates a 12-byte-per-entry table (line, hash, text).
-//
-// Compiler dependency: memcpy(out, start, length) may copy overlapping regions
-// where out <= start; VC4.2 /O2 (/Oi) emits forward `rep movsd` + `rep movsb`,
-// matching retail behavior.
+// populates the shared string table.
 
 #include <string.h>
 #include "game_report.h"
 
 typedef unsigned char Byte;
 
-// Entry construction stores a source line in word zero. The sibling
-// comparison uses only the hash at offset four.
-struct ParsedEntry {
-    int line;
-    unsigned long hash;
-    Byte *text;
-};
-
-struct ParsedTable {
-    unsigned unknown;
-    int count;
-    Byte *storage;
-    ParsedEntry *entries;
-};
+#include "mlstring_table.h"
 
 extern "C" {
-unsigned long __fastcall Crc_Update(unsigned long, const Byte *, unsigned);
+dr_ulong32 __fastcall Crc_Update(dr_ulong32, const Byte *, unsigned);
 // RVA 0x1d48b0 (.data pointer initialized to RVA 0x1d48c0 "Error").
 // Distinct from _g_mlDefaultText at RVA 0x1d48ac (pointer to RVA 0x1d48b4 "Undefined").
 extern Byte *g_mlErrorText;
@@ -46,10 +29,10 @@ extern const char mlNoKey189[], mlNoKey200[], mlNoDefinition[], mlBadDefinition[
 #define BLANK(c) ((c) == ' ' || (c) == '\t')
 #define DIGIT(c) ((c) >= '0' && (c) <= '9')
 
-extern "C" int __fastcall provisional_sub_40930(ParsedTable *table, Byte *p, int) {
+extern "C" int __fastcall provisional_sub_40930(MlstringTable *table, Byte *p, int) {
     Byte *buffer = p;
     Byte *out = buffer;
-    ParsedEntry *entry = table->entries;
+    MlstringEntry *entry = table->entries;
     int line = 1;
     int count = 0;
     while (*p && count < table->count) {
@@ -97,7 +80,7 @@ extern "C" int __fastcall provisional_sub_40930(ParsedTable *table, Byte *p, int
                             unsigned length = dest - start;
                             // Input and compacted output may overlap. VC4.2 /Oi
                             // emits a forward copy, as required by this parser.
-                            memcpy(out, start, length);
+                            memmove(out, start, length);
                             entry->text = out;
                             out += length;
                             *out++ = 0;

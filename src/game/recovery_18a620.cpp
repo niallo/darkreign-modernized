@@ -39,6 +39,6 @@ extern "C" void __fastcall Redwin_ListBoxEnumFileCallback(
 
     RedwinControlBase *control = g_redwinEnumListBoxControl;
     if (control && control->handler) {
-        control->handler(control, 0x63, (unsigned long)(dr_uptr)fileName, 0, 0, 0);
+        control->handler(control, 0x63, (dr_uptr)fileName, 0, 0, 0);
     }
 }

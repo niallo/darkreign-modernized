@@ -41,30 +41,30 @@ void * __fastcall Redwin_FindChunk(void *resource,                 // RVA 0x18c3
                                    unsigned long chunkTag);
 
 // Built-in RedWin control handlers:
-int __fastcall Redwin_RectControlProc(void *control, unsigned long message,
-                                      unsigned long param1, unsigned long param2,
-                                      unsigned long param3, unsigned long param4);      // RVA 0x189380
-int __fastcall Redwin_ButtonControlProc(void *control, unsigned long message,
-                                        unsigned long param1, unsigned long param2,
-                                        unsigned long param3, unsigned long param4);    // RVA 0x189410
-int __fastcall Redwin_GrabControlProc(void *control, unsigned long message,
-                                      unsigned long param1, unsigned long param2,
-                                      unsigned long param3, unsigned long param4);      // RVA 0x189640
-int __fastcall Redwin_ScrollControlProc(void *control, unsigned long message,
-                                        unsigned long param1, unsigned long param2,
-                                        unsigned long param3, unsigned long param4);    // RVA 0x189900
-int __fastcall Redwin_TextControlProc(void *control, unsigned long message,
-                                      unsigned long param1, unsigned long param2,
-                                      unsigned long param3, unsigned long param4);      // RVA 0x189db0
-int __fastcall Redwin_ListControlProc(void *control, unsigned long message,
-                                      unsigned long param1, unsigned long param2,
-                                      unsigned long param3, unsigned long param4);      // RVA 0x18a140
-int __fastcall Redwin_ScrollBoxControlProc(void *control, unsigned long message,
-                                           unsigned long param1, unsigned long param2,
-                                           unsigned long param3, unsigned long param4); // RVA 0x18a6a0
-int __fastcall Redwin_ListBoxControlProc(void *control, unsigned long message,
-                                         unsigned long param1, unsigned long param2,
-                                         unsigned long param3, unsigned long param4);   // RVA 0x18a8c0
+int __fastcall Redwin_RectControlProc(void *control, dr_uptr message,
+                                      dr_uptr param1, dr_uptr param2,
+                                      dr_uptr param3, dr_uptr param4);      // RVA 0x189380
+int __fastcall Redwin_ButtonControlProc(void *control, dr_uptr message,
+                                        dr_uptr param1, dr_uptr param2,
+                                        dr_uptr param3, dr_uptr param4);    // RVA 0x189410
+int __fastcall Redwin_GrabControlProc(void *control, dr_uptr message,
+                                      dr_uptr param1, dr_uptr param2,
+                                      dr_uptr param3, dr_uptr param4);      // RVA 0x189640
+int __fastcall Redwin_ScrollControlProc(void *control, dr_uptr message,
+                                        dr_uptr param1, dr_uptr param2,
+                                        dr_uptr param3, dr_uptr param4);    // RVA 0x189900
+int __fastcall Redwin_TextControlProc(void *control, dr_uptr message,
+                                      dr_uptr param1, dr_uptr param2,
+                                      dr_uptr param3, dr_uptr param4);      // RVA 0x189db0
+int __fastcall Redwin_ListControlProc(void *control, dr_uptr message,
+                                      dr_uptr param1, dr_uptr param2,
+                                      dr_uptr param3, dr_uptr param4);      // RVA 0x18a140
+int __fastcall Redwin_ScrollBoxControlProc(void *control, dr_uptr message,
+                                           dr_uptr param1, dr_uptr param2,
+                                           dr_uptr param3, dr_uptr param4); // RVA 0x18a6a0
+int __fastcall Redwin_ListBoxControlProc(void *control, dr_uptr message,
+                                         dr_uptr param1, dr_uptr param2,
+                                         dr_uptr param3, dr_uptr param4);   // RVA 0x18a8c0
 
 // External .data globals:
 extern RedwinControlClass *g_redwinControlClasses;                 // RVA 0x20f06c (unbound)

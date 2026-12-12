@@ -15,7 +15,7 @@ extern const char g_netSessionLeaveMsg[];         // 0x210cb0: "NET_SESSION_leav
 extern const char g_netSessionClosedCleanlyMsg[]; // 0x210c98: "Session Closed Cleanly"
 extern const char g_netSessionLeaveNotInOneMsg[]; // 0x210c78: "Leaving session when not in one"
 
-__declspec(dllimport) unsigned long __stdcall timeGetTime(); // 0x368830
+unsigned long __stdcall timeGetTime(); // 0x368830
 
 void __fastcall Net_Pump();              // 0x18caa0
 void __fastcall Net_EmptyPacketQueue();  // 0x18fe00

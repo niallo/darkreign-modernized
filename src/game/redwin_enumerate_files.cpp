@@ -31,15 +31,15 @@ typedef void (__fastcall *RedwinEnumFileCallback)(
     unsigned long isDirectory,
     void *userData);
 
-__declspec(dllimport) void * __stdcall FindFirstFileA(
+void * __stdcall FindFirstFileA(
     const char *lpFileName,
     RedwinFindDataA *lpFindFileData);
 
-__declspec(dllimport) int __stdcall FindNextFileA(
+int __stdcall FindNextFileA(
     void *hFindFile,
     RedwinFindDataA *lpFindFileData);
 
-__declspec(dllimport) int __stdcall FindClose(
+int __stdcall FindClose(
     void *hFindFile);
 
 void __fastcall Redwin_EnumerateFiles(

@@ -282,7 +282,7 @@ extern "C" int __fastcall ParseIt_ParseFile(const char*, void*);
 extern "C" int __fastcall ParseIt_GetInt(void*, const char*, int*);
 extern "C" void __fastcall ParseIt_LookupString(void*, const char*, int*, char*);
 extern "C" void __fastcall ParseIt_Destroy(void*);
-extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
+extern "C" int __cdecl sprintf(char*, const char*, ...);
 extern "C" char data_20c878[];
 extern "C" char data_20c884[];
 extern "C" char data_20c890[];

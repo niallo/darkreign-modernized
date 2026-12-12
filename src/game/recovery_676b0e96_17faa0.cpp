@@ -8,9 +8,7 @@
 #include <string.h>
 #include "retail_strings.h"
 
-struct EditBox {
-    unsigned char raw[0x38];
-};
+#include "editbox.h"
 
 struct ShellOptionsWindow {
 #ifdef DR_PORT_LP64
@@ -42,7 +40,7 @@ struct ShellOptionsSaveSettings {
 extern "C" {
 
 // Win32 import (0x3685ac)
-__declspec(dllimport) int __stdcall DeleteFileA(const char *lpFileName);
+int __stdcall DeleteFileA(const char *lpFileName);
 
 // Existing claimed/bound callees and callback
 void __fastcall Path_JoinParts(char *out, const char *baseDir, const char *drive,
@@ -70,7 +68,7 @@ void *__fastcall Redwin_CreateGraphicButton(ShellOptionsWindow *parent,
 void __fastcall Shell_CreateNavigationButtons(ShellOptionsWindow *parent,
     const char *top, const char *bottom, const char *left, const char *right);        // 0x17a1c0
 int __fastcall Shell_HasSaveDirectory(const char *path);                              // 0x17b7b0
-int __fastcall Redwin_SendMessage(void *control, unsigned long msg,
+int __fastcall Redwin_SendMessage(void *control, dr_uptr msg,
     dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);                                  // 0x188f80
 void *__fastcall RedWin_CreateControl(unsigned int classTag, ShellOptionsWindow *parent,
     int flags, int x, int y, int w, int h, const char *text, dr_iptr font,

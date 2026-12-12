@@ -1,9 +1,11 @@
+#include "save_orders.h"
 // LP64 override for src/save_load_body.cpp (Save_LoadBody).
 // Reads and CRC-verifies the LP64 game-state snapshot written by
-// port/overrides/save_8ee60.cpp, restores live game state onto the reloaded
+// save_8ee60.cpp, restores live game state onto the reloaded
 // scenario, and runs Dark Reign's standard post-load map/IGI refresh hooks.
 
 #include "game_report.h"
+#include "native_save_format.h"
 #include "team_data.h"
 #include "unit_full.h"
 
@@ -19,59 +21,7 @@ namespace SaveBldg {
 
 namespace {
 
-static const uint32_t kLp64SaveMagic = 0x44523634u; // "DR64"
-static const uint32_t kLp64SaveVersion = 1u;
-
-struct SavedTeamState {
-    int32_t type;
-    int32_t value04;
-    int32_t funds;
-    int32_t side;
-    int32_t relationships[9];
-    int32_t values44[9];
-    int32_t values68[9];
-};
-
-struct SavedUnitState {
-    int32_t id;
-    int32_t teamIndex;
-    uint32_t flags;
-    int32_t order;
-    uint32_t orderTick;
-    int32_t destinationX;
-    int32_t destinationY;
-    int32_t tenacity;
-    int32_t autonomy;
-    int32_t selfPreservation;
-    int32_t health;
-    int32_t specialMode;
-    int32_t x;
-    int32_t y;
-    int32_t moveDestinationX;
-    int32_t moveDestinationY;
-};
-
-struct SavedBuildingState {
-    int32_t id;
-    int32_t team;
-    int32_t state;
-    int32_t timerRemaining;
-    int32_t health;
-};
-
-struct SavedCoreHeader {
-    uint32_t magic;
-    uint32_t version;
-    uint32_t gameTick;
-    int32_t viewTeam;
-    int32_t mapViewX;
-    int32_t mapViewY;
-    int32_t mapWidth;
-    int32_t mapHeight;
-    uint32_t unitCount;
-    uint32_t buildingCount;
-    SavedTeamState teams[9];
-};
+using namespace NativeSave;
 
 struct EntityIterator {
     unsigned storage[16];
@@ -95,7 +45,7 @@ SquadMember *__fastcall UnitTeamIterator_Next(EntityIterator *it);
 void __fastcall Unit_UnlinkTileOccupant(SquadMember *unit);
 void __fastcall Unit_LinkTileOccupant(SquadMember *unit);
 
-unsigned __fastcall ReadWord(void *file);
+int __fastcall ReadData(void *file, void *buffer, int size);
 int __fastcall CFile_ReadData(void *file, void *buffer, int size);
 uint32_t __fastcall BlockChecksum(const void *data, unsigned size);
 
@@ -103,14 +53,14 @@ void __fastcall MapView_JumpToPosition(int x, int y);
 void __fastcall MapView_InvalidateTileRect(int x0, int y0, int x1, int y1);
 void __fastcall Igievnt_RebuildUnitGroups();
 
-int __fastcall Save_LoadBody(void *in) {
+int __fastcall Save_LoadBody(void *in, bool validateOnly) {
     if (!in) {
         return 0;
     }
 
-    uint32_t magic = ReadWord(in);
-    uint32_t payloadSize = ReadWord(in);
-    uint32_t expectedCrc = ReadWord(in);
+    uint32_t prefix[3];
+    if (ReadData(in, prefix, sizeof(prefix)) != sizeof(prefix)) return 0;
+    const auto &[magic, payloadSize, expectedCrc] = prefix;
 
     if (magic != kLp64SaveMagic || payloadSize < sizeof(SavedCoreHeader) ||
         payloadSize > 16u * 1024u * 1024u) {
@@ -134,7 +84,7 @@ int __fastcall Save_LoadBody(void *in) {
 
     SavedCoreHeader hdr;
     memcpy(&hdr, payload.data(), sizeof(hdr));
-    if (hdr.magic != kLp64SaveMagic || hdr.version != kLp64SaveVersion) {
+    if (hdr.magic != kLp64SaveMagic || hdr.version < 1 || hdr.version > kLp64SaveVersion) {
         fprintf(stderr, "[lp64-load] unsupported version=%u\n", hdr.version);
         return 0;
     }
@@ -142,11 +92,23 @@ int __fastcall Save_LoadBody(void *in) {
     size_t expectedSize = sizeof(hdr) +
                           static_cast<size_t>(hdr.unitCount) * sizeof(SavedUnitState) +
                           static_cast<size_t>(hdr.buildingCount) * sizeof(SavedBuildingState);
-    if (expectedSize != payloadSize) {
+    if (expectedSize > payloadSize || (hdr.version == 1 && expectedSize != payloadSize)) {
         fprintf(stderr, "[lp64-load] payload size mismatch (%zu vs %u)\n",
                 expectedSize, payloadSize);
         return 0;
     }
+
+    const auto orders = std::span(payload).subspan(expectedSize);
+    if (hdr.viewTeam < 0 || hdr.viewTeam >= 9 || hdr.mapWidth <= 0 || hdr.mapHeight <= 0 ||
+        (hdr.version >= 2 && hdr.gameTick > kMaxReplayTicks) || !validateOrders(orders, hdr.gameTick, hdr.version))
+        return 0;
+    if (validateOnly) return 1;
+    if (hdr.mapWidth != g_mapWidth || hdr.mapHeight != g_mapHeight) return 0;
+
+    // A deferred load starts from tick zero. Direct diagnostic loads patch
+    // the running scenario without simulating the same ticks a second time.
+    const bool replay = hdr.version >= 2 && !g_gameTick;
+    restoreOrders(orders, hdr.gameTick, replay);
 
     // Restore core simulation state
     g_gameTick = hdr.gameTick;
@@ -163,7 +125,7 @@ int __fastcall Save_LoadBody(void *in) {
             g_teamData[t].values68[k] = hdr.teams[t].values68[k];
         }
     }
-    if (creditTeams) {
+    if (!replay && creditTeams) {
         for (int t = 0; t < 8; ++t) {
             unsigned char *ai = static_cast<unsigned char *>(creditTeams[t]);
             if (ai) {
@@ -207,10 +169,9 @@ int __fastcall Save_LoadBody(void *in) {
             int wasOnMap = (u->flags & 2) != 0;
             u->teamIndex = static_cast<unsigned char>(su.teamIndex);
             u->flags = su.flags;
-            u->order = su.order;
-            u->orderTick = su.orderTick;
-            u->destinationX = su.destinationX;
-            u->destinationY = su.destinationY;
+            // Keep the live order and its target together. Older snapshots
+            // could store the low half of a pointer in destinationX.
+            if (u->order == su.order) u->orderTick = su.orderTick;
             u->tenacity = su.tenacity;
             u->autonomy = su.autonomy;
             u->selfPreservation = su.selfPreservation;

@@ -34,7 +34,7 @@ void __fastcall provisional_Buildid_064040(void *);
 void __cdecl GameMsg_PostFormatted(void *,...);
 void __fastcall IgiDisp_UpdateDisplay();
 void __fastcall Path_JoinParts(char *,const char *,const char *,const char *,const char *,const char *);
-__declspec(dllimport) int __cdecl _access(const char *,int);
+int __cdecl _access(const char *,int);
 void __fastcall Igievnt_ConfirmSaveOverwrite(int);
 void __fastcall String_CopyBounded(char *,const char *,int);
 unsigned char __fastcall provisional_Igizone_066b80(int);

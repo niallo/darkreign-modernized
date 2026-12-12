@@ -6,11 +6,11 @@ extern const char retail_source_path_001d1e74[], retail_source_path_001d1eb8[];
 extern const char retail_source_path_001d1efc[];
 extern const char g_cdUnfinishedText[], g_cdNextTrackText[], g_cdUnknownStatusText[];
 
-__declspec(dllimport) unsigned int __stdcall AIL_ms_count();
-__declspec(dllimport) unsigned int __stdcall AIL_redbook_status(void *);
-__declspec(dllimport) unsigned int __stdcall AIL_redbook_track(void *);
-__declspec(dllimport) unsigned int __stdcall AIL_redbook_position(void *);
-__declspec(dllimport) void __stdcall AIL_redbook_track_info(void *, unsigned int,
+unsigned int __stdcall AIL_ms_count();
+unsigned int __stdcall AIL_redbook_status(void *);
+unsigned int __stdcall AIL_redbook_track(void *);
+unsigned int __stdcall AIL_redbook_position(void *);
+void __stdcall AIL_redbook_track_info(void *, unsigned int,
                                                            unsigned int *, unsigned int *);
 unsigned int __fastcall Sound_PlayCdTrack(unsigned int);
 

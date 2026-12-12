@@ -27,7 +27,7 @@ struct ActivListIterator {
 };
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);           // 0x368830 (__imp__timeGetTime@0)
+unsigned long __stdcall timeGetTime(void);           // 0x368830 (__imp__timeGetTime@0)
 
 extern unsigned int g_netSessionLastPingTime;                             // 0x210b54 (_g_netSessionLastPingTime, proposed)
 extern char g_netSessionPlayerList[];                                      // 0x3140e8 (_g_netSessionPlayerList)

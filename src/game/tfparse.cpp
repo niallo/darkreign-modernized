@@ -578,7 +578,6 @@ extern "C" unsigned __fastcall provisional_sub_49590(TextReader *reader, const c
 extern "C" {
 int __cdecl Game_AppendErrorNote(const char *format, ...);
 char g_tfparseErrorBuffer[1024];
-va_list g_tfparseErrorArguments;
 
 extern const char g_tfparseNoteFileFormat[] = "File : %s";
 extern const char g_tfparseNoteLineFormat[] = "Line : %d";
@@ -591,13 +590,11 @@ extern "C" void __cdecl Tfparse_ReportError(TextReader *reader, const char *form
 
     va_list arguments;
     va_start(arguments, format);
-    g_tfparseErrorArguments = arguments;
-    vsprintf(g_tfparseErrorBuffer, format, arguments);
+    vsnprintf(g_tfparseErrorBuffer, sizeof(g_tfparseErrorBuffer), format, arguments);
     va_end(arguments);
-    g_tfparseErrorArguments = 0;
     g_errorFile = g_tfparseReportErrorFile;
     g_errorLine = 1054;
-    Game_Error(2, g_tfparseErrorBuffer);
+    Game_Error(2, "%s", g_tfparseErrorBuffer);
 }
 #endif
 

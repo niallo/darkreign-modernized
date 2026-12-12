@@ -17,7 +17,7 @@ extern char *g_shellTextCursor;
 extern char g_shellTextBufferA[], g_shellTextBufferB[];
 extern unsigned char g_paletteRemaps[];
 extern const char g_shellQuitKeyLabel[], g_shellQuitMessageLabel[], g_shellStringFormat[];
-__declspec(dllimport) int __cdecl sprintf(char *, const char *, ...);
+int __cdecl sprintf(char *, const char *, ...);
 int __fastcall provisional_sub_40dd0(const char *, char *, int, int);
 void __fastcall provisional_sub_5a900(int, int, const char *, int, int, unsigned char *, void *, void *);
 void __fastcall Graph_FillBitmapRect(GraphBitmap *, const GraphClipRect *, GraphDirtyGrid *, int, int, int, int, int);

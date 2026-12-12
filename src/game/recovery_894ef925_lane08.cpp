@@ -12,9 +12,9 @@ void __cdecl Raster_Vertical(unsigned char *, int, int, unsigned char);
 // RVA 0x8e9d0, queue provisional_sub_8e9d0. Counts start at
 // descriptor base +8 (0x1ed748); 154 entries end at 0x1ee0e8.
 void __fastcall Save_ResetTypeCounts() {
-    for (int i = 0; i < 154; ++i) {
-        g_saveTypeDescriptors[i].counts[0] = 0;
-        g_saveTypeDescriptors[i].counts[1] = 0;
+    for (auto &descriptor : g_saveTypeDescriptors) {
+        descriptor.counts[0] = 0;
+        descriptor.counts[1] = 0;
     }
     g_saveFlags |= 2; g_saveFlags &= ~4u; g_saveFlags &= ~8u;
 }

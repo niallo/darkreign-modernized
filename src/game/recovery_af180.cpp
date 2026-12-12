@@ -4,9 +4,10 @@
  * Provisional queue symbol: provisional_sub_af180
  */
 
-extern "C" void __fastcall IgiEvnt_SelectUnitsInBox(int x1, int y1, int x2, int y2, int mode);
+struct UnitType;
+extern "C" void __fastcall IgiEvnt_SelectUnitsInBox(int x1, int y1, int x2, int y2, UnitType *filterType);
 
-extern "C" void __fastcall IgiEvnt_SelectUnitsInPixelBox(int x1, int y1, int x2, int y2, int mode)
+extern "C" void __fastcall IgiEvnt_SelectUnitsInPixelBox(int x1, int y1, int x2, int y2, UnitType *filterType)
 {
     int tmp;
 
@@ -21,5 +22,5 @@ extern "C" void __fastcall IgiEvnt_SelectUnitsInPixelBox(int x1, int y1, int x2,
         y2 = tmp;
     }
 
-    IgiEvnt_SelectUnitsInBox((x1 + 12) / 24, (y1 + 12) / 24, x2 / 24, y2 / 24, mode);
+    IgiEvnt_SelectUnitsInBox((x1 + 12) / 24, (y1 + 12) / 24, x2 / 24, y2 / 24, filterType);
 }

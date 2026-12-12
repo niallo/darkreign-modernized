@@ -113,7 +113,7 @@ void __fastcall Build_SetHealth(Building *b, int health)
     int maxHealth = b->type->maxHealth;
     int oldPercent = !maxHealth ? 0 : (b->health * 100) / maxHealth;
 
-    if (!reinterpret_cast<unsigned long>(b)) {
+    if (!b) {
         DR_ASSERT_FILE_AT(
             1146,
             g_buildSetHealthAssertFile,
@@ -218,7 +218,7 @@ void __fastcall Build_SetHealth(Building *b, int health)
             b->tileY + b->type->height / 2,
             -1);
 
-        if (!reinterpret_cast<unsigned long>(b)) {
+        if (!b) {
             DR_ASSERT_FILE_AT(
                 4299,
                 g_buildUnloadAllAssertFile,
@@ -236,7 +236,7 @@ void __fastcall Build_SetHealth(Building *b, int health)
         }
 
         if (UnitList_GetCount(&b->unitList)) {
-            if (!reinterpret_cast<unsigned long>(b)) {
+            if (!b) {
                 DR_ASSERT_FILE_AT(
                     4277,
                     g_buildDestroyAllAssertFile,

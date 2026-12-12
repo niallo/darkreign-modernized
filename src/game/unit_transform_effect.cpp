@@ -103,7 +103,7 @@ extern "C" void __fastcall provisional_sub_6cdf0(UnitView *unit)
     if (other && other->type != type) {
         Part_RestartDefaultAnim(other->parts);
         value = other->type->field_ee4;
-        if (!(unsigned long)other)
+        if (!other)
             Game_Assert(0xabf, assertStartFile, assertStartUnit);
         for (part = other->parts; part; part = part->next)
             Anim_Start(part, value, 0x10000, 2);

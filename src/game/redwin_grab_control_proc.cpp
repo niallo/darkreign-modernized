@@ -62,8 +62,8 @@ struct RedwinGrabControl {
 DR_I386_SIZE_CHECK(DrRedwinGrabControlSizeCheck, sizeof(RedwinGrabControl) == 0x84);
 
 static __inline int Redwin_SendControlMessage(RedwinGrabControl *target,
-    unsigned long message, unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4)
+    dr_uptr message, dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4)
 {
     if (target != 0 && target->handler != 0) {
         return target->handler(target, message, param1, param2, param3, param4);
@@ -75,13 +75,13 @@ static __inline int Redwin_SendControlMessage(RedwinGrabControl *target,
 
 extern "C" {
 void __fastcall Redwin_DrawControl(void *control);
-int __fastcall Redwin_DefaultControlProc(void *control, unsigned long message,
-    unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4);
+int __fastcall Redwin_DefaultControlProc(void *control, dr_uptr message,
+    dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4);
 
 int __fastcall Redwin_GrabControlProc(void *controlInstance,
-    unsigned long message, unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4)
+    dr_uptr message, dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4)
 {
     RedwinGrabControl *grab = (RedwinGrabControl *)controlInstance;
 

@@ -6,7 +6,7 @@
  */
 
 extern "C" {
-__declspec(dllimport) int __stdcall AIL_ms_count(void);
+int __stdcall AIL_ms_count(void);
 }
 
 extern "C" int __fastcall Clock_HasIntervalElapsed(int startTick, int interval)

@@ -7,7 +7,7 @@
 #include <string.h>
 
 extern "C" {
-__declspec(dllimport) void * __stdcall CreateFileA(
+void * __stdcall CreateFileA(
     const char *lpFileName,
     unsigned long dwDesiredAccess,
     unsigned long dwShareMode,
@@ -16,11 +16,11 @@ __declspec(dllimport) void * __stdcall CreateFileA(
     unsigned long dwFlagsAndAttributes,
     void *hTemplateFile); // RVA 0x36856c (__imp__CreateFileA@28)
 
-__declspec(dllimport) unsigned long __stdcall GetFileSize(
+unsigned long __stdcall GetFileSize(
     void *hFile,
     unsigned long *lpFileSizeHigh); // RVA 0x368570 (__imp__GetFileSize@8)
 
-__declspec(dllimport) void * __stdcall CreateFileMappingA(
+void * __stdcall CreateFileMappingA(
     void *hFile,
     void *lpFileMappingAttributes,
     unsigned long flProtect,
@@ -28,14 +28,14 @@ __declspec(dllimport) void * __stdcall CreateFileMappingA(
     unsigned long dwMaximumSizeLow,
     const char *lpName); // RVA 0x368574 (__imp__CreateFileMappingA@24)
 
-__declspec(dllimport) void * __stdcall MapViewOfFile(
+void * __stdcall MapViewOfFile(
     void *hFileMappingObject,
     unsigned long dwDesiredAccess,
     unsigned long dwFileOffsetHigh,
     unsigned long dwFileOffsetLow,
-    unsigned long dwNumberOfBytesToMap); // RVA 0x368578 (__imp__MapViewOfFile@20)
+    size_t dwNumberOfBytesToMap); // RVA 0x368578 (__imp__MapViewOfFile@20)
 
-__declspec(dllimport) int __stdcall CloseHandle(
+int __stdcall CloseHandle(
     void *hObject); // RVA 0x3685b4 (__imp__CloseHandle@4)
 
 extern void *g_redwinResourceIndexFile;       // RVA 0x20f4d0

@@ -10,7 +10,7 @@
 #include "retail_strings.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 
 void __fastcall provisional_sub_5a900(int x, int y, const unsigned char *text, int limit,
                                       int arg5, const unsigned char *paletteRemaps,

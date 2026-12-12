@@ -1,3 +1,4 @@
+#include "trail.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xbb9a0, 0xbda54) (8372 bytes).
 // Source unit: Igievnt.c (anchored by Game_Assert/Game_Report/Game_Error source
 // path strings at 0x1f8554, 0x1f8598, 0x1f85e0, 0x1f8630, 0x1f8658, 0x1f878c,
@@ -29,11 +30,8 @@ enum {
 #endif
 };
 
-struct IgiUnitList {
-    int count;
-    void *head;
-    void *tail;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct IgiSoundRecord {
     unsigned char raw[0x10];
@@ -119,12 +117,6 @@ struct IgiUnitTeamIterator {
     unsigned char raw[0x20];
 };
 
-struct IgiInputEvent {
-    unsigned char pad00[0x14];
-    int keyCode;                     // +0x14
-    unsigned char pad18[0x08];
-};
-
 struct IgiPoint {
     int x;
     int y;
@@ -157,7 +149,7 @@ typedef void (__fastcall *IgiConfirmCallback)(int confirmed);
 
 extern "C" {
 // Win32 import (bound: __imp__timeGetTime@0 at RVA 0x368830)
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);
+unsigned long __stdcall timeGetTime(void);
 
 // Bound callees (config/claims.json and config/bindings.json)
 void __fastcall Team_SetFunds(int team, int amount);                                       // RVA 0x001c60
@@ -188,8 +180,6 @@ IgiUnitListNode *__fastcall UnitList_FindById(IgiUnitList *list, unsigned long i
 void __fastcall UnitList_Reset(IgiUnitList *list);                                         // RVA 0x0540d0
 IgiUnit *__fastcall UnitList_GetFirst(IgiUnitList *list);                                            // RVA 0x054250
 int __fastcall provisional_sub_55ec0(int *outX, int *outY);                                // RVA 0x055ec0 (Radar_GetLastEventTile)
-void __fastcall provisional_sub_56590(void *trail);                                                  // RVA 0x056590
-int __fastcall provisional_sub_56630(void *trail, void *a, void *b, void *c, void *d);             // RVA 0x056630
 void __cdecl Game_Report(int level, const char *fmt, ...);                                 // RVA 0x061c90
 void *__fastcall provisional_sub_638b0(const char *name);                                  // RVA 0x0638b0 (Effect_FindByName)
 void __fastcall Gamemsg_Play(void *msgHandle);                                               // RVA 0x063940
@@ -198,8 +188,6 @@ void __fastcall Effect_PlayAt(void *effectHandle, int tileX, int tileY);        
 void __fastcall provisional_Buildid_064040(void *buildId);                                 // RVA 0x064040 (BuildId_Clear)
 int __fastcall provisional_sub_64100(void *buildId);                                             // RVA 0x064100
 int __fastcall BuildId_GetId(void *buildId);                                               // RVA 0x0641c0
-int __fastcall Event_PeekPending(void *queueHead, IgiInputEvent *outEvent);                // RVA 0x064500
-void __fastcall Event_Dequeue(void **queueHead, void **queueTail, IgiInputEvent *outEvent); // RVA 0x064520 (Event_Dequeue)
 unsigned char __fastcall IgiZone_IsActive(int zoneId);                                     // RVA 0x0668e0
 void __fastcall IgiZone_DispatchEvent(int zoneId, int eventArg);                           // RVA 0x066960
 void __fastcall IgiZone_SetStatus(int zoneId, int status);                                 // RVA 0x066ad0
@@ -300,7 +288,7 @@ extern char g_igiTrailNameBuf[256];                   // RVA 0x347170
 extern void *g_igiSelectedWaypoint;                              // RVA 0x347278 (selected waypoint ptr)
 extern int g_igiSelectedGlobalTrailNum;               // RVA 0x34727c
 extern int g_igiSelectedTrailIndex;                   // RVA 0x347280
-extern unsigned char g_igiPendingTrail[16];           // RVA 0x347284
+extern TrailList g_igiPendingTrail;           // RVA 0x347284
 extern unsigned char g_igiTrailsTab;                  // RVA 0x347293
 extern unsigned char g_igiTrailCreateFlag;            // RVA 0x347294
 extern unsigned char igi_3475ff;                      // RVA 0x3475ff (quit pending flag)
@@ -315,8 +303,6 @@ extern int g_runMode;                                 // RVA 0x34e60c
 extern signed char slot_34f16f;                       // RVA 0x34f16f (game paused flag)
 
 // Unbound globals (recorded in missing_bindings)
-extern void *g_eventQueueHead;                        // RVA 0x1e2f40
-extern void *g_eventQueueTail;                        // RVA 0x1e2f44
 extern int g_igiCheatBufLen;                          // RVA 0x1f84c8 (initialized -1)
 extern unsigned long g_igiQuitStartTime;              // RVA 0x30e1d8
 extern char g_igiCheatBuf[260];                       // RVA 0x30e2e8 (buf[-1] = 0x30e2e7 when pre-incremented)
@@ -803,9 +789,9 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
                     }
                     IgiZone_Invalidate(0x42);
                     Orders_QueueTrail(g_viewTeam, &g_igiSelectedUnits, 0);
-                    if (provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0)) {
+                    if (provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0)) {
                         g_igiSelectedWaypoint = 0;
-                        provisional_sub_56590(g_igiPendingTrail);
+                        provisional_sub_56590(&g_igiPendingTrail);
                     }
                     IgiEvnt_SetMode(6);
                 }
@@ -929,16 +915,9 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
         }
         return;
 
-    case 0x1d: // Pause/Break prefix (0x1d followed by 0x45 in event queue)
-    {
-        IgiInputEvent pending;
-        if (Event_PeekPending(g_eventQueueHead, &pending) && pending.keyCode == 0x45) {
-            int newPaused = (slot_34f16f == 0) ? 1 : 0;
-            Event_Dequeue(&g_eventQueueHead, &g_eventQueueTail, &pending);
-            ToggleGamePause(newPaused, DR_STR(g_igiStrPauseEmptyBreak, ""));
-        }
+    case 0x45: // SDL delivers Pause as one key, without a Ctrl prefix.
+        ToggleGamePause(slot_34f16f == 0 ? 1 : 0, DR_STR(g_igiStrPauseEmptyBreak, ""));
         return;
-    }
 
     case 0x1e: // A: attack / Shift+A
         DispatchZoneIfActive((igi_346fcc & 0x03) ? 0x1c : 0x1b);

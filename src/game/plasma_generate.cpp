@@ -1,10 +1,10 @@
-#include <MATH.H>
-#include <STRING.H>
+#include <math.h>
+#include <string.h>
 #include "game_error.h"
 #include "game_report.h"
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 void *__fastcall Game_Allocate(unsigned);
 void __fastcall Game_FreeSlot(void *);
 void __fastcall Plasma_Subdivide(short, short, short, short);

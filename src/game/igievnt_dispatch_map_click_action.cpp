@@ -1,3 +1,4 @@
+#include "trail.h"
 #include "dr_types.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xb0410, 0xb225f) (7759 bytes).
 // Source unit: Igievnt.c (anchored by Game_Assert source path strings at
@@ -52,11 +53,8 @@ struct IgiUnit {
     unsigned char teamIndex;
 };
 
-struct IgiUnitList {
-    int count;
-    void *head;
-    void *tail;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct IgiBuildingType {
     int typeId;
@@ -154,7 +152,7 @@ void __fastcall IgiEvnt_SelectUnitsInBox(int x1, int y1, int x2, int y2, IgiUnit
 void __fastcall Igievnt_UpdateSelectionState(void);
 int __fastcall Unit_HasBuildingPackage(IgiUnit *unit);
 IgiOverlay *__fastcall Ovl_FindAtPoint(int pixelX, int pixelY);
-int __fastcall Build_CanPlaceBuilding(IgiUnit *unit, IgiBuildingType *btype, int tileX, int tileY, int flags);
+int __fastcall Build_CanPlaceBuilding(IgiUnit *unit, IgiBuildingType *btype, int tileX, int tileY, unsigned char *tileStatusGrid);
 void __fastcall Effect_PlayAt(void *msgId, int tileX, int tileY);
 void __fastcall Ap_AssignPrimaryBuilding(IgiBuildingWithPrimary *building, int flag1, int flag2);
 void __fastcall BuildQueue_StartNextConstructOrder(IgiBuildingWithPrimary *building);
@@ -171,8 +169,6 @@ void __fastcall UnitList_PurgeInvalidForTeam(IgiUnitList *list, int team);
 void __fastcall provisional_Buildid_064040(BuildId *ref);
 void __fastcall provisional_sub_64070(BuildId *ref, IgiBuildingWithPrimary *building);
 
-int __fastcall provisional_sub_56630(void *trail, int a2, int a3, int a4, int a5);
-void *__fastcall provisional_Trail_GetTail(void *trail, int a2, int a3, int a4, int a5);
 void __fastcall Trail_AppendCopy(void *dstTrail, void *srcTrail);
 int __fastcall provisional_Trail_c_routine_at_0x56f40(void *trail, int x, int y);
 
@@ -235,7 +231,7 @@ extern IgiBuildingWithPrimary *igi_346fe0;         // RVA 0x346fe0: event target
 extern int igi_346fe4;                             // RVA 0x346fe4: event extra param
 extern unsigned short g_igiSelectedBuildingIndex;  // RVA 0x347148: selected building type index
 extern void *g_igiSelectedWaypoint;                // RVA 0x347278: current trail waypoint
-extern unsigned char g_igiPendingTrail[];          // RVA 0x347284: pending trail buffer
+extern TrailList g_igiPendingTrail;          // RVA 0x347284: pending trail buffer
 extern void *g_igiSelectedTrail;                   // RVA 0x34728c: selected trail
 extern unsigned char g_igiTrailCreateFlag;         // RVA 0x347294: trail create flag
 extern int g_viewTeam;                               // RVA 0x34d664: current player/view team (myteam)
@@ -823,13 +819,13 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
                 y = igi_346fda;
             }
             if (!g_igiTrailCreateFlag && g_igiSelectedTrail &&
-                !provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0)) {
-                Trail_AppendCopy(g_igiPendingTrail, g_igiSelectedTrail);
-                g_igiSelectedWaypoint = provisional_Trail_GetTail(g_igiPendingTrail, 0, 0, 0, 0);
+                !provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0)) {
+                Trail_AppendCopy(&g_igiPendingTrail, g_igiSelectedTrail);
+                g_igiSelectedWaypoint = provisional_Trail_GetTail(&g_igiPendingTrail, 0, 0, 0, 0);
             }
-            if (!provisional_Trail_c_routine_at_0x56f40(g_igiPendingTrail, x & 0xffff, y & 0xffff)) {
+            if (!provisional_Trail_c_routine_at_0x56f40(&g_igiPendingTrail, x & 0xffff, y & 0xffff)) {
                 g_igiSelectedWaypoint = Trail_InsertWaypoint(
-                    g_igiPendingTrail, g_igiSelectedWaypoint, 0, x, y, 0);
+                    &g_igiPendingTrail, g_igiSelectedWaypoint, 0, x, y, 0);
             }
         }
         break;
@@ -839,14 +835,14 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
             int x = igi_346fd8;
             int y = igi_346fda;
             if (g_igiSelectedTrail &&
-                !provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0)) {
-                Trail_AppendCopy(g_igiPendingTrail, g_igiSelectedTrail);
-                g_igiSelectedWaypoint = provisional_Trail_GetTail(g_igiPendingTrail, 0, 0, 0, 0);
+                !provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0)) {
+                Trail_AppendCopy(&g_igiPendingTrail, g_igiSelectedTrail);
+                g_igiSelectedWaypoint = provisional_Trail_GetTail(&g_igiPendingTrail, 0, 0, 0, 0);
             }
-            if (provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0) &&
-                !provisional_Trail_c_routine_at_0x56f40(g_igiPendingTrail, x, y)) {
+            if (provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0) &&
+                !provisional_Trail_c_routine_at_0x56f40(&g_igiPendingTrail, x, y)) {
                 g_igiSelectedWaypoint = Trail_InsertWaypoint(
-                    g_igiPendingTrail, g_igiSelectedWaypoint, 1, x, y, 0);
+                    &g_igiPendingTrail, g_igiSelectedWaypoint, 1, x, y, 0);
             }
         }
         break;

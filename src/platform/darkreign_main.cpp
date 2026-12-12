@@ -9,6 +9,7 @@
 #include "sdl_smacker.h"
 #include "sdl_video.h"
 #include "vfs.h"
+#include "game_paths.h"
 
 #include <SDL3/SDL.h>
 
@@ -19,7 +20,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#if __has_include(<execinfo.h>)
 #include <execinfo.h>
+#endif
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -51,60 +54,17 @@ extern int g_hasAnyCd;
 extern int g_tacticsPostInitFlag;
 }
 
-static bool hasTacticsConfig(const std::filesystem::path &dir) {
-    std::error_code ec;
-    if (!std::filesystem::is_directory(dir, ec)) return false;
-    for (const auto &entry : std::filesystem::directory_iterator(dir, ec)) {
-        if (!entry.is_regular_file(ec)) continue;
-        std::string name = entry.path().filename().string();
-        for (char &c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        if (name == "tactics.cfg") return true;
-    }
-    return false;
-}
-
-static std::string resolveValidGameDataDir(const std::filesystem::path &candidate) {
-    std::error_code ec;
-    if (candidate.empty()) return {};
-    if (std::filesystem::is_directory(candidate / "dark", ec) && hasTacticsConfig(candidate)) {
-        return candidate.string();
-    }
-    std::filesystem::path appSub = candidate / "app";
-    if (std::filesystem::is_directory(appSub / "dark", ec) && hasTacticsConfig(appSub)) {
-        return appSub.string();
-    }
-    return {};
-}
-
-static std::string loadSavedDataDir(const std::string &userDir) {
-    if (userDir.empty()) return {};
-    std::ifstream in(std::filesystem::path(userDir) / "data_dir.txt");
-    std::string line;
-    if (!in || !std::getline(in, line)) return {};
-    while (!line.empty() && (line.back() == '\r' || line.back() == '\n' || line.back() == ' ')) {
-        line.pop_back();
-    }
-    return resolveValidGameDataDir(line);
-}
-
-static void saveDataDir(const std::string &userDir, const std::string &dataDir) {
-    if (userDir.empty() || dataDir.empty()) return;
-    std::error_code ec;
-    std::filesystem::create_directories(userDir, ec);
-    std::ofstream out(std::filesystem::path(userDir) / "data_dir.txt", std::ios::trunc);
-    if (out) {
-        out << dataDir << "\n";
-    }
-}
-
 struct FolderDialogState {
     std::atomic<bool> done{false};
     std::string selected;
+    std::string error;
 };
 
 static void SDLCALL onFolderSelected(void *userdata, const char *const *filelist, int /*filter*/) {
     auto *state = static_cast<FolderDialogState *>(userdata);
-    if (filelist && filelist[0] && filelist[0][0]) {
+    if (!filelist) {
+        state->error = SDL_GetError();
+    } else if (filelist[0] && filelist[0][0]) {
         state->selected = filelist[0];
     }
     state->done.store(true, std::memory_order_release);
@@ -117,56 +77,68 @@ static std::string promptForGameDataDir(const std::string &userDir) {
         }
     }
 
-    const char *home = std::getenv("HOME");
-    std::string defaultLoc = (home && *home) ? std::string(home) : std::string("/");
+    const auto detected = detectedGameDir();
+    std::string defaultLoc = loadSavedDataDir(userDir);
+    if (defaultLoc.empty()) defaultLoc = detected.empty() ? userDir : detected;
 
     for (;;) {
-        SDL_MessageBoxButtonData buttons[2] = {};
+        SDL_MessageBoxButtonData buttons[3] = {};
         buttons[0].flags = SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT;
         buttons[0].buttonID = 1;
-        buttons[0].text = "Select Game Folder...";
+        buttons[0].text = "Browse...";
         buttons[1].flags = SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT;
         buttons[1].buttonID = 0;
         buttons[1].text = "Quit";
 
+        buttons[2].buttonID = 2;
+        buttons[2].text = "Use this folder";
+        if (!detected.empty()) {
+            buttons[0].flags = 0;
+            buttons[2].flags = SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT;
+        }
         SDL_MessageBoxData box = {};
         box.flags = SDL_MESSAGEBOX_INFORMATION;
         box.title = "Dark Reign — Game Data Required";
-        box.message =
-            "Dark Reign game data (dark/ and TACTICS.CFG) was not found.\n\n"
-            "Dark Reign Modernized does not include copyrighted game assets. "
-            "Select the folder containing your extracted GOG or retail CD Dark Reign files, "
-            "or copy them into:\n"
-            "~/Library/Application Support/DarkReign/data";
-        box.numbuttons = 2;
+        std::string message = detected.empty()
+            ? "Choose your installed GOG or CD folder containing TACTICS.CFG and dark/PACKMAN.CFG."
+            : "Use the game files from this GOG installation?\n\n" + detected;
+        message += "\n\nYour original files stay in place. Saves and settings go to:\n" + userDir;
+        box.message = message.c_str();
+        box.numbuttons = detected.empty() ? 2 : 3;
         box.buttons = buttons;
 
         int clicked = 0;
-        if (!SDL_ShowMessageBox(&box, &clicked) || clicked != 1) {
-            return {};
-        }
+        if (!SDL_ShowMessageBox(&box, &clicked) || clicked <= 0) return {};
 
         FolderDialogState state;
-        SDL_ShowOpenFolderDialog(onFolderSelected, &state, nullptr, defaultLoc.c_str(), false);
-        while (!state.done.load(std::memory_order_acquire)) {
-            SDL_Event ev;
-            SDL_WaitEventTimeout(&ev, 25);
-        }
-
-        if (state.selected.empty()) {
-            continue;
+        if (clicked == 2) {
+            state.selected = detected;
+        } else {
+            SDL_ShowOpenFolderDialog(onFolderSelected, &state, nullptr, defaultLoc.c_str(), false);
+            while (!state.done.load(std::memory_order_acquire)) {
+                SDL_Event ev;
+                SDL_WaitEventTimeout(&ev, 25);
+            }
+            if (!state.error.empty()) {
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Cannot open folder picker",
+                                         state.error.c_str(), nullptr);
+            }
+            if (state.selected.empty()) continue;
         }
 
         std::string resolved = resolveValidGameDataDir(state.selected);
         if (!resolved.empty()) {
-            saveDataDir(userDir, resolved);
+            if (!saveDataDir(userDir, resolved)) {
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Dark Reign",
+                    "Could not remember the game folder. Check your profile permissions.", nullptr);
+            }
             return resolved;
         }
 
         SDL_ShowSimpleMessageBox(
             SDL_MESSAGEBOX_ERROR,
             "Invalid Dark Reign Folder",
-            "The selected folder does not contain both dark/ and TACTICS.CFG.\n\n"
+            "The selected folder does not contain both dark/PACKMAN.CFG and TACTICS.CFG.\n\n"
             "Please select the folder containing your extracted Dark Reign game files.",
             nullptr);
         defaultLoc = state.selected;
@@ -183,6 +155,7 @@ static void initMediaFlags(bool originalMode) {
 }
 
 #if !defined(__SANITIZE_ADDRESS__)
+#if __has_include(<execinfo.h>)
 static void crashSignalHandler(int sig) {
     void *frames[32];
     int count = backtrace(frames, 32);
@@ -193,11 +166,19 @@ static void crashSignalHandler(int sig) {
     _exit(128 + sig);
 }
 #endif
+#endif
 
 int main(int argc, char **argv) {
+    // The network resolver can outlive the game window. Shut down SDL only
+    // after the multiplayer worker and SDL_net have finished.
+    struct SdlCleanup {
+        ~SdlCleanup() { SDL_Quit(); }
+    } cleanup;
 #if !defined(__SANITIZE_ADDRESS__)
+#if __has_include(<execinfo.h>)
     std::signal(SIGBUS, crashSignalHandler);
     std::signal(SIGSEGV, crashSignalHandler);
+#endif
 #endif
     std::string dataDir;
     std::string userDir;
@@ -210,9 +191,12 @@ int main(int argc, char **argv) {
     unsigned screenshotFrame = 0;
     unsigned maxTicks = 0;
     bool headless = false;
+    bool showWindow = false;
     bool startFullscreen = false;
     bool aiCampaign = false;
     bool originalMode = false;
+    bool chooseData = false;
+    bool rememberData = false;
     DrMpCliConfig mpCli{};
 
     for (int i = 1; i < argc; ++i) {
@@ -220,20 +204,25 @@ int main(int argc, char **argv) {
             std::printf(
                 "Usage: darkreign [options] [game-flags...]\n"
                 "  --data-dir <path>         Dark Reign data directory (containing dark/ and music/)\n"
-                "  --user-dir <path>         Writable directory for saves/logs (default: ~/Library/Application Support/DarkReign)\n"
+                "  --user-dir <path>         Writable directory for saves/logs\n"
+                "  --remember-data-dir       Save a validated --data-dir for future launches\n"
+                "  --choose-data-dir         Change the remembered game folder\n"
                 "  --original                Run in original Dark Reign mode (disable Rise of the Shadowhand expansion)\n"
                 "  --fullscreen              Start in fullscreen mode (toggle anytime with Cmd+Enter or Alt+Enter)\n"
+                "  --show-window             Show the window during scripted input tests\n"
                 "  --headless                Run with hidden window for automated tests\n"
                 "  --max-ticks <N>           Exit cleanly after N simulation ticks\n"
                 "  --screenshot-frame <N>    Capture a PNG at frame N\n"
                 "  --screenshot-out <path>   Destination PNG path\n"
                 "  --script-input <spec>     Semicolon-separated scripted input actions\n"
                 "  --mp-host                 Host a Direct-IP multiplayer match\n"
+                "  --mp-loopback             Restrict the test host to this computer and disable UPnP\n"
+                "  --mp-no-upnp              Host without router port mapping\n"
                 "  --mp-join <HOST[:PORT]>   Join a Direct-IP multiplayer match\n"
                 "  --mp-port <PORT>          TCP port for Direct-IP multiplayer (default: 26214)\n"
                 "  --mp-map <MAP>            Multiplayer map name (default: 2ALASKA)\n"
                 "  --mp-name <NAME>          Multiplayer player name\n"
-                "  -launch=single -map=Burn  Launch a skirmish map directly\n");
+                "  -launch=single -map=Burn  Launch the Burn mission directly\n");
             return 0;
         } else if (std::strcmp(argv[i], "--mp-host") == 0) {
             mpCli.enabled = true;
@@ -259,6 +248,8 @@ int main(int argc, char **argv) {
             mpCli.dumpStatePath = argv[++i];
         } else if (std::strcmp(argv[i], "--mp-test-orders") == 0) {
             mpCli.testOrders = true;
+        } else if (std::strcmp(argv[i], "--mp-loopback") == 0) {
+            mpCli.loopback = true;
         } else if (std::strcmp(argv[i], "--mp-no-upnp") == 0) {
             mpCli.disableUpnp = true;
         } else if (std::strcmp(argv[i], "--data-dir") == 0 && i + 1 < argc) {
@@ -285,8 +276,14 @@ int main(int argc, char **argv) {
             dumpStatePath = argv[++i];
         } else if (std::strcmp(argv[i], "--dump-interval") == 0 && i + 1 < argc) {
             dumpInterval = static_cast<unsigned>(std::strtoul(argv[++i], nullptr, 10));
+        } else if (std::strcmp(argv[i], "--show-window") == 0) {
+            showWindow = true;
         } else if (std::strcmp(argv[i], "--headless") == 0) {
             headless = true;
+        } else if (std::strcmp(argv[i], "--choose-data-dir") == 0) {
+            chooseData = true;
+        } else if (std::strcmp(argv[i], "--remember-data-dir") == 0) {
+            rememberData = true;
         } else if (std::strcmp(argv[i], "--original") == 0) {
             originalMode = true;
         } else if (std::strcmp(argv[i], "--fullscreen") == 0) {
@@ -300,7 +297,7 @@ int main(int argc, char **argv) {
     }
 
     if (!scriptInput.empty()) {
-        headless = true;
+        if (!showWindow) headless = true;
         if (maxTicks == 0) maxTicks = 120;
     }
     if (!screenshotOut.empty()) {
@@ -311,79 +308,76 @@ int main(int argc, char **argv) {
         maxTicks = 30;
     }
 
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (userDir.empty()) userDir = defaultUserRoot();
     if (userDir.empty()) {
-        const char *home = std::getenv("HOME");
-        if (home && *home) {
-            std::filesystem::path appSupport =
-                std::filesystem::path(home) / "Library" / "Application Support" / "DarkReign";
-            std::error_code ec;
-            std::filesystem::create_directories(appSupport, ec);
-            if (!ec) {
-                userDir = appSupport.string();
-            }
+        std::fprintf(stderr, "No user directory available. Pass --user-dir.\n");
+        return 2;
+    }
+    if (isInsideGameData(userDir)) {
+        std::fprintf(stderr, "Choose a profile outside the game installation.\n");
+        return 2;
+    }
+    fs::create_directories(userDir, ec);
+    if (ec) {
+        std::fprintf(stderr, "Cannot create %s: %s\n", userDir.c_str(), ec.message().c_str());
+        return 2;
+    }
+    userDir = fs::canonical(userDir, ec).string();
+    if (ec || userDir.empty()) return 2;
+
+    const bool explicitData = !dataDir.empty();
+    if (rememberData && !explicitData) {
+        std::fprintf(stderr, "--remember-data-dir requires --data-dir.\n");
+        return 2;
+    }
+    if (explicitData) {
+        dataDir = resolveValidGameDataDir(dataDir);
+    } else if (!chooseData) {
+        if (const char *env = std::getenv("DARKREIGN_DATA_DIR")) dataDir = resolveValidGameDataDir(env);
+        if (dataDir.empty()) dataDir = loadSavedDataDir(userDir);
+        if (dataDir.empty()) dataDir = resolveValidGameDataDir(fs::path(userDir) / "data");
+        if (dataDir.empty() && argc > 0 && argv[0]) {
+            auto exe = fs::weakly_canonical(argv[0], ec);
+            if (!ec) dataDir = resolveValidGameDataDir(exe.parent_path().parent_path() / "Resources" / "data");
         }
+        if (dataDir.empty()) dataDir = resolveValidGameDataDir(fs::current_path(ec));
+    }
+    if (dataDir.empty() && !headless && !explicitData) {
+        dataDir = promptForGameDataDir(userDir);
+        if (dataDir.empty()) return 1;
+    }
+    if (dataDir.empty()) {
+        std::fprintf(stderr, "Pass --data-dir pointing to a folder with TACTICS.CFG and dark/PACKMAN.CFG.\n");
+        return 2;
     }
 
-    if (dataDir.empty()) {
-        std::error_code ec;
-        const char *envData = std::getenv("DARKREIGN_DATA_DIR");
-        if (envData && *envData) {
-            dataDir = resolveValidGameDataDir(envData);
-        }
-        if (dataDir.empty()) {
-            dataDir = loadSavedDataDir(userDir);
-        }
-        if (dataDir.empty()) {
-            const char *home = std::getenv("HOME");
-            if (home && *home) {
-                std::filesystem::path appSupportData =
-                    std::filesystem::path(home) / "Library" / "Application Support" / "DarkReign" / "data";
-                dataDir = resolveValidGameDataDir(appSupportData);
-            }
-        }
-        if (dataDir.empty() && argc > 0 && argv[0] && *argv[0]) {
-            std::filesystem::path exePath = std::filesystem::weakly_canonical(argv[0], ec);
-            if (!ec) {
-                std::filesystem::path resData = exePath.parent_path().parent_path() / "Resources" / "data";
-                dataDir = resolveValidGameDataDir(resData);
-            }
-        }
-        if (dataDir.empty()) {
-            char cwd[1024];
-            if (getcwd(cwd, sizeof(cwd))) {
-                dataDir = resolveValidGameDataDir(cwd);
-            }
-        }
-        if (dataDir.empty() && !headless) {
-            dataDir = promptForGameDataDir(userDir);
-            if (dataDir.empty()) {
-                return 1;
-            }
-        }
-        if (dataDir.empty()) {
-            std::fprintf(stderr,
-                         "darkreign: game data (dark/ and TACTICS.CFG) not found.\n"
-                         "Pass --data-dir <path>, set DARKREIGN_DATA_DIR, or install assets into\n"
-                         "~/Library/Application Support/DarkReign/data\n");
+    // Resolve CLI output files before moving legacy relative I/O to the profile.
+    for (auto *path : {&screenshotOut, &dumpStatePath, &mpCli.dumpStatePath}) {
+        if (path->empty()) continue;
+        if (isInsideGameData(*path)) {
+            std::fprintf(stderr, "Choose an output path outside the game installation.\n");
             return 2;
         }
-    } else {
-        std::string resolved = resolveValidGameDataDir(dataDir);
-        if (!resolved.empty()) {
-            dataDir = resolved;
-        }
+        *path = fs::absolute(*path).string();
     }
-    if (userDir.empty()) {
-        userDir = dataDir;
+    if (rememberData && !saveDataDir(userDir, dataDir)) {
+        std::fprintf(stderr, "Cannot remember the game folder in %s.\n", userDir.c_str());
+        return 2;
     }
-
     dr_vfs_set_data_root(dataDir);
     dr_vfs_set_user_root(userDir);
-    if (chdir(dataDir.c_str()) != 0) {
-        std::fprintf(stderr, "darkreign: failed to chdir to %s\n", dataDir.c_str());
+    if (chdir(userDir.c_str()) != 0) {
+        std::fprintf(stderr, "darkreign: failed to chdir to %s\n", userDir.c_str());
         return 1;
     }
 
+    // Explorer gives a GUI executable no standard error stream. Preserve
+    // redirected output for callers running the same binary in automation.
+    if (fileno(stderr) < 0) {
+        std::freopen("darkreign.log", "w", stderr);
+    }
     dr_sdl_video_configure(headless ? 1 : 0, screenshotFrame,
                            screenshotOut.empty() ? nullptr : screenshotOut.c_str());
     dr_sdl_video_set_start_fullscreen(startFullscreen ? 1 : 0);
@@ -397,7 +391,7 @@ int main(int argc, char **argv) {
     }
     dr_mp_configure_cli(mpCli);
 
-    std::snprintf(g_tacticsWorkingDirectory, sizeof(g_tacticsWorkingDirectory), "%s", dataDir.c_str());
+    std::snprintf(g_tacticsWorkingDirectory, sizeof(g_tacticsWorkingDirectory), "%s", ".");
     String_CopyBounded(g_tacticsCommandLine, cmdLine.c_str(), static_cast<int>(sizeof(g_tacticsCommandLine)));
 
     char cfgPath[260];
@@ -407,6 +401,10 @@ int main(int argc, char **argv) {
 
     if (!Tactics_LoadConfig(cfgPath)) {
         std::fprintf(stderr, "darkreign: Tactics_LoadConfig(%s) failed\n", cfgPath);
+        if (!headless) {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Dark Reign",
+                "Cannot load TACTICS.CFG. Check your game files or choose another game folder.", nullptr);
+        }
         return 2;
     }
 
@@ -423,9 +421,10 @@ int main(int argc, char **argv) {
         dr_vfs_resolve_read("dark/PackmnEx.cfg"), mediaError) &&
         std::filesystem::is_directory(dr_vfs_resolve_read("dark/deftxtEx"), mediaError);
     initMediaFlags(originalMode || !expansion);
+    std::fprintf(stderr, "[darkreign] edition=%s\n", g_expansionInstalled ? "expansion" : "original");
     dr_ai_campaign_configure(aiCampaign, dumpStatePath, dumpInterval, false);
     dr_gameplay_test_configure(gameplayTestMode);
-    Game_OpenReport("tactics.log");
+    Game_OpenReport(".");
     Tactics_Run(0, 1);
     dr_mp_on_shutdown();
     dr_ai_campaign_on_shutdown();

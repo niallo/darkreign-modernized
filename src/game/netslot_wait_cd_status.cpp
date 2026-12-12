@@ -5,7 +5,7 @@
 // (0x3134d8), marks the local console slot ready, and broadcasts the 'DQ' status query.
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 
 void __fastcall Net_Pump();              // 0x18caa0
 int __fastcall NetSlot_IsPlayer(int slot); // 0x18ff00

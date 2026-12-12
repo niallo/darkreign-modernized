@@ -1,3 +1,4 @@
+#include "temp_dir.h"
 #include "port_compat.h"
 #include "vfs.h"
 #include "game_tables.h"
@@ -115,9 +116,8 @@ int main() {
     assert(strcmp(joined, "D:\\dark\\maps\\M01F.MAP") == 0);
 
     /* 6. _findfirst / _findnext / _findclose with case-insensitive globbing */
-    char tmpl[] = "/tmp/dr_compat_test_XXXXXX";
-    char *tmp_dir = mkdtemp(tmpl);
-    assert(tmp_dir != NULL);
+    TempDir temp;
+    auto tmp_dir = temp.path();
 
     dr_vfs_set_data_root(tmp_dir);
     dr_vfs_set_user_root(tmp_dir);
@@ -149,11 +149,6 @@ int main() {
     assert(_rmdir("sub_dir") == 0);
     assert(_unlink("notes.txt") == 0);
     assert(_access("notes.txt", F_OK) != 0);
-
-    /* Cleanup temp fixtures */
-    unlink(f1.c_str());
-    unlink(f2.c_str());
-    rmdir(tmp_dir);
 
     printf("test_compat: ALL PASSED\n");
     return 0;

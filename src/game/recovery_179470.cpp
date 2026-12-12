@@ -8,7 +8,7 @@ void __fastcall Path_JoinParts(char* outPath, const char* rootDir, const char* s
                                const char* emptyPart, const char* fileName, const char* ext);
 void* __fastcall RedSmk_CreateAnimControl(void* parent, int controlId, int x, int y,
                                           int param4, int param5, const char* path,
-                                          int param7, int param8, int param9);
+                                          dr_iptr param7, dr_iptr param8, dr_iptr param9);
 
 extern char g_gameDirectory[];
 extern char g_strShellDirName[];

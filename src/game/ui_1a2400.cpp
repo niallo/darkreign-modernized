@@ -111,18 +111,7 @@ public:
     PanelLink *selectedItem;      // +0x48
     int *selectedIndexOut;        // +0x4c
 
-    void SyncSelectedIndex() {
-        if (!selectedIndexOut) {
-            return;
-        }
-
-        if (!selectedItem) {
-            *selectedIndexOut = -1;
-            return;
-        }
-
-        *selectedIndexOut = FindChildIndex(selectedItem);
-    }
+    void SyncSelectedIndex();
 
     void SelectItem(PanelLink *item);
 };

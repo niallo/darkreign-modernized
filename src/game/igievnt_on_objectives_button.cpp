@@ -7,7 +7,7 @@ extern "C" {
 extern char g_scenarioBaseName[];
 extern char g_scenarioTypeDirectory[];
 extern const char g_igiObjectivesBriefingPathFormat[];
-__declspec(dllimport) int __cdecl sprintf(char *, const char *, ...);
+int __cdecl sprintf(char *, const char *, ...);
 void __fastcall IgiDisp_OpenBriefingFile(const char *path, int mode);
 
 void __fastcall IgiEvnt_OnObjectivesButton(int event)

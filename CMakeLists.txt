@@ -23,6 +23,14 @@ if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
     set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "Target macOS architecture" FORCE)
 endif()
 
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "The native engine requires 64-bit pointers")
+endif()
+# DR_PORT_LP64 selects reconstructed 64-bit pointer layouts on both LP64 and
+# LLP64. The width of C long is independent. See dr_types.h for field types.
+add_library(dr_native_layout INTERFACE)
+target_compile_definitions(dr_native_layout INTERFACE DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+
 option(DR_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(DR_BUILD_TESTS "Build unit tests" ON)
 
@@ -72,16 +80,20 @@ endif()
 
 # Core compatibility & VFS library
 add_library(dr_port_core STATIC
+    src/platform/host_paths.cpp
+    src/platform/game_paths.cpp
     "${CMAKE_SOURCE_DIR}/src/platform/port_compat.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/vfs.cpp"
 )
 target_include_directories(dr_port_core PUBLIC
     "${CMAKE_SOURCE_DIR}/src/platform"
-    "${CMAKE_SOURCE_DIR}/src/platform/win32_shims"
     "${CMAKE_SOURCE_DIR}/include"
 )
-target_compile_definitions(dr_port_core PUBLIC DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+target_link_libraries(dr_port_core PUBLIC dr_native_layout)
 target_link_libraries(dr_port_core PRIVATE dr_port_warnings)
+if(WIN32)
+    target_link_libraries(dr_port_core PRIVATE shell32 ole32 uuid advapi32)
+endif()
 
 # Portable C++ replacements for x86 assembly routines
 add_library(dr_asm_compat STATIC
@@ -91,11 +103,15 @@ add_library(dr_asm_compat STATIC
 target_link_libraries(dr_asm_compat PRIVATE dr_port_warnings)
 
 # Vendored standalone libsmacker C library (LGPLv2.1, zero FFmpeg dependency)
-add_library(dr_smacker STATIC
+set(DR_SMACKER_LINKAGE STATIC)
+if(WIN32)
+    set(DR_SMACKER_LINKAGE SHARED)
+endif()
+add_library(dr_smacker ${DR_SMACKER_LINKAGE}
     "${CMAKE_SOURCE_DIR}/third_party/libsmacker/smacker.c"
 )
 target_include_directories(dr_smacker PUBLIC "${CMAKE_SOURCE_DIR}/third_party/libsmacker")
-target_compile_options(dr_smacker PRIVATE -Wno-sign-compare -Wno-unused-variable -Wno-unused-parameter)
+target_compile_options(dr_smacker PRIVATE "-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=." -Wno-sign-compare -Wno-unused-variable -Wno-unused-parameter)
 if(DR_SANITIZERS)
     target_compile_options(dr_smacker PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 endif()
@@ -107,9 +123,8 @@ add_library(dr_game_objs OBJECT ${DR_GAME_SOURCES})
 target_include_directories(dr_game_objs PRIVATE
     "${CMAKE_SOURCE_DIR}/include"
     "${CMAKE_SOURCE_DIR}/src/platform"
-    "${CMAKE_SOURCE_DIR}/src/platform/win32_shims"
 )
-target_compile_definitions(dr_game_objs PRIVATE DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+target_link_libraries(dr_game_objs PRIVATE dr_native_layout)
 target_compile_options(dr_game_objs PRIVATE
     -include "${DR_COMPAT_HEADER}"
     -fno-strict-aliasing
@@ -136,7 +151,6 @@ add_library(dr_platform_objs OBJECT
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_input.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_audio.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_smacker.cpp"
-    "${CMAKE_SOURCE_DIR}/src/platform/sdl_net_dp.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/mp_menu.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/win32_compat.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/platform_stubs.cpp"
@@ -145,11 +159,11 @@ add_library(dr_platform_objs OBJECT
 )
 target_include_directories(dr_platform_objs PRIVATE
     "${CMAKE_SOURCE_DIR}/src/platform"
-    "${CMAKE_SOURCE_DIR}/src/platform/win32_shims"
     "${CMAKE_SOURCE_DIR}/include"
     "${CMAKE_SOURCE_DIR}/third_party/libsmacker"
 )
-target_compile_definitions(dr_platform_objs PRIVATE DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+target_link_libraries(dr_platform_objs PRIVATE dr_native_layout)
+target_compile_definitions(dr_platform_objs PRIVATE DR_PORT_NO_FOPEN_REDIRECT=1)
 target_compile_options(dr_platform_objs PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-include;${DR_COMPAT_HEADER};-Wno-unused-parameter>
 )
@@ -167,10 +181,15 @@ if(DR_SANITIZERS)
     )
 endif()
 
+# Socket headers need the host SDK, isolated from legacy game types.
+add_library(dr_transport OBJECT src/platform/sdl_net_dp.cpp)
+target_link_libraries(dr_transport PUBLIC dr_port_warnings ${DR_SDL3_NET_TARGET} ${DR_SDL3_TARGET} PkgConfig::MINIUPNPC)
+
 # Main native SDL3 executable
 add_executable(darkreign
     $<TARGET_OBJECTS:dr_platform_objs>
     $<TARGET_OBJECTS:dr_game_objs>
+    $<TARGET_OBJECTS:dr_transport>
 )
 target_link_libraries(darkreign PRIVATE
     dr_asm_compat
@@ -183,6 +202,19 @@ target_link_libraries(darkreign PRIVATE
     PkgConfig::VORBIS
     PkgConfig::OGG
 )
+if(WIN32)
+    target_link_libraries(darkreign PRIVATE ws2_32)
+    enable_language(RC)
+    target_sources(darkreign PRIVATE packaging/windows/game.rc)
+    target_include_directories(darkreign PRIVATE packaging/windows)
+    set_target_properties(darkreign PROPERTIES WIN32_EXECUTABLE TRUE)
+    install(TARGETS darkreign dr_smacker RUNTIME DESTINATION .)
+    install(FILES packaging/windows/README-Install.txt DESTINATION .)
+    install(FILES packaging/windows/vorbis-COPYING.txt DESTINATION notices)
+    install(FILES third_party/libsmacker/COPYING third_party/libsmacker/smacker.c
+        third_party/libsmacker/smacker.h third_party/libsmacker/smk_malloc.h
+        DESTINATION notices/libsmacker)
+endif()
 if(DR_SANITIZERS)
     target_link_options(darkreign PRIVATE -fsanitize=address,undefined)
 endif()
@@ -190,6 +222,17 @@ endif()
 # Unit tests
 if(DR_BUILD_TESTS)
     enable_testing()
+    # Test fixtures use assert for setup as well as verification in Release.
+    add_compile_options(-UNDEBUG)
+
+    add_executable(test_transport tests/test_transport.cpp)
+    target_include_directories(test_transport PRIVATE src/platform)
+    target_link_libraries(test_transport PRIVATE dr_transport dr_port_warnings)
+    if(WIN32)
+        target_link_libraries(test_transport PRIVATE ws2_32)
+    endif()
+    add_test(NAME test_transport COMMAND test_transport)
+    set_tests_properties(test_transport PROPERTIES TIMEOUT 20 FAIL_REGULAR_EXPRESSION "Leaked thread")
 
     add_executable(test_compat
         tests/test_compat.cpp
@@ -201,7 +244,6 @@ if(DR_BUILD_TESTS)
     add_test(NAME test_compat COMMAND test_compat)
 
     add_executable(test_vfs "${CMAKE_SOURCE_DIR}/tests/test_vfs.cpp")
-    target_compile_options(test_vfs PRIVATE -include "${DR_COMPAT_HEADER}")
     target_link_libraries(test_vfs PRIVATE dr_port_core dr_port_warnings)
     add_test(NAME test_vfs COMMAND test_vfs)
 
@@ -241,6 +283,7 @@ if(DR_BUILD_TESTS)
 
     add_executable(test_sdl_ux
         "${CMAKE_SOURCE_DIR}/tests/test_sdl_ux.cpp"
+        "${CMAKE_SOURCE_DIR}/src/game/event_dequeue.cpp"
         "${CMAKE_SOURCE_DIR}/src/platform/sdl_video.cpp"
         "${CMAKE_SOURCE_DIR}/src/platform/sdl_input.cpp"
     )
@@ -254,4 +297,12 @@ if(DR_BUILD_TESTS)
         target_link_options(test_sdl_ux PRIVATE -fsanitize=address,undefined)
     endif()
     add_test(NAME test_sdl_ux COMMAND test_sdl_ux)
+
+    set(DR_TEST_DATA_DIR "" CACHE PATH "Optional local GOG directory for media tests")
+    if(DR_TEST_DATA_DIR)
+        add_executable(test_sdl_smacker tests/test_sdl_smacker.cpp src/platform/sdl_smacker.cpp)
+        target_link_libraries(test_sdl_smacker PRIVATE dr_port_core dr_smacker dr_port_warnings ${DR_SDL3_TARGET})
+        add_test(NAME smacker_media COMMAND test_sdl_smacker "${DR_TEST_DATA_DIR}")
+        add_test(NAME redbook_media COMMAND test_sdl_audio "${DR_TEST_DATA_DIR}")
+    endif()
 endif()

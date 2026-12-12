@@ -100,7 +100,7 @@ extern "C" void __fastcall Build_AddProgress(int team, int category, int amount)
 
 extern "C" void __fastcall Build_StartNextQueuedUnit(Building *building) {
     if (building->team != g_viewTeam || building->unknown28c) return;
-    if (!(unsigned long)building)
+    if (!building)
         DR_ASSERT_AT(518, g_buildGetStateAssertFile, g_buildGetStateAssertCond, "b");
     if (building->state) return;
     int type = BuildQueue_PopNextForBuilding(building);

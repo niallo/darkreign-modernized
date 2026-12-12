@@ -42,31 +42,31 @@ extern void *g_shellCreditsSlowBtn;        // RVA 0x312c78 (.bss)
 
 // Shared Shell window/dialog procedures (__fastcall, ret 0x10).
 int __fastcall Shell_BaseWindowProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x179540
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x179540
 int __fastcall Shell_MainDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17a840..0x17b0dc
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17a840..0x17b0dc
 int __fastcall Shell_LoadSaveDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17cd60..0x17df60
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17cd60..0x17df60
 int __fastcall Shell_StatsScreenWindowProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17e000
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17e000
 int __fastcall Shell_TransitionDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17eba0
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17eba0
 int __fastcall Shell_MissionsDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17eea0
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17eea0
 int __fastcall Shell_OptionsDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17faa0..0x181100
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x17faa0..0x181100
 int __fastcall Shell_StoryDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x181100
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x181100
 int __fastcall Shell_TrainingDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x1814a0
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x1814a0
 int __fastcall Shell_ArchiveDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x1836e0
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x1836e0
 int __fastcall Shell_CreditsDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x184120..0x1845b0
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x184120..0x1845b0
 int __fastcall Shell_ExpansionMissionsDialogProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x1845b0..0x18524e
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x1845b0..0x18524e
 int __fastcall Shell_CreditsWindowProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x185fc0
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x185fc0
 
 // Shared Shell control-creation and helper routines.
 void __fastcall Shell_SelectMission(int missionIndex, int sideId);     // RVA 0x179940

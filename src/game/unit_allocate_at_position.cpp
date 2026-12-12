@@ -77,9 +77,9 @@ UnitAllocationRecord *__fastcall provisional_Unitinit_c_routine_at_0x730c0(void 
  if (!(y>0)) Game_Assert(883, literal_1e73bc, literal_1e73b4);
  if (!(x<g_mapWidth)) Game_Assert(884, literal_1e73f4, literal_1e73e4);
  if (!(y<g_mapHeight)) Game_Assert(885, literal_1e742c, literal_1e741c);
- if (!((unsigned long)u)) Game_Assert(886, literal_1e7458, literal_1e7454);
+ if (!((dr_uptr)u)) Game_Assert(886, literal_1e7458, literal_1e7454);
  provisional_initialize(u,type,parameter,id);
- if (!((unsigned long)u)) Game_Assert(1209, literal_1e786c, literal_1e7868);
+ if (!((dr_uptr)u)) Game_Assert(1209, literal_1e786c, literal_1e7868);
  if (!(x>0)) Game_Assert(1210, literal_1e7898, literal_1e7894);
  if (!(x<g_mapWidth)) Game_Assert(1211, literal_1e78cc, literal_1e78c0);
  if (!(y>0)) Game_Assert(1212, literal_1e78f8, literal_1e78f4);

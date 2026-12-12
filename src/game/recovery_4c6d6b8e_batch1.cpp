@@ -32,8 +32,8 @@ void __fastcall Game_FreeSlot(void *slot);
 void __fastcall Font_ReleaseSingleByteSlot(int slot);
 void __fastcall Font_FreeBitmapCache();
 void __fastcall Graph_ScaleBitmapHelper(GraphBitmap *bitmap);
-__declspec(dllimport) unsigned __stdcall AIL_sample_status(void *sample);
-__declspec(dllimport) void __stdcall AIL_end_sample(void *sample);
+unsigned __stdcall AIL_sample_status(void *sample);
+void __stdcall AIL_end_sample(void *sample);
 
 // RVA 0x2e730, queue provenance provisional_sub_2e730; Zone stride 116.
 void __fastcall Igidisp_DrawListPanel(int zoneIndex) {

@@ -29,7 +29,7 @@ __declspec(dllimport) long __cdecl time(long *timer);
 #ifndef DR_PORT_NATIVE
 __declspec(dllimport) CrtTm *__cdecl localtime(const long *timer);
 #endif
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 extern const char g_timeOnlyFormatStr[]; /* RVA 0x1d46cc */
 }
 

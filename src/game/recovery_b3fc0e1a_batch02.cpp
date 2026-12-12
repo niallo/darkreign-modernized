@@ -70,8 +70,8 @@ struct SoundState {
 
 extern int g_soundChannelCount;                                                  // RVA 0x218a6c (_g_soundChannelCount)
 extern SoundChannel g_soundChannels[];                                           // RVA 0x218ea8 (_g_soundChannels)
-__declspec(dllimport) unsigned int __stdcall AIL_sample_status(void *sample);    // RVA 0x3688b4 (__imp__AIL_sample_status@4)
-__declspec(dllimport) void __stdcall AIL_end_sample(void *sample);               // RVA 0x36891c (__imp__AIL_end_sample@4)
+unsigned int __stdcall AIL_sample_status(void *sample);    // RVA 0x3688b4 (__imp__AIL_sample_status@4)
+void __stdcall AIL_end_sample(void *sample);               // RVA 0x36891c (__imp__AIL_end_sample@4)
 
 // 1. RVA 0x1a110 (117 B) - provisional_sub_1a110
 void __fastcall Fog_Shutdown(void) {

@@ -17,8 +17,8 @@ struct PlaybackRequest {
 extern "C" {
 extern const char playCondition[], playFile[], ownerFile[], ownerFormat[];
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
-__declspec(dllimport) int __stdcall AIL_sample_status(void *sample);
-__declspec(dllimport) void __stdcall AIL_end_sample(void *sample);
+int __stdcall AIL_sample_status(void *sample);
+void __stdcall AIL_end_sample(void *sample);
 int __fastcall Sound_LoadEffect(SoundEffect *effect);
 int __fastcall provisional_sub_33340(int cacheIndex, SoundChannel *channel,
     int volume, int owner, int priority, int field00, int field08, int pan);

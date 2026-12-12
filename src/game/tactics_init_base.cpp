@@ -2,7 +2,7 @@
 #include "packman.h"
 #include "game_report.h"
 #include "game_error.h"
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 extern "C" {
 char initEntryFile[] = "D:\\Dev\\Projects\\DarkReign\\Tactics.c";

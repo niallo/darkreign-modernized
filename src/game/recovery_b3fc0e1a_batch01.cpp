@@ -14,30 +14,30 @@
 // 0x24a0 (95 B) @_dr_dup_ParseIt_EvalExpr@40
 // ---------------------------------------------------------------------------
 extern "C" double __fastcall Expressn_EvalEquality(
-    const char *expr,
+    void *expr,
     int *pos,
     int endPos,
-    int arg4,
-    int arg5,
-    int arg6,
-    int arg7,
-    int arg8,
-    int arg9,
+    int *arg4,
+    double *arg5,
+    char (*arg6)[80],
+    int *arg7,
+    int *arg8,
+    int *arg9,
     int *outError);
 
 extern "C" double __fastcall _dr_dup_ParseIt_EvalExpr(
-    const char *expr,
+    void *expr,
     int startPos,
     int endPos,
-    int arg4,
-    int arg5,
-    int arg6,
-    int arg7,
-    int arg8,
-    int arg9,
+    int *arg4,
+    double *arg5,
+    char (*arg6)[80],
+    int *arg7,
+    int *arg8,
+    int *arg9,
     int *outError)
 {
-    double result;
+    double result = 0;
     int pos = startPos;
 
     *outError = 0;

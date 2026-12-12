@@ -5,45 +5,18 @@
 // IgiEvnt_InitMainZones (0xbde40, push 0x4b47b0 at 0x4bdf58).
 // Handles:
 //   - eventType == 0: invalidate and redraw zone 2.
-//   - eventType == 2: on input event 0x80 with key code 0x1d (Ctrl/Pause prefix),
-//     peeks the pending event queue for key code 0x45 (Pause), dequeues it, and
-//     unpauses the game (broadcasting unpause if a net session is active,
-//     posting g_gameMsgUnpaused, clearing/deferring g_igizoneNetPausePending,
-//     and hiding zone 2 via IgiZone_SetStatus(2, 0)).
-
+//   - eventType == 2: SDL reports Pause directly as scan code 0x45.
 #include "retail_strings.h"
-
-struct IgiPendingEvent {
-    int field00;
-
-    int field04;
-
-    int field08;
-
-    int field0c;
-
-    int field10;
-    int keyCode;
-    int field18;
-
-    int field1c;
-
-    void *next;
-};
 
 extern "C" {
 
 void __fastcall IgiZone_Invalidate(int zoneId);                                           // RVA 0x28e80
 void __fastcall Igidisp_DrawZone(int zoneId);                                             // RVA 0x2cb50
 void __cdecl GameMsg_PostFormatted(void *messageId, const char *actorName);                 // RVA 0x63960
-int __fastcall Event_PeekPending(void *queueHead, IgiPendingEvent *outEvent);             // RVA 0x64500
-void __fastcall Event_Dequeue(void **queueHead, void **queueTail, IgiPendingEvent *outEvent); // RVA 0x64520
 void __fastcall IgiZone_SetStatus(int zoneId, int status);                                // RVA 0x66ad0
 int __fastcall NetSession_IsActive(void);                                                 // RVA 0x18d400
 void __fastcall NetSession_BroadcastPause(int paused);                                    // RVA 0x18d5a0
 
-extern void *g_eventQueueHead;                      // RVA 0x1e2f40
-extern void *g_eventQueueTail;                      // RVA 0x1e2f44
 extern const char g_igiEvntNetStatusEmptyActor[];   // RVA 0x1f9c3c ("")
 extern int g_igizoneNetPausePending;                // RVA 0x317a7c
 extern unsigned char g_igizoneNetPausePendingState; // RVA 0x317a80
@@ -93,8 +66,6 @@ static inline void UnpauseGameFromNetStatusZone(const char *actorEmptyStr)
 
 extern "C" void __fastcall IgiEvnt_OnNetStatusZone(int eventType)
 {
-    IgiPendingEvent pendingEvent;
-
     switch (eventType) {
     case 0:
         IgiZone_Invalidate(2);
@@ -102,11 +73,8 @@ extern "C" void __fastcall IgiEvnt_OnNetStatusZone(int eventType)
         break;
 
     case 2:
-        if (g_igiInputEventType == 0x80 && g_igiEventKeyCode == 0x1d) {
-            if (Event_PeekPending(g_eventQueueHead, &pendingEvent) && pendingEvent.keyCode == 0x45) {
-                Event_Dequeue(&g_eventQueueHead, &g_eventQueueTail, &pendingEvent);
-                UnpauseGameFromNetStatusZone(DR_STR(g_igiEvntNetStatusEmptyActor, ""));
-            }
+        if (g_igiInputEventType == 0x80 && g_igiEventKeyCode == 0x45) {
+            UnpauseGameFromNetStatusZone(DR_STR(g_igiEvntNetStatusEmptyActor, ""));
         }
         break;
     }

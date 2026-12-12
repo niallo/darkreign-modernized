@@ -30,42 +30,42 @@ DR_I386_SIZE_CHECK(DrRedwinScrollBoxControlSizeCheck, sizeof(RedwinScrollBoxCont
 extern "C" {
 extern int g_redwinScrollWidth;               // RVA 0x20f084 (_g_redwinScrollWidth)
 
-void * __fastcall RedWin_CreateControl(unsigned long classTag,
+void * __fastcall RedWin_CreateControl(dr_uptr classTag,
                                        void *parent,
                                        int style,
                                        int x,
                                        int y,
                                        int width,
                                        int height,
-                                       unsigned long param1,
-                                       unsigned long param2,
-                                       unsigned long param3,
-                                       unsigned long param4); // RVA 0x18ae70
+                                       dr_uptr param1,
+                                       dr_uptr param2,
+                                       dr_uptr param3,
+                                       dr_uptr param4); // RVA 0x18ae70
 void __fastcall Redwin_DrawControl(void *control);            // RVA 0x188e90
 int __fastcall Redwin_DefaultControlProc(void *control,
-                                         unsigned long message,
-                                         unsigned long param1,
-                                         unsigned long param2,
-                                         unsigned long param3,
-                                         unsigned long param4); // RVA 0x189030
+                                         dr_uptr message,
+                                         dr_uptr param1,
+                                         dr_uptr param2,
+                                         dr_uptr param3,
+                                         dr_uptr param4); // RVA 0x189030
 
 static inline void Redwin_DispatchChildMessage(RedwinControlNode *child,
-                                               unsigned long message,
-                                               unsigned long param1,
-                                               unsigned long param2,
-                                               unsigned long param3,
-                                               unsigned long param4) {
+                                               dr_uptr message,
+                                               dr_uptr param1,
+                                               dr_uptr param2,
+                                               dr_uptr param3,
+                                               dr_uptr param4) {
     if (child != 0 && child->handler != 0) {
         child->handler(child, message, param1, param2, param3, param4);
     }
 }
 
 int __fastcall Redwin_ScrollBoxControlProc(void *controlInstance,
-                                           unsigned long message,
-                                           unsigned long param1,
-                                           unsigned long param2,
-                                           unsigned long param3,
-                                           unsigned long param4) {
+                                           dr_uptr message,
+                                           dr_uptr param1,
+                                           dr_uptr param2,
+                                           dr_uptr param3,
+                                           dr_uptr param4) {
     RedwinScrollBoxControl *control = (RedwinScrollBoxControl *)controlInstance;
 
     switch (message & 0xffff) {
@@ -91,7 +91,7 @@ int __fastcall Redwin_ScrollBoxControlProc(void *controlInstance,
             control->node.base.drawWidth - g_redwinScrollWidth,
             control->node.base.drawHeight,
             param1,
-            (unsigned long)control->scrollControl,
+            (dr_uptr)control->scrollControl,
             0,
             0);
         control->node.base.outlineColor = 0xf0;

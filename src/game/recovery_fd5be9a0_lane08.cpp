@@ -94,7 +94,7 @@ static_assert(sizeof(TeamTrailState) == 904, "TeamTrailState LP64 stride");
 #endif
 extern "C" {
 extern TeamTrailState g_teamData[9];
-int __fastcall provisional_sub_56630(TeamTrailSlot *, void *, void *, void *, void *);
+void *__fastcall provisional_sub_56630(TeamTrailSlot *, int *, int *, int *, int *);
 int __fastcall Team_FindEmptyTrailSlot(int team) {
     TeamTrailSlot *slot = g_teamData[team].trailSlots;
     int index;

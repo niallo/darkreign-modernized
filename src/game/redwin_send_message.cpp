@@ -4,8 +4,8 @@
 
 extern "C" int __fastcall Redwin_SendMessage(
     RedwinControlBase *control,
-    unsigned long message,
-    unsigned long param1, unsigned long param2, unsigned long param3, unsigned long param4) {
+    dr_uptr message,
+    dr_uptr param1, dr_uptr param2, dr_uptr param3, dr_uptr param4) {
     if (!control || !control->handler) {
         return -2;
     }

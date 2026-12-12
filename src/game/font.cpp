@@ -1,8 +1,9 @@
+#include "font_draw.h"
 #include "graph.h"
 #include "game_error.h"
 
 #include <limits.h>
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 struct FontBytePair {
     unsigned char first;

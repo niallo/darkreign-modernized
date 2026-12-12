@@ -16,7 +16,7 @@ struct ShellWaitThread {
 extern "C" {
 ShellWaitThread *g_shellWaitThread = {}; // RVA 0x20bfac (.data)
 
-__declspec(dllimport) void *__stdcall CreateThread(
+void *__stdcall CreateThread(
     void *threadAttributes,
     unsigned long stackSize,
     unsigned long (__stdcall *startAddress)(void *),

@@ -7,7 +7,7 @@
 #include "retail_strings.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...); // RVA 0x368704
+int __cdecl sprintf(char *buffer, const char *format, ...); // RVA 0x368704
 extern char g_uiSecondaryValueFormat[]; // RVA 0x212f20 ("Val=%d")
 extern char g_uiSecondaryValueBuf[];    // RVA 0x317758
 }

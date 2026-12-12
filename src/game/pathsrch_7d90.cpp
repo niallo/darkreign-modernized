@@ -401,7 +401,7 @@ extern "C" int __fastcall provisional_sub_7d90(void) {
 
             if (!unit)
                 Game_Assert(2362, retail_source_path_001c4b08, str_u_1c4b04);
-            if (!reinterpret_cast<unsigned long>(&g_pathSearchTraceState.revPath))
+            if (!reinterpret_cast<dr_uptr>(&g_pathSearchTraceState.revPath))
                 Game_Assert(2363, retail_source_path_001c4b38, str_revpath_1c4b30);
 
             if (sx == dx && sy == dy) {

@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 
 #include <stdio.h>
 
@@ -9,7 +10,7 @@ struct PackClass {
 struct PackEntry {
     int archive;
     FILE *stream;
-    long offset;
+    int64_t offset;
     unsigned size;
 };
 

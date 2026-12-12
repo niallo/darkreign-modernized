@@ -11,7 +11,7 @@ struct IgiZoneRecord {
     int id, state, type;
     unsigned short left, top, right, bottom, value;
     unsigned char dirty, visible;
-    unsigned long argument;
+    dr_uptr argument;
     IgiZoneRecord *nextActive, *previousActive;
     #ifdef DR_PORT_LP64
     unsigned char payload[88];

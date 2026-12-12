@@ -22,11 +22,11 @@ extern "C" {
 void __fastcall Game_Assert(int line, const char *file, const char *condition); // 0x28740 (@Game_Assert@12)
 void *__fastcall Game_Allocate(unsigned int size);                              // 0x26220 (@Game_Allocate@4)
 void __fastcall Game_FreeSlot(void **slot);                                     // 0x262e0 (@Game_FreeSlot@4)
-__declspec(dllimport) int __stdcall CloseHandle(void *handle);                  // 0x3685b4 (__imp__CloseHandle@4)
+int __stdcall CloseHandle(void *handle);                  // 0x3685b4 (__imp__CloseHandle@4)
 extern const char g_netTransSourceFile[];                                       // 0x2117a4: "D:\\Dev\\Projects\\DarkReign\\ActivLink\\Net_trans.c"
 
 // Unbound Win32 IAT imports (proposed bindings):
-__declspec(dllimport) void *__stdcall CreateFileA(
+void *__stdcall CreateFileA(
     const char *lpFileName,
     unsigned long dwDesiredAccess,
     unsigned long dwShareMode,
@@ -34,10 +34,10 @@ __declspec(dllimport) void *__stdcall CreateFileA(
     unsigned long dwCreationDisposition,
     unsigned long dwFlagsAndAttributes,
     void *hTemplateFile);                                                       // 0x36856c (__imp__CreateFileA@28)
-__declspec(dllimport) unsigned long __stdcall GetFileSize(
+unsigned long __stdcall GetFileSize(
     void *hFile,
     unsigned long *lpFileSizeHigh);                                             // 0x368570 (__imp__GetFileSize@8)
-__declspec(dllimport) int __stdcall ReadFile(
+int __stdcall ReadFile(
     void *hFile,
     void *lpBuffer,
     unsigned long nNumberOfBytesToRead,

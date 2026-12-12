@@ -3,7 +3,7 @@
 // Source unit evidence: surrounding functions in 0x3eda0..0x3fea0 reference
 // "D:\\Dev\\Projects\\DarkReign\\Utils.c".
 
-#include <io.h>
+#include "win32_shims/io.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

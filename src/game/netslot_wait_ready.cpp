@@ -5,7 +5,7 @@
 // Returns 1 when all player slots are ready, or 0 on timeout.
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 void __fastcall Net_Pump();                // 0x18caa0
 int __fastcall NetSlot_IsPlayer(int slot); // 0x18ff00
 extern int g_netSlotSyncReceived[8];              // 0x3134f8

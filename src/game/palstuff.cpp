@@ -3,7 +3,7 @@
 #include "palette_intensity.h"
 
 #include <fcntl.h>
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 #include <sys/stat.h>
 

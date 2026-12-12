@@ -50,7 +50,7 @@ extern "C" {
 void __fastcall Game_Assert(int line, const char *file, const char *expr);
 void __fastcall IgiZone_Invalidate(int zoneId);
 void __fastcall provisional_sub_56590(TrailListView *trail);
-int __fastcall provisional_sub_56630(TrailListView *trail, int a2, int a3, int a4, int a5);
+void *__fastcall provisional_sub_56630(TrailListView *trail, int *, int *, int *, int *);
 void __fastcall Gamemsg_Play(void *effect);
 int __fastcall Random_NextClockSeeded(int range);
 void __fastcall f_ade00(int mode);

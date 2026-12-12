@@ -1,3 +1,4 @@
+#include "font_draw.h"
 // Retail RVA 0x17a630 (506 B), GOG 2.1.0.46 DKREIGN.EXE (Shell\shell.c).
 // Queue provisional symbol: provisional_sub_17a630.
 // Draws the CD-enforcement overlay box and localized error message for the given enforcement mode.
@@ -41,17 +42,8 @@ void __fastcall Graph_FillBitmapRect(
     int bottom,
     int clip);
 unsigned __fastcall provisional_sub_40dd0(const char *key, char *destination, int capacity, int reportMissing);
-void __fastcall provisional_sub_5a900(
-    int x,
-    int y,
-    const char *text,
-    int arg4,
-    int arg5,
-    void *paletteRemap,
-    int arg7,
-    int arg8);
 
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 }
 
 extern const char *g_errorFile;

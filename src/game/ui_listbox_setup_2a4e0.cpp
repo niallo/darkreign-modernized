@@ -1,3 +1,4 @@
+#include "igi_list_draw.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0x2a4e0, 0x2a687) (423 bytes).
 // Igidisp.c text-file list box setup routine (provisional_sub_2a4e0).
 // If zoneId is currently active, tears down zone 3's existing list box and clears
@@ -49,7 +50,6 @@ unsigned char __fastcall provisional_Igizone_066b80(int zoneId); // RVA 0x66b80
 void __fastcall IgiZone_SetStatus(int zoneId, int status); // RVA 0x66ad0
 int __fastcall Font_GetHeight(int fontIndex); // RVA 0x5abf0
 int __fastcall Font_MeasureText(const char *text, int fontIndex); // RVA 0x5a6b0
-void __fastcall Igidisp_DrawTextListItem(int, int, int, int, void *, int, int, int); // RVA 0x2a3c0
 Slist * __fastcall ListBox_Create(int left, int top, int right, int bottom,
                                   int style, int itemHeight,
                                   void *drawCallback, void *cleanupCallback); // RVA 0x34c00

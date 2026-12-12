@@ -3,7 +3,7 @@
 
 extern "C" {
 
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void); // RVA 0x368830 (__imp__timeGetTime@0)
+unsigned long __stdcall timeGetTime(void); // RVA 0x368830 (__imp__timeGetTime@0)
 
 int __fastcall NetSession_IsActive(void); // RVA 0x18d400
 void __fastcall Orders_QueueQuit(int team, int targetMode, int reason); // RVA 0xd68b0

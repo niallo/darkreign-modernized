@@ -21,11 +21,11 @@ enum {
 };
 
 static __inline int Redwin_SendControlMessage(RedwinControlBase *target,
-                                              unsigned long message,
-                                              unsigned long param1,
-                                              unsigned long param2,
-                                              unsigned long param3,
-                                              unsigned long param4)
+                                              dr_uptr message,
+                                              dr_uptr param1,
+                                              dr_uptr param2,
+                                              dr_uptr param3,
+                                              dr_uptr param4)
 {
     if (target != 0 && target->handler != 0) {
         return target->handler(target, message, param1, param2, param3, param4);
@@ -44,27 +44,27 @@ extern void *g_redwinScrollBarGraphic;// RVA 0x20f090 (_g_redwinScrollBarGraphic
 
 void __fastcall Redwin_DrawControl(void *control); // RVA 0x188e90 (@Redwin_DrawControl@4)
 
-void *__fastcall RedWin_CreateControl(unsigned long classTag,
+void *__fastcall RedWin_CreateControl(dr_uptr classTag,
                                       void *parent,
                                       int style,
                                       int x,
                                       int y,
                                       int width,
                                       int height,
-                                      unsigned long param1,
-                                      unsigned long param2,
-                                      unsigned long param3,
-                                      unsigned long param4); // RVA 0x18ae70 (@RedWin_CreateControl@44)
+                                      dr_uptr param1,
+                                      dr_uptr param2,
+                                      dr_uptr param3,
+                                      dr_uptr param4); // RVA 0x18ae70 (@RedWin_CreateControl@44)
 
 void *__fastcall Redwin_FindChunk(void *resource,
                                   unsigned long chunkTag); // RVA 0x18c360 (@Redwin_FindChunk@8)
 
 int __fastcall Redwin_ScrollControlProc(void *controlInstance,
-                                        unsigned long message,
-                                        unsigned long param1,
-                                        unsigned long param2,
-                                        unsigned long param3,
-                                        unsigned long param4)
+                                        dr_uptr message,
+                                        dr_uptr param1,
+                                        dr_uptr param2,
+                                        dr_uptr param3,
+                                        dr_uptr param4)
 {
     RedwinScrollControl *scroll = (RedwinScrollControl *)controlInstance;
 
@@ -90,11 +90,11 @@ int __fastcall Redwin_ScrollControlProc(void *controlInstance,
             0,
             0,
             0);
-        scroll->header.controlSlots[0] = (unsigned long)upButton;
+        scroll->header.controlSlots[0] = (dr_uptr)upButton;
         Redwin_SendControlMessage(
             upButton,
             REDWIN_CORE_MSG_SET_APPEAR,
-            (unsigned long)pixelChunk,
+            (dr_uptr)pixelChunk,
             0,
             0,
             (unsigned long)(g_redwinScrollStepHeight << 16));
@@ -111,11 +111,11 @@ int __fastcall Redwin_ScrollControlProc(void *controlInstance,
             0,
             0,
             0);
-        scroll->header.controlSlots[2] = (unsigned long)downButton;
+        scroll->header.controlSlots[2] = (dr_uptr)downButton;
         Redwin_SendControlMessage(
             downButton,
             REDWIN_CORE_MSG_SET_APPEAR,
-            (unsigned long)pixelChunk,
+            (dr_uptr)pixelChunk,
             (unsigned long)((g_redwinScrollStepHeight * 3) << 16),
             (unsigned long)((g_redwinScrollStepHeight * 3) << 16),
             (unsigned long)((g_redwinScrollStepHeight * 4) << 16));
@@ -135,7 +135,7 @@ int __fastcall Redwin_ScrollControlProc(void *controlInstance,
         Redwin_SendControlMessage(
             grabControl,
             REDWIN_CORE_MSG_SET_APPEAR,
-            (unsigned long)pixelChunk,
+            (dr_uptr)pixelChunk,
             (unsigned long)((g_redwinScrollStepHeight * 2) << 16),
             (unsigned long)((g_redwinScrollStepHeight * 2) << 16),
             (unsigned long)((g_redwinScrollStepHeight * 2) << 16));

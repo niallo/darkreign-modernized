@@ -8,8 +8,8 @@ struct AiTeamReleaseView {
     int teamNumber;                     // +0x00
     int field04;                        // +0x04
     LinkList list08;                    // +0x08 (LP64: 8..47)
-    LinkList list1c;                    // +0x1c (LP64: 48..87)
-    LinkList list30;                    // +0x30 (LP64: 88..127)
+    LinkList unassignedSquads;                    // +0x1c (LP64: 48..87)
+    LinkList activeSquads;                    // +0x30 (LP64: 88..127)
     int nextSquadId;                    // +0x44 (LP64: 128)
     void *field48;                      // +0x48 (LP64: 136..143)
     unsigned char pad4c[208 - 144];
@@ -58,7 +58,6 @@ static inline void release_auxiliary(AiTeamReleaseView *team) {
         }
     }
     NR_FreeMatrix(team->grid, 0, team->gridRows - 1, 0, team->gridCols - 1);
-    AiSquadPlan_Cleanup(team);
 }
 
 extern "C" void __fastcall provisional_Ai_team_c_routine_at_0x77960(AiTeamReleaseView *team) {
@@ -67,25 +66,27 @@ extern "C" void __fastcall provisional_Ai_team_c_routine_at_0x77960(AiTeamReleas
     if (!team) Game_Assert(442, data_1e86fc, data_1e86f0);
     provisional_sub_4f460(team);
     provisional_src_ai_match_cpp_routine_at_0x5baf0(team);
-    release_auxiliary(team);
+    AiSquadPlan_Cleanup(team);
     provisional_Aibuild_c_routine_at_0x4f6f0(team);
     if (team->field48) team->field48 = 0;
     trace(data_1e8720, 466, data_1e8744);
-    for (int i = 0; i < static_cast<int>(team->list1c.count); ++i)
-        Squad_Delete(List_At(&team->list1c, i));
+    // GroupUnassignedUnitsIntoSquads indexes a subset of the squads created
+    // by Squad_Create. Plan cleanup can already have deleted those entries.
     trace(data_1e876c, 476, data_1e8790);
-    List_Clear(&team->list1c);
+    List_Clear(&team->unassignedSquads);
     trace(data_1e87d0, 478, data_1e87f4);
     List_Clear(&team->list08);
     trace(data_1e8830, 483, data_1e8854);
     trace(data_1e8878, 487, data_1e889c);
-    for (int i = 0; i < static_cast<int>(team->list30.count); ++i) {
-        Squad_Delete(List_At(&team->list30, i));
+    // Squad_Delete removes itself from activeSquads and detaches its grid
+    // partner. Keep the grid alive until the owning list has drained.
+    while (team->activeSquads.count) {
+        Squad_Delete(List_At(&team->activeSquads, 0));
         g_reportFile = data_1e88cc;
         g_reportLine = 491;
         Game_Report(4, data_1e88f0, team->teamNumber);
     }
-    List_Clear(&team->list30);
+    release_auxiliary(team);
     trace(data_1e8910, 496, data_1e8934);
     void *teamPtr = team;
     Game_FreeSlot(&teamPtr);

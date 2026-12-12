@@ -1,11 +1,8 @@
 // LP64 override for src/recovery_16d80.cpp (IgiInit_Close).
 // Uses full LP64 24-byte UnitList layout for g_igiUnitGroups[10].
 
-struct IgiUnitList {
-    void *head;
-    void *tail;
-    int count;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 extern "C" {
     extern int g_igiInitialized;

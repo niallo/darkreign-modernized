@@ -4,7 +4,6 @@
 extern "C" {
 int g_errorNoteCount = 0;
 char g_errorNotes[3][1024];
-va_list g_errorNoteArguments;
 }
 
 extern "C" int __cdecl Game_AppendErrorNote(const char *format, ...) {
@@ -14,10 +13,8 @@ extern "C" int __cdecl Game_AppendErrorNote(const char *format, ...) {
 
     va_list arguments;
     va_start(arguments, format);
-    g_errorNoteArguments = arguments;
-    vsprintf(g_errorNotes[count], format, arguments);
+    vsnprintf(g_errorNotes[count], sizeof(g_errorNotes[count]), format, arguments);
     va_end(arguments);
-    g_errorNoteArguments = 0;
     ++g_errorNoteCount;
     return 1;
 }

@@ -7,7 +7,7 @@
 extern "C" {
 extern void *g_shellWaitThreadHandle;
 extern unsigned char g_shellWaitCleanupFlags; /* RVA 0x30fbc8 */
-__declspec(dllimport) int __stdcall CloseHandle(void *handle);
+int __stdcall CloseHandle(void *handle);
 }
 
 extern "C" void __cdecl ShellWait_CloseThreadHandleOnce(void) {

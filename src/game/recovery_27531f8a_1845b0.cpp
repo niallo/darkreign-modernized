@@ -32,7 +32,7 @@ int __fastcall provisional_sub_40dd0(const char *key, char *outBuffer, int maxLe
 
 // RVA 0x179540 (@Shell_BaseWindowProc@24)
 int __fastcall Shell_BaseWindowProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
 
 // RVA 0x179940 (@Shell_SelectMission@8)
 void __fastcall Shell_SelectMission(int missionIndex, int sideId);
@@ -117,7 +117,7 @@ static inline ExpansionMissionControl *Shell_CreateMainTextButtonInline(
 
 extern "C" int __fastcall Shell_ExpansionMissionsDialogProc(
     ShellExpansionDialogWindow *window,
-    unsigned long msg,
+    dr_uptr msg,
     dr_iptr p1,
     dr_iptr p2,
     dr_iptr p3,

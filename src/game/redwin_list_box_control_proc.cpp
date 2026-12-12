@@ -55,27 +55,27 @@ void __fastcall Redwin_EnumerateFiles(
 
 int __fastcall Redwin_ScrollBoxControlProc(
     void *control,
-    unsigned long message,
-    unsigned long param1,
-    unsigned long param2,
-    unsigned long param3,
-    unsigned long param4); // RVA 0x18a6a0 (@Redwin_ScrollBoxControlProc@24)
+    dr_uptr message,
+    dr_uptr param1,
+    dr_uptr param2,
+    dr_uptr param3,
+    dr_uptr param4); // RVA 0x18a6a0 (@Redwin_ScrollBoxControlProc@24)
 
 int __fastcall Redwin_DefaultControlProc(
     void *control,
-    unsigned long message,
-    unsigned long param1,
-    unsigned long param2,
-    unsigned long param3,
-    unsigned long param4); // RVA 0x189030 (@Redwin_DefaultControlProc@24)
+    dr_uptr message,
+    dr_uptr param1,
+    dr_uptr param2,
+    dr_uptr param3,
+    dr_uptr param4); // RVA 0x189030 (@Redwin_DefaultControlProc@24)
 
 static inline void Redwin_DispatchControlMessage(
     RedwinControlNode *target,
-    unsigned long message,
-    unsigned long param1,
-    unsigned long param2,
-    unsigned long param3,
-    unsigned long param4) {
+    dr_uptr message,
+    dr_uptr param1,
+    dr_uptr param2,
+    dr_uptr param3,
+    dr_uptr param4) {
     if (target != 0 && target->handler != 0) {
         target->handler(target, message, param1, param2, param3, param4);
     }
@@ -83,11 +83,11 @@ static inline void Redwin_DispatchControlMessage(
 
 int __fastcall Redwin_ListBoxControlProc(
     void *controlInstance,
-    unsigned long message,
-    unsigned long param1,
-    unsigned long param2,
-    unsigned long param3,
-    unsigned long param4) {
+    dr_uptr message,
+    dr_uptr param1,
+    dr_uptr param2,
+    dr_uptr param3,
+    dr_uptr param4) {
     RedwinListBoxControl *control = (RedwinListBoxControl *)controlInstance;
 
     switch (message & 0xffff) {

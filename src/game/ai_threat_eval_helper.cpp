@@ -1,3 +1,4 @@
+#include "pending_event.h"
 #include "dr_types.h"
 // Reconstructed from GOG 2.1.0.46 DKREIGN.EXE RVA [0x18aff0, 0x18b3c4) (980 bytes).
 // Original unit: D:\Dev\Projects\DarkReign\Shell\redwin.c (adjacent to RedWin_CreateControl
@@ -19,7 +20,7 @@ struct RedwinControlInstance {
     int style;                            // +0x20 (bit 0 = non-interactive / hit-test disabled)
     uint32_t reserved18;                  // +0x24
     void *stateFlags;                     // +0x28 (RedwinControlBase::userData)
-    unsigned long focusFlags;             // +0x30 (RedwinControlBase::fontHandle)
+    dr_uptr focusFlags;             // +0x30 (RedwinControlBase::fontHandle)
     short outlineColor;                   // +0x38
     short reserved26;                     // +0x3a
     short highlightColor;                 // +0x3c
@@ -38,12 +39,12 @@ struct RedwinControlInstance {
     int modalResultPad;                   // +0x8c
     RedwinControlProc handler;            // +0x90
 #else
-    unsigned long classTag;               // +0x0c
-    unsigned long reserved10;             // +0x10
+    dr_uptr classTag;               // +0x0c
+    dr_uptr reserved10;             // +0x10
     int style;                            // +0x14 (bit 0 = non-interactive / hit-test disabled)
-    unsigned long reserved18;             // +0x18
+    dr_uptr reserved18;             // +0x18
     unsigned long stateFlags;             // +0x1c
-    unsigned long focusFlags;             // +0x20
+    dr_uptr focusFlags;             // +0x20
     short outlineColor;                   // +0x24
     short reserved26;                     // +0x26
     short highlightColor;                 // +0x28
@@ -66,19 +67,9 @@ struct RedwinControlInstance {
 DR_I386_SIZE_CHECK(DrRedwinControlInstanceSizeCheck, sizeof(RedwinControlInstance) == 0x68);
 
 #include <stdint.h>
-struct RedwinPendingEvent {
-    uint32_t flags;                       // +0x00 (0x80 = key press)
-    int32_t x;                            // +0x04
-    int32_t y;                            // +0x08
-    uint32_t mouseWord;                   // +0x0c
-    uint8_t ascii;                        // +0x10
-    int32_t scanCode;                     // +0x14
-    uint32_t modifiers;                   // +0x18
-    uint32_t mouseButtonEvent;            // +0x1c
-    RedwinPendingEvent *next;             // +0x20
-};
+static_assert(offsetof(RedwinControlInstance, modalResult) == 0x88);
+static_assert(offsetof(RedwinControlInstance, handler) == 0x90);
 
-DR_I386_SIZE_CHECK(DrRedwinPendingEventSizeCheck, sizeof(RedwinPendingEvent) == 36);
 
 enum {
     REDWIN_MSG_LBUTTONDOWN = 0x00000028UL,
@@ -93,14 +84,6 @@ enum {
 
 extern "C" {
 
-// RVA 0x64230 (semantic alias for existing claim @provisional_sub_64230@8)
-void __fastcall Event_CollectPending(RedwinPendingEvent **tail, RedwinPendingEvent **head);
-
-// RVA 0x64520 (@Event_Dequeue@12)
-int __fastcall Event_Dequeue(RedwinPendingEvent **tail,
-                             RedwinPendingEvent **head,
-                             RedwinPendingEvent *event);
-
 // RVA 0x860d0 (@Mouse_SamplePollPoint@12)
 void __fastcall Mouse_SamplePollPoint(int *x, int *y, int *buttons);
 
@@ -114,11 +97,11 @@ extern int dr_platform_should_quit(void);
 
 // RVA 0x188f80 (@Redwin_SendMessage@24)
 int __fastcall Redwin_SendMessage(void *control,
-                                  unsigned long message,
-                                  unsigned long param1,
-                                  unsigned long param2,
-                                  unsigned long param3,
-                                  unsigned long param4);
+                                  dr_uptr message,
+                                  dr_uptr param1,
+                                  dr_uptr param2,
+                                  dr_uptr param3,
+                                  dr_uptr param4);
 
 // RVA 0x188fc0 (unbound; recursive point hit-test over RedWin control tree)
 RedwinControlInstance *__fastcall Redwin_HitTestControl(RedwinControlInstance *control,
@@ -151,11 +134,11 @@ static __inline RedwinControlInstance *Redwin_HitTestControlInline(RedwinControl
 }
 
 static __inline void Redwin_SendMessageInline(RedwinControlInstance *control,
-                                              unsigned long message,
-                                              unsigned long param1,
-                                              unsigned long param2,
-                                              unsigned long param3,
-                                              unsigned long param4) {
+                                              dr_uptr message,
+                                              dr_uptr param1,
+                                              dr_uptr param2,
+                                              dr_uptr param3,
+                                              dr_uptr param4) {
     if (control != 0 && control->handler != 0) {
         control->handler(control, message, param1, param2, param3, param4);
     }
@@ -168,9 +151,9 @@ int __fastcall Redwin_RunModalLoop(RedwinControlInstance *rootControl) {
     int lastMouseX = -1;
     int lastMouseY = -1;
     int lastMouseButtons = 0;
-    RedwinPendingEvent *eventTail = 0;
-    RedwinPendingEvent *eventHead = 0;
-    RedwinPendingEvent event;
+    PendingEvent *eventTail = 0;
+    PendingEvent *eventHead = 0;
+    PendingEvent event;
 
     if (rootControl == 0) {
         return 0;

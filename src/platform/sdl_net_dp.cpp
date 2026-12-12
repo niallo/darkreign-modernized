@@ -1,4 +1,4 @@
-#define DR_PORT_NO_FOPEN_REDIRECT 1
+#include "socket_host.h"
 #include "sdl_net_dp.h"
 
 #include <SDL3/SDL.h>
@@ -7,17 +7,6 @@
 #include <miniupnpc/miniupnpc.h>
 #include <miniupnpc/upnpcommands.h>
 #include <miniupnpc/upnperrors.h>
-
-#include <arpa/inet.h>
-#include <fcntl.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
@@ -36,7 +25,6 @@ namespace {
 
 constexpr int DP_RES_OK = 0;
 constexpr int DP_RES_EMPTY = 2;
-constexpr int DP_RES_FULL = 3;
 constexpr int DP_RES_BADSIZE = 4;
 constexpr int DP_RES_BAD = 5;
 constexpr int DP_RES_HOST_NOT_RESPONDING = 16;
@@ -75,31 +63,28 @@ struct RecvQueueItem {
 };
 
 struct TcpConn {
-    int fd = -1;
+    Socket fd = invalidSocket;
     bool connecting = false;
     std::vector<uint8_t> txBuf;
 };
 
-void configureTcpSocket(int fd) {
-    int flags = fcntl(fd, F_GETFL, 0);
-    if (flags >= 0) {
-        fcntl(fd, F_SETFL, flags | O_NONBLOCK);
-    }
+void configureTcpSocket(Socket fd) {
+    setNonblocking(fd);
     int one = 1;
-    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<char *>(&one), sizeof(one));
 #ifdef SO_NOSIGPIPE
-    setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
+    setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, reinterpret_cast<char *>(&one), sizeof(one));
 #endif
 }
 
 bool tcpFlush(TcpConn *conn) {
-    if (!conn || conn->fd < 0) return false;
+    if (!conn || conn->fd == invalidSocket) return false;
     while (!conn->txBuf.empty()) {
-        ssize_t n = ::send(conn->fd, conn->txBuf.data(), conn->txBuf.size(), 0);
+        ssize_t n = ::send(conn->fd, reinterpret_cast<const char *>(conn->txBuf.data()), conn->txBuf.size(), sendFlags);
         if (n > 0) {
             conn->txBuf.erase(conn->txBuf.begin(), conn->txBuf.begin() + n);
-        } else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
-            if (errno == EINTR) continue;
+        } else if (n < 0 && (wouldBlock() || interrupted())) {
+            if (interrupted()) continue;
             break;
         } else {
             return false;
@@ -109,7 +94,7 @@ bool tcpFlush(TcpConn *conn) {
 }
 
 bool tcpWrite(TcpConn *conn, const void *data, size_t len) {
-    if (!conn || conn->fd < 0) return false;
+    if (!conn || conn->fd == invalidSocket) return false;
     const auto *bytes = static_cast<const uint8_t *>(data);
     conn->txBuf.insert(conn->txBuf.end(), bytes, bytes + len);
     return tcpFlush(conn);
@@ -117,19 +102,19 @@ bool tcpWrite(TcpConn *conn, const void *data, size_t len) {
 
 // Returns >0 bytes read, 0 if would block, -1 on EOF or error.
 int tcpRead(TcpConn *conn, void *dst, size_t cap) {
-    if (!conn || conn->fd < 0) return -1;
+    if (!conn || conn->fd == invalidSocket) return -1;
     for (;;) {
-        ssize_t n = ::recv(conn->fd, dst, cap, 0);
+        ssize_t n = ::recv(conn->fd, static_cast<char *>(dst), cap, 0);
         if (n > 0) return static_cast<int>(n);
         if (n == 0) return -1;  // EOF
-        if (errno == EINTR) continue;
-        if (errno == EAGAIN || errno == EWOULDBLOCK) return 0;
+        if (interrupted()) continue;
+        if (wouldBlock()) return 0;
         return -1;
     }
 }
 
 void tcpDrainAndClose(TcpConn *conn, int maxMs) {
-    if (!conn || conn->fd < 0) return;
+    if (!conn || conn->fd == invalidSocket) return;
     if (maxMs > 0 && !conn->txBuf.empty()) {
         uint64_t deadline = SDL_GetTicks() + static_cast<uint64_t>(maxMs);
         while (!conn->txBuf.empty()) {
@@ -140,11 +125,11 @@ void tcpDrainAndClose(TcpConn *conn, int maxMs) {
             struct pollfd pfd{};
             pfd.fd = conn->fd;
             pfd.events = POLLOUT;
-            ::poll(&pfd, 1, static_cast<int>(deadline - now));
+            pollSockets(&pfd, 1, static_cast<int>(deadline - now));
         }
     }
-    ::close(conn->fd);
-    conn->fd = -1;
+    closeSocket(conn->fd);
+    conn->fd = invalidSocket;
     conn->connecting = false;
     conn->txBuf.clear();
 }
@@ -199,7 +184,7 @@ struct DpContext {
     uint8_t sessionDesc[DP_SESSION_DESC_SIZE] = {};
     bool hasSessionDesc = false;
 
-    int listenFd = -1;
+    Socket listenFd = invalidSocket;
     TcpConn *clientSock = nullptr;
     std::vector<uint8_t> clientRxBuf;
     uint64_t connectStartMs = 0;
@@ -216,7 +201,7 @@ struct DpContext {
     std::mutex ioMu;
     std::thread ioThread;
     std::atomic<bool> ioStop{false};
-    int wakePipe[2] = {-1, -1};
+    Socket wakeSockets[2] = {invalidSocket, invalidSocket};
 
     std::vector<PeerConn> peers;
     std::deque<RecvQueueItem> rxQueue;
@@ -225,6 +210,7 @@ struct DpContext {
 };
 
 struct GlobalNetConfig {
+    bool loopback = false;
     bool isHost = true;
     bool enableUpnp = true;
     uint16_t port = 26214;
@@ -246,22 +232,20 @@ void ensureSdlNetInit() {
 }
 
 std::string detectLocalLanIp() {
-    struct ifaddrs *ifaddr = nullptr;
     std::string best = "127.0.0.1";
-    if (getifaddrs(&ifaddr) == 0 && ifaddr) {
-        for (struct ifaddrs *ifa = ifaddr; ifa != nullptr; ifa = ifa->ifa_next) {
-            if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) continue;
-            if (!(ifa->ifa_flags & IFF_UP) || (ifa->ifa_flags & IFF_LOOPBACK)) continue;
-            char buf[INET_ADDRSTRLEN] = {};
-            const auto *sin = reinterpret_cast<const struct sockaddr_in *>(ifa->ifa_addr);
-            if (inet_ntop(AF_INET, &sin->sin_addr, buf, sizeof(buf))) {
-                best = buf;
-                if (ifa->ifa_name && std::strncmp(ifa->ifa_name, "en", 2) == 0) {
-                    break;
-                }
+    int count = 0;
+    NET_Address **addresses = NET_GetLocalAddresses(&count);
+    if (addresses) {
+        for (int i = 0; i < count; ++i) {
+            const char *ip = NET_GetAddressString(addresses[i]);
+            in_addr parsed{};
+            if (ip && inet_pton(AF_INET, ip, &parsed) == 1 &&
+                (ntohl(parsed.s_addr) >> 24) != 127) {
+                best = ip;
+                break;
             }
         }
-        freeifaddrs(ifaddr);
+        NET_FreeLocalAddresses(addresses);
     }
     return best;
 }
@@ -402,7 +386,7 @@ void upnpStartAsync(UpnpSession &u, uint16_t port, bool enableUpnp) {
 
 bool sendWireMsg(TcpConn *sock, uint8_t msgType, uint16_t idFrom, uint16_t idTo,
                  const void *payload, uint16_t payloadLen) {
-    if (!sock || sock->fd < 0) return false;
+    if (!sock || sock->fd == invalidSocket) return false;
     WireHeader hdr{};
     hdr.msgType = msgType;
     hdr.flags = 0;
@@ -541,15 +525,15 @@ void hostSendWelcome(DpContext *ctx, PeerConn &client) {
 }
 
 void pollHost(DpContext *ctx) {
-    if (ctx->listenFd < 0) return;
+    if (ctx->listenFd == invalidSocket) return;
 
     // Accept all pending incoming TCP connections
     for (;;) {
         struct sockaddr_storage ss{};
         socklen_t slen = sizeof(ss);
-        int cfd = ::accept(ctx->listenFd, reinterpret_cast<struct sockaddr *>(&ss), &slen);
-        if (cfd < 0) {
-            if (errno == EINTR) continue;
+        Socket cfd = ::accept(ctx->listenFd, reinterpret_cast<struct sockaddr *>(&ss), &slen);
+        if (cfd == invalidSocket) {
+            if (interrupted()) continue;
             break;
         }
         configureTcpSocket(cfd);
@@ -774,7 +758,7 @@ void pollClient(DpContext *ctx) {
             struct pollfd pfd{};
             pfd.fd = ctx->clientSock->fd;
             pfd.events = POLLOUT;
-            int prc = ::poll(&pfd, 1, 0);
+            int prc = pollSockets(&pfd, 1, 0);
             if (prc == 0) {
                 if (SDL_GetTicks() - ctx->connectStartMs > 5000) {
                     clientHandleDisconnect(ctx, "Connection timed out");
@@ -783,7 +767,7 @@ void pollClient(DpContext *ctx) {
             }
             int soErr = 0;
             socklen_t soLen = sizeof(soErr);
-            if (prc < 0 || getsockopt(ctx->clientSock->fd, SOL_SOCKET, SO_ERROR, &soErr, &soLen) != 0 || soErr != 0) {
+            if (prc < 0 || getsockopt(ctx->clientSock->fd, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&soErr), &soLen) != 0 || soErr != 0) {
                 clientHandleDisconnect(ctx, "Connection refused or unreachable");
                 return;
             }
@@ -929,9 +913,9 @@ void pollClient(DpContext *ctx) {
 }
 
 void wakeIoThread(DpContext *ctx) {
-    if (!ctx || ctx->wakePipe[1] < 0) return;
+    if (!ctx || ctx->wakeSockets[1] == invalidSocket) return;
     uint8_t b = 1;
-    ssize_t unused = ::write(ctx->wakePipe[1], &b, 1);
+    ssize_t unused = ::send(ctx->wakeSockets[1], reinterpret_cast<const char *>(&b), 1, 0);
     (void)unused;
 }
 
@@ -941,22 +925,22 @@ void ioThreadMain(DpContext *ctx) {
         pfds.clear();
         {
             std::lock_guard<std::mutex> lk(ctx->ioMu);
-            if (ctx->wakePipe[0] >= 0) {
-                pfds.push_back({ctx->wakePipe[0], POLLIN, 0});
+            if (ctx->wakeSockets[0] != invalidSocket) {
+                pfds.push_back({ctx->wakeSockets[0], POLLIN, 0});
             }
             if (ctx->open) {
                 if (ctx->isHost) {
-                    if (ctx->listenFd >= 0) {
+                    if (ctx->listenFd != invalidSocket) {
                         pfds.push_back({ctx->listenFd, POLLIN, 0});
                     }
                     for (const auto &p : ctx->peers) {
-                        if (!p.isLocal && p.sock && p.sock->fd >= 0) {
+                        if (!p.isLocal && p.sock && p.sock->fd != invalidSocket) {
                             short ev = POLLIN;
                             if (!p.sock->txBuf.empty()) ev |= POLLOUT;
                             pfds.push_back({p.sock->fd, ev, 0});
                         }
                     }
-                } else if (ctx->clientSock && ctx->clientSock->fd >= 0) {
+                } else if (ctx->clientSock && ctx->clientSock->fd != invalidSocket) {
                     short ev = ctx->clientSock->connecting ? POLLOUT : POLLIN;
                     if (!ctx->clientSock->txBuf.empty()) ev |= POLLOUT;
                     pfds.push_back({ctx->clientSock->fd, ev, 0});
@@ -965,7 +949,7 @@ void ioThreadMain(DpContext *ctx) {
         }
 
         if (!pfds.empty()) {
-            ::poll(pfds.data(), static_cast<nfds_t>(pfds.size()), 25);
+            pollSockets(pfds.data(), pfds.size(), 25);
         } else {
             SDL_Delay(10);
         }
@@ -974,9 +958,9 @@ void ioThreadMain(DpContext *ctx) {
 
         {
             std::lock_guard<std::mutex> lk(ctx->ioMu);
-            if (ctx->wakePipe[0] >= 0) {
+            if (ctx->wakeSockets[0] != invalidSocket) {
                 uint8_t drain[64];
-                while (::read(ctx->wakePipe[0], drain, sizeof(drain)) > 0) {}
+                while (::recv(ctx->wakeSockets[0], reinterpret_cast<char *>(drain), sizeof(drain), 0) > 0) {}
             }
             if (ctx->open) {
                 if (ctx->isHost) {
@@ -991,12 +975,7 @@ void ioThreadMain(DpContext *ctx) {
 
 void startIoThread(DpContext *ctx) {
     if (!ctx || ctx->ioThread.joinable()) return;
-    if (::pipe(ctx->wakePipe) == 0) {
-        for (int i = 0; i < 2; ++i) {
-            int fl = fcntl(ctx->wakePipe[i], F_GETFL, 0);
-            if (fl >= 0) fcntl(ctx->wakePipe[i], F_SETFL, fl | O_NONBLOCK);
-        }
-    }
+    openWakeSockets(ctx->wakeSockets);
     ctx->ioStop.store(false);
     ctx->ioThread = std::thread(ioThreadMain, ctx);
 }
@@ -1009,9 +988,9 @@ void stopIoThread(DpContext *ctx) {
         ctx->ioThread.join();
     }
     for (int i = 0; i < 2; ++i) {
-        if (ctx->wakePipe[i] >= 0) {
-            ::close(ctx->wakePipe[i]);
-            ctx->wakePipe[i] = -1;
+        if (ctx->wakeSockets[i] != invalidSocket) {
+            closeSocket(ctx->wakeSockets[i]);
+            ctx->wakeSockets[i] = invalidSocket;
         }
     }
 }
@@ -1031,9 +1010,9 @@ void closeDpContext(DpContext *ctx) {
     }
     ctx->peers.clear();
 
-    if (ctx->listenFd >= 0) {
-        ::close(ctx->listenFd);
-        ctx->listenFd = -1;
+    if (ctx->listenFd != invalidSocket) {
+        closeSocket(ctx->listenFd);
+        ctx->listenFd = invalidSocket;
     }
     if (ctx->clientSock) {
         tcpDrainAndClose(ctx->clientSock, 50);
@@ -1054,9 +1033,17 @@ void closeDpContext(DpContext *ctx) {
 }  // namespace
 
 void dr_net_configure_host(uint16_t port, bool enableUpnp) {
+    g_cfg.loopback = false;
     g_cfg.isHost = true;
     g_cfg.port = port ? port : 26214;
     g_cfg.enableUpnp = enableUpnp;
+}
+
+void dr_net_configure_loopback(uint16_t port) {
+    g_cfg.loopback = true;
+    g_cfg.isHost = true;
+    g_cfg.port = port;
+    g_cfg.enableUpnp = false;
 }
 
 void dr_net_configure_join(const char *host, uint16_t port) {
@@ -1193,6 +1180,10 @@ void dr_net_shutdown_all(void) {
     if (g_activeDp) {
         closeDpContext(g_activeDp);
     }
+    if (g_sdlNetInitialized) {
+        NET_Quit();
+        g_sdlNetInitialized = false;
+    }
 }
 
 extern "C" {
@@ -1230,6 +1221,8 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
     if (!ctx) return DP_RES_BAD;
 
     closeDpContext(ctx);
+    ensureSdlNetInit();
+    if (!g_sdlNetInitialized) return DP_RES_BAD;
     ctx->isHost = g_cfg.isHost;
     ctx->port = g_cfg.port;
     ctx->sessionLost = false;
@@ -1247,42 +1240,51 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
     auto joinCb = reinterpret_cast<JoinCallbackFn>(callback);
 
     if (ctx->isHost) {
-        int lfd = ::socket(AF_INET6, SOCK_STREAM, 0);
-        if (lfd >= 0) {
+        Socket lfd = g_cfg.loopback ? invalidSocket : ::socket(AF_INET6, SOCK_STREAM, 0);
+        if (lfd != invalidSocket) {
             int zero = 0;
             int one = 1;
-            setsockopt(lfd, IPPROTO_IPV6, IPV6_V6ONLY, &zero, sizeof(zero));
-            setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+            setsockopt(lfd, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<char *>(&zero), sizeof(zero));
+            setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<char *>(&one), sizeof(one));
             struct sockaddr_in6 addr6{};
             addr6.sin6_family = AF_INET6;
             addr6.sin6_addr = in6addr_any;
             addr6.sin6_port = htons(ctx->port);
             if (::bind(lfd, reinterpret_cast<struct sockaddr *>(&addr6), sizeof(addr6)) != 0) {
-                ::close(lfd);
-                lfd = -1;
+                closeSocket(lfd);
+                lfd = invalidSocket;
             }
         }
-        if (lfd < 0) {
+        if (lfd == invalidSocket) {
             lfd = ::socket(AF_INET, SOCK_STREAM, 0);
-            if (lfd >= 0) {
+            if (lfd != invalidSocket) {
                 int one = 1;
-                setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+                setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<char *>(&one), sizeof(one));
                 struct sockaddr_in addr4{};
                 addr4.sin_family = AF_INET;
-                addr4.sin_addr.s_addr = htonl(INADDR_ANY);
+                addr4.sin_addr.s_addr = htonl(g_cfg.loopback ? INADDR_LOOPBACK : INADDR_ANY);
                 addr4.sin_port = htons(ctx->port);
                 if (::bind(lfd, reinterpret_cast<struct sockaddr *>(&addr4), sizeof(addr4)) != 0) {
-                    ::close(lfd);
-                    lfd = -1;
+                    closeSocket(lfd);
+                    lfd = invalidSocket;
                 }
             }
         }
-        if (lfd < 0 || ::listen(lfd, 16) != 0) {
-            if (lfd >= 0) ::close(lfd);
+        if (lfd == invalidSocket || ::listen(lfd, 16) != 0) {
+            if (lfd != invalidSocket) closeSocket(lfd);
             ctx->lastError = std::string("Failed to bind TCP port ") + std::to_string(ctx->port) +
-                             ": " + std::strerror(errno);
+                             ": " + socketErrorText();
             std::fprintf(stderr, "[sdl_net_dp] %s\n", ctx->lastError.c_str());
             return DP_RES_BAD;
+        }
+        if (ctx->port == 0) {
+            sockaddr_in bound{};
+            socklen_t length = sizeof(bound);
+            if (getsockname(lfd, reinterpret_cast<sockaddr *>(&bound), &length) != 0) {
+                closeSocket(lfd);
+                return DP_RES_BAD;
+            }
+            ctx->port = ntohs(bound.sin_port);
         }
         configureTcpSocket(lfd);
         ctx->listenFd = lfd;
@@ -1292,12 +1294,12 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
         ctx->localPlayerId = 1;
         ctx->nextPlayerId = 2;
         uint16_t one = 1;
-        std::memcpy(ctx->sessionDesc + 0x0f, &one, 2);
+        std::memcpy(ctx->sessionDesc + 0x0f, reinterpret_cast<char *>(&one), 2);
 
         std::fprintf(stderr, "[sdl_net_dp] Host listening on TCP port %u (TCP_NODELAY + IO thread)\n",
                      static_cast<unsigned>(ctx->port));
         startIoThread(ctx);
-        upnpStartAsync(ctx->upnp, ctx->port, g_cfg.enableUpnp);
+        if (!g_cfg.loopback) upnpStartAsync(ctx->upnp, ctx->port, g_cfg.enableUpnp);
 
         if (joinCb) {
             unsigned long timeout = 0;
@@ -1320,28 +1322,28 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
         return DP_RES_BAD;
     }
 
-    int cfd = -1;
+    Socket cfd = invalidSocket;
     bool isConnecting = false;
     for (struct addrinfo *ai = res; ai; ai = ai->ai_next) {
         cfd = ::socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
-        if (cfd < 0) continue;
+        if (cfd == invalidSocket) continue;
         configureTcpSocket(cfd);
         int rc = ::connect(cfd, ai->ai_addr, ai->ai_addrlen);
         if (rc == 0) {
             isConnecting = false;
             break;
         }
-        if (errno == EINPROGRESS) {
+        if (connectPending()) {
             isConnecting = true;
             break;
         }
-        ::close(cfd);
-        cfd = -1;
+        closeSocket(cfd);
+        cfd = invalidSocket;
     }
     ::freeaddrinfo(res);
 
-    if (cfd < 0) {
-        ctx->lastError = std::string("TCP connect failed: ") + std::strerror(errno);
+    if (cfd == invalidSocket) {
+        ctx->lastError = std::string("TCP connect failed: ") + socketErrorText();
         std::fprintf(stderr, "[sdl_net_dp] %s\n", ctx->lastError.c_str());
         return DP_RES_BAD;
     }

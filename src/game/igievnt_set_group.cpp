@@ -54,9 +54,8 @@ struct IgiUnit {
     unsigned char groupMembership[UNITS_IGIGROUPS];  // +0x2dc..+0x2e5
 };
 
-struct IgiUnitList {
-    unsigned long words[3];                          // 12 bytes
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct IgiUnitListIterator {
     unsigned char raw[0x40];                         // 64 bytes

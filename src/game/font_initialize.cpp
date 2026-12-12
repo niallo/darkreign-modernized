@@ -2,7 +2,7 @@
 #include "game_error.h"
 
 #include <limits.h>
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 struct FontBytePair {
     unsigned char first;
@@ -240,7 +240,7 @@ extern "C" void __fastcall Font_DrawDigits(int x, int y, const unsigned char *te
 
 extern "C" unsigned __fastcall Font_LoadBitmapSlot(const char *path, int index) ;
 
-#include <io.h>
+#include "win32_shims/io.h"
 
 extern "C" {
 extern char g_graphicsPath[];

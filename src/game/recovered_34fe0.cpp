@@ -1,4 +1,4 @@
-#include <io.h>
+#include "win32_shims/io.h"
 #include <string.h>
 #include "game_report.h"
 // Provisional routine and helper names. ECX/EDX and RET evidence supports
@@ -9,8 +9,7 @@ char *__fastcall String_CopyBounded(char *, const char *, unsigned);
 char *__fastcall String_AppendBounded(char *, const char *, unsigned);
 void __fastcall provisional_sub_6ac30(void *);
 void __fastcall Path_JoinParts(char *, const char *, const char *, const char *, const char *, const char *);
-int __fastcall Save_HasHeaderArgument(char *);
-int __fastcall Save_IsValidFile(char *);
+int __fastcall Save_IsValidFile(const char *);
 void __fastcall Slist_AddItem(ProvisionalList *, int, char *, char *, int, int);
 extern char retail_source_path_001d25f4[];
 char wildcard_1d25ec[] = "\\*.*";
@@ -27,7 +26,7 @@ int __fastcall provisional_Slist_c_routine_at_0x34fe0(ProvisionalList *list, con
     String_CopyBounded(pattern, directory, sizeof(pattern));
     String_AppendBounded(pattern, wildcard_1d25ec, sizeof(pattern));
     provisional_sub_6ac30(list->head);
-    long handle = _findfirst(pattern, &entry);
+    intptr_t handle = _findfirst(pattern, &entry);
     if (handle == -1) {
         g_reportFile = retail_source_path_001d25f4;
         g_reportLine = 252;
@@ -49,7 +48,7 @@ int __fastcall provisional_Slist_c_routine_at_0x34fe0(ProvisionalList *list, con
             (extension[3] == 'v' || extension[3] == 'V')) {
             *extension = 0;
             Path_JoinParts(path, directory, entry.name, empty_1d264c, empty_1d2648, suffix_1d2640);
-            if (!Save_HasHeaderArgument(path) && Save_IsValidFile(path))
+            if (Save_IsValidFile(path))
                 Slist_AddItem(list, -6, entry.name, pattern, 0, 0);
         }
     } while (_findnext(handle, &entry) == 0);

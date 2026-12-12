@@ -68,7 +68,7 @@ extern int g_mapWidth;                          // RVA 0x1e5a7c (_data_1e5a7c): 
 extern int g_mapHeight;                          // RVA 0x1e5a80 (_data_1e5a80): map height in tiles
 
 int __fastcall Build_CanPlaceBuilding(PlacementUnit *unit, BuildingDefinition *building,
-                                      int tileX, int tileY, int flags);  // RVA 0xc5c50
+                                      int tileX, int tileY, unsigned char *tileStatusGrid);  // RVA 0xc5c50
 }
 
 extern "C" int __fastcall Unit_HasBuildingPackage(PlacementUnit *unit) {

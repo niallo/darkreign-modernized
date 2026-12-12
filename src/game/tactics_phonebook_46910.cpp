@@ -3,7 +3,7 @@
 // [MultiPlayer.Modem] section of g_tacticsProfilePath.
 // Called from 0x56b5a8, 0x56b6a8, 0x56b84f, 0x56bdbc, and 0x56c54f.
 // Original function name (@Tactics_SaveModemSettings@12) remains provisional.
-#include <windows.h>
+#include "win32_shims/windows.h"
 #include "retail_strings.h"
 
 extern "C" {

@@ -1,3 +1,4 @@
+#include <cstddef>
 // Reconstructed behavioral candidate for 0x91030 (Tfunit.c routine at 0x91030)
 // Target: GOG 2.1.0.46 DKREIGN.EXE [0x91030, 0x93f0c) (11996 bytes)
 // Profile: vc42-squad
@@ -162,6 +163,11 @@ struct UnitType {
 };
 
 extern "C" {
+
+#ifdef DR_PORT_LP64
+// The definition parser and transfer logic must agree on the animation fields.
+static_assert(offsetof(UnitType, transportLoadAngle) == 3996);
+#endif
 
 // Bound globals
 extern const char *g_errorFile;        // 0x318ac4

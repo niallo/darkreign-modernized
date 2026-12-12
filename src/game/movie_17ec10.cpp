@@ -33,11 +33,11 @@ struct ShellMissionRingSlotPos {
 };
 
 extern "C" {
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 
 // RVA 0x188f80 (legacy binding @provisional_sub_188f80@24)
 int __fastcall Redwin_SendMessage(void *control,
-                                  unsigned long message,
+                                  dr_uptr message,
                                   dr_iptr param1,
                                   dr_iptr param2,
                                   dr_iptr param3,

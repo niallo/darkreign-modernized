@@ -3,26 +3,7 @@
 // Resides in the EditBox TU (0x70c20..0x71329) immediately before EditBox_Draw
 // (0x712a0, src/editbox_draw.cpp).
 
-struct EditBuffer {
-    char *text;             // +0x00 (EditBox +0x1c)
-    unsigned short flags;   // +0x04 (EditBox +0x20)
-    unsigned short pad06;   // +0x06 (EditBox +0x22)
-    int maxLen;             // +0x08 (EditBox +0x24)
-    int cursorPos;          // +0x0c (EditBox +0x28)
-    int maxChars;           // +0x10 (EditBox +0x2c)
-    int length;             // +0x14 (EditBox +0x30)
-};
-
-struct EditBox {
-    int left;               // +0x00
-    int y;                  // +0x04
-    int width;              // +0x08
-    int textX;              // +0x0c
-    unsigned char align;    // +0x10 (1=left, 2=right, 4=center)
-    unsigned char pad11[11];// +0x11..0x1b
-    EditBuffer buffer;      // +0x1c..0x33
-    int fontIndex;          // +0x34
-};
+#include "editbox.h"
 
 extern "C" {
 int __fastcall EditBuffer_HandleKey(EditBuffer *buffer, int scanCode,

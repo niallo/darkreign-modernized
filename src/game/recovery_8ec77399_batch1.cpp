@@ -12,7 +12,7 @@
 
 extern "C" {
 void *__fastcall Game_Allocate(unsigned size);
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 
 extern char s_pathFmtThreeParts[];           /* 0x1d45d0: "%sPATH_SEPARATOR%sPATH_SEPARATOR%s" */
 extern char s_pathFmtTwoParts[];             /* 0x1d45f4: "%sPATH_SEPARATOR%s" */

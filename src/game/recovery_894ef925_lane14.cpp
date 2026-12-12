@@ -4,13 +4,14 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include "ui_list_base.h"
+#include "shell.h"
 #include "graph_draw.h"
 
 extern "C" {
 extern void *g_shellCreditsPrimary, *g_shellCreditsExpansion;
 extern void *g_shellCreditsSecondary, *g_shellCreditsAlternate;
 void __fastcall Game_FreeSlot(void **slot);
-int __fastcall Shell_BaseWindowProc(void *, unsigned, int, int, int, int);
+
 extern char g_uiSharedEditText[];
 extern char g_uiFontFormatBuffer[];
 void __fastcall provisional_sub_5a900(int,int,const unsigned char *,int,int,const unsigned char *,const GraphClipRect *,GraphBitmap *);
@@ -23,7 +24,7 @@ extern "C" void __fastcall Shell_FreeCreditsBuffers() {
     if (g_shellCreditsAlternate) Game_FreeSlot(&g_shellCreditsAlternate);
 }
 // provisional_sub_185fc0: message 1 is consumed; all others delegate unchanged.
-extern "C" int __fastcall Shell_CreditsWindowProc(void *window,unsigned message,int a,int b,int c,int d) {
+extern "C" int __fastcall Shell_CreditsWindowProc(void *window, dr_uptr message, dr_iptr a, dr_iptr b, dr_iptr c, dr_iptr d) {
     if ((message & 0xffff)!=1) return Shell_BaseWindowProc(window,message,a,b,c,d);
     return 0;
 }

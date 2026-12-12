@@ -10,7 +10,7 @@ extern unsigned char g_paletteRemaps[]; // SLIB_DAT RVA 0x36a000 (_g_paletteRema
 
 void __fastcall IgiDisp_DrawSelectionMarker(int x, int y, int width, int height,
     int color); // RVA 0x28ec0 (@IgiDisp_DrawSelectionMarker@20)
-void __fastcall EditBox_Draw(void *editBox); // RVA 0x712a0 (@EditBox_Draw@4)
+void __fastcall EditBox_Draw(EditBox *editBox); // RVA 0x712a0 (@EditBox_Draw@4)
 void __fastcall provisional_sub_5a900(int x, int y, const char *text, int limit,
     int fontIndex, const unsigned char *remap, const GraphClipRect *clip,
     GraphBitmap *dest); // RVA 0x5a900 (@Font_DrawText@32)
@@ -26,7 +26,7 @@ extern "C" void __fastcall IgiDisp_DrawEditBoxZone(int zoneId)
         0);
 
     if (zones[zoneId].chat.editing) {
-        EditBox_Draw(zones[zoneId].chat.editBox);
+        EditBox_Draw(&zones[zoneId].chat.editBox);
     } else if (zones[zoneId].chat.text) {
         provisional_sub_5a900(
             zones[zoneId].chat.textX,

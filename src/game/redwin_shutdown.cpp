@@ -21,8 +21,8 @@ struct RedwinFont {
 DR_I386_SIZE_CHECK(RedwinFontSizeCheck, sizeof(RedwinFont) == 0x40c);
 
 typedef int (__fastcall *RedwinControlProc)(void *control,
-    unsigned short message, unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4);
+    unsigned short message, dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4);
 
 struct RedwinControlClass {
     RedwinControlClass *next;

@@ -2,8 +2,8 @@
 // Provisional queue symbol: provisional_sub_178480
 
 extern "C" {
-__declspec(dllimport) int __stdcall SetEvent(void* eventHandle);
-__declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void* handle, unsigned long milliseconds);
+int __stdcall SetEvent(void* eventHandle);
+unsigned long __stdcall WaitForSingleObject(void* handle, unsigned long milliseconds);
 void __fastcall provisional_sub_67270(int cursorId);
 
 extern void* g_shellWaitThread;

@@ -1,5 +1,5 @@
-#include <windows.h>
-#include <io.h>
+#include "win32_shims/windows.h"
+#include "win32_shims/io.h"
 #include "game_error.h"
 
 #include "tactics_report_options.h"
@@ -160,7 +160,7 @@ extern "C" int __fastcall Tactics_LoadConfig(const char *path) {
     return 1;
 }
 
-#include <mmsystem.h>
+#include "win32_shims/mmsystem.h"
 
 extern "C" {
 unsigned __fastcall Timer_GetRate();

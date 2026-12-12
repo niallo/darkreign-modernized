@@ -1,6 +1,8 @@
 #include "state_views.h"
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "mp_menu.h"
+#include "vfs.h"
+#include "header_settings.h"
 #include "sdl_net_dp.h"
 
 #include "aibuild_team_lp64.h"
@@ -130,11 +132,11 @@ void __fastcall Orders_QueueConstructBuilding(int team, unsigned long unitId, in
 void __fastcall provisional_shell_c_routine_at_0x186480(void);  // Shell_InitializeResources
 void __fastcall Shell_ShutdownResources(void);
 void __fastcall Redwin_RestorePalette(void);
-int __fastcall Shell_BaseWindowProc(void *window, unsigned long msg,
+int __fastcall Shell_BaseWindowProc(void *window, dr_uptr msg,
                                     dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
-int __fastcall Redwin_SendMessage(void *control, unsigned long msg,
+int __fastcall Redwin_SendMessage(void *control, dr_uptr msg,
                                   dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
-void *__fastcall RedWin_CreateControl(unsigned long classTag, void *parent, int style,
+void *__fastcall RedWin_CreateControl(dr_uptr classTag, void *parent, int style,
                                       int x, int y, int width, int height,
                                       dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
 int __fastcall Redwin_RunModalLoop(void *rootControl);
@@ -201,21 +203,36 @@ static int countActivePlayerSlots() {
     return n;
 }
 
-static void setupScenarioForMap(const char *mapName) {
-    // Directory kind 2 = MULTI (standard multiplayer skirmish maps)
-    int kind = 2;
+static std::filesystem::path scenarioDirectory(int kind) {
+    char path[260] = {};
+    Path_JoinParts(path, g_scenarioRoot, g_scenarioKindNames[kind], "", "", "");
+    return dr_vfs_resolve_read(path);
+}
+
+// The two menus use the same directory, filename limits and map ordering.
+static std::vector<std::filesystem::path> installedMaps() {
+    std::vector<std::filesystem::path> maps;
     std::error_code ec;
-    char multiDir[260] = {};
-    Path_JoinParts(multiDir, g_scenarioRoot, g_scenarioKindNames[2], "", "", "");
-    std::filesystem::path multiMap = std::filesystem::path(multiDir) / mapName;
-    if (!std::filesystem::is_directory(multiMap, ec)) {
-        // Fallback to SINGLE (kind 0) if user specified a single-player map like Burn
-        char singleDir[260] = {};
-        Path_JoinParts(singleDir, g_scenarioRoot, g_scenarioKindNames[0], "", "", "");
-        if (std::filesystem::is_directory(std::filesystem::path(singleDir) / mapName, ec)) {
-            kind = 0;
-        }
+    for (std::filesystem::directory_iterator it(scenarioDirectory(2), ec), end;
+         !ec && it != end; it.increment(ec)) {
+        if (!it->is_directory(ec)) continue;
+        const auto name = it->path().filename().string();
+        if (name.size() >= sizeof(SaveHeader::name)) continue;
+        const auto base = it->path() / name;
+        if (std::filesystem::is_regular_file(dr_vfs_resolve_read(base.string() + ".scn"), ec) &&
+            std::filesystem::is_regular_file(dr_vfs_resolve_read(base.string() + ".map"), ec))
+            maps.push_back(it->path());
     }
+    std::sort(maps.begin(), maps.end());
+    return maps;
+}
+
+static void setupScenarioForMap(const char *mapName) {
+    std::error_code ec;
+    int kind = 2;
+    if (!std::filesystem::is_directory(scenarioDirectory(2) / mapName, ec) &&
+        std::filesystem::is_directory(scenarioDirectory(0) / mapName, ec))
+        kind = 0;
     g_scenarioDirectoryKind = kind;
     Path_JoinParts(g_scenarioTypeDirectory, g_scenarioRoot, g_scenarioKindNames[kind], "", "", "");
     Tactics_SetScenarioPaths(mapName);
@@ -277,7 +294,8 @@ static int runCliMultiplayer() {
     std::snprintf(g_netSessionLocalPlayerName, 32, "%s", name.c_str());
 
     if (g_cli.isHost) {
-        dr_net_configure_host(g_cli.port, !g_cli.disableUpnp);
+        if (g_cli.loopback) dr_net_configure_loopback(g_cli.port);
+        else dr_net_configure_host(g_cli.port, !g_cli.disableUpnp);
     } else {
         dr_net_configure_join(g_cli.hostAddr.c_str(), g_cli.port);
     }
@@ -598,7 +616,10 @@ void dr_mp_on_tick(void) {
 static void writeMpStateDump() {
     if (g_cli.dumpStatePath.empty()) return;
     FILE *f = std::fopen(g_cli.dumpStatePath.c_str(), "w");
-    if (!f) return;
+    if (!f) {
+        std::perror(g_cli.dumpStatePath.c_str());
+        return;
+    }
     std::fprintf(f, "{\n");
     std::fprintf(f, "  \"gameTick\": %u,\n", g_gameTick);
     std::fprintf(f, "  \"viewTeam\": %d,\n", g_viewTeam);
@@ -782,17 +803,8 @@ static void setNativeTextWithFonts(void *ctrl, const char *text, int normalFont,
 
 static void discoverMultiMaps() {
     g_ui.maps.clear();
-    char multiDir[260] = {};
-    Path_JoinParts(multiDir, g_scenarioRoot, g_scenarioKindNames[2], "", "", "");
-    std::error_code ec;
-    if (std::filesystem::is_directory(multiDir, ec)) {
-        for (const auto &ent : std::filesystem::directory_iterator(multiDir, ec)) {
-            if (ent.is_directory(ec)) {
-                g_ui.maps.push_back(ent.path().filename().string());
-            }
-        }
-        std::sort(g_ui.maps.begin(), g_ui.maps.end());
-    }
+    for (const auto &dir : installedMaps())
+        g_ui.maps.push_back(dir.filename().string());
     if (g_ui.maps.empty()) {
         g_ui.maps.push_back("2ALASKA");
         g_ui.maps.push_back("2FACEOFF");
@@ -811,7 +823,7 @@ static void refreshEntryFields() {
     setNativeText(g_ui.entryStatusText, g_ui.entryStatus.c_str());
 }
 
-static int __fastcall MpEntryDialogProc(DrShellDialogWindow *window, unsigned long msg,
+static int __fastcall MpEntryDialogProc(DrShellDialogWindow *window, dr_uptr msg,
                                         dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4) {
     switch (msg & 0xffffffffUL) {
     case DR_RW_MSG_CREATE: {
@@ -1006,7 +1018,7 @@ static void syncLocalSlotChanges() {
     }
 }
 
-static int __fastcall MpLobbyDialogProc(DrShellDialogWindow *window, unsigned long msg,
+static int __fastcall MpLobbyDialogProc(DrShellDialogWindow *window, dr_uptr msg,
                                         dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4) {
     switch (msg & 0xffffffffUL) {
     case DR_RW_MSG_CREATE: {
@@ -1421,22 +1433,8 @@ static int parseMapMaxPlayers(const std::filesystem::path &mapDir) {
 
 static void discoverSkirmishMaps() {
     g_skirm.maps.clear();
-    char multiDir[260] = {};
-    Path_JoinParts(multiDir, g_scenarioRoot, g_scenarioKindNames[2], "", "", "");
-    std::error_code ec;
-    if (std::filesystem::is_directory(multiDir, ec)) {
-        for (const auto &ent : std::filesystem::directory_iterator(multiDir, ec)) {
-            if (!ent.is_directory(ec)) continue;
-            SkirmishMapInfo info;
-            info.name = ent.path().filename().string();
-            info.maxPlayers = parseMapMaxPlayers(ent.path());
-            g_skirm.maps.push_back(std::move(info));
-        }
-        std::sort(g_skirm.maps.begin(), g_skirm.maps.end(),
-                  [](const SkirmishMapInfo &a, const SkirmishMapInfo &b) {
-                      return a.name < b.name;
-                  });
-    }
+    for (const auto &dir : installedMaps())
+        g_skirm.maps.push_back({dir.filename().string(), parseMapMaxPlayers(dir)});
     if (g_skirm.maps.empty()) {
         g_skirm.maps.push_back({"2ALASKA", 2});
         g_skirm.maps.push_back({"2CANYON", 2});
@@ -1568,7 +1566,7 @@ static void refreshSkirmishUi() {
     }
 }
 
-static int __fastcall SkirmishDialogProc(DrShellDialogWindow *window, unsigned long msg,
+static int __fastcall SkirmishDialogProc(DrShellDialogWindow *window, dr_uptr msg,
                                          dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4) {
     switch (msg & 0xffffffffUL) {
     case DR_RW_MSG_CREATE: {
@@ -1744,6 +1742,17 @@ static int __fastcall SkirmishDialogProc(DrShellDialogWindow *window, unsigned l
     return Shell_BaseWindowProc(window, msg, p1, p2, p3, p4);
 }
 
+// Reserve part of the unused first stats tail in Instant Action headers.
+// The shell needs the starting roster before it loads the scenario and AI.
+struct SkirmishStart {
+    uint32_t signature;
+    uint8_t faction, color, slot, count, credits, rigs, fog;
+    struct { uint8_t faction, color, difficulty; } ai[7];
+};
+static_assert(sizeof(SkirmishStart) == 32);
+static constexpr uint32_t kSkirmishStart = 0x31414b53;
+extern "C" SaveHeaderSettings headerSettings;
+
 static void applySkirmishGameSettings() {
     clampSkirmishConfigToMap();
     const SkirmishMapInfo &map = g_skirm.maps[g_skirm.mapIdx];
@@ -1837,11 +1846,56 @@ static void applySkirmishGameSettings() {
     setupScenarioForMap(map.name.c_str());
     Tactics_ConfigureSinglePlayerLaunch();
 
+    SkirmishStart start{};
+    start.signature = kSkirmishStart;
+    start.faction = g_skirm.humanFaction;
+    start.color = g_skirm.humanColor;
+    start.slot = g_skirm.humanSlot;
+    start.count = g_skirm.aiCount;
+    start.credits = g_skirm.creditsIdx;
+    start.rigs = g_skirm.useThreeRigs;
+    start.fog = g_skirm.fogEnabled;
+    for (int i = 0; i < start.count; ++i) {
+        start.ai[i].faction = g_skirm.ai[i].faction;
+        start.ai[i].color = g_skirm.ai[i].color;
+        start.ai[i].difficulty = g_skirm.ai[i].difficulty;
+    }
+    std::memcpy(headerSettings.stats[0].pad28, &start, sizeof(start));
+
     std::fprintf(stderr,
                  "[skirmish] Configured Instant Action: map=%s humanTeam=%d(side=%d) aiCount=%d credits=%d rigs=%d fog=%d\n",
                  map.name.c_str(), humanTeam, g_skirm.humanFaction,
                  g_skirm.aiCount, credits, g_skirm.useThreeRigs ? 1 : 0,
                  g_skirm.fogEnabled ? 1 : 0);
+}
+
+extern "C" void dr_restore_skirmish(const SaveHeader *header) {
+    if (header->directory != 2 || header->settings.gameType != 0xee) return;
+    SkirmishStart start;
+    std::memcpy(&start, header->settings.stats[0].pad28, sizeof(start));
+    if (start.signature != kSkirmishStart || start.faction > 1 || start.color >= 8 ||
+        !start.count || start.count > 7 || start.credits >= std::size(kSkirmishCreditChoices))
+        return;
+    for (int i = 0; i < start.count; ++i) {
+        if (start.ai[i].faction > 1 || start.ai[i].color >= 8 || start.ai[i].difficulty > 2)
+            return;
+    }
+    discoverSkirmishMaps();
+    for (size_t i = 0; i < g_skirm.maps.size(); ++i) {
+        if (g_skirm.maps[i].name != header->name) continue;
+        g_skirm.mapIdx = static_cast<int>(i);
+        g_skirm.humanFaction = start.faction;
+        g_skirm.humanColor = start.color;
+        g_skirm.humanSlot = start.slot;
+        g_skirm.aiCount = start.count;
+        g_skirm.creditsIdx = start.credits;
+        g_skirm.useThreeRigs = start.rigs;
+        g_skirm.fogEnabled = start.fog;
+        for (int j = 0; j < start.count; ++j)
+            g_skirm.ai[j] = {start.ai[j].faction, start.ai[j].color, start.ai[j].difficulty};
+        applySkirmishGameSettings();
+        return;
+    }
 }
 
 static int runInteractiveSkirmishMenu() {

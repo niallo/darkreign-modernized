@@ -1,3 +1,4 @@
+#include <cstddef>
 #include "state_views.h"
 // Provisional reconstruction of Unitmisc.c routine at RVA 0x6f210 (1702 bytes)
 // Target: GOG 2.1.0.46 DKREIGN.EXE (decoded build/game.pe SHA-256
@@ -27,12 +28,21 @@ struct UnitType6f210 {
     unsigned char unknown00[0xca8];
 #endif
     UnitResourceSpec resources[5]; // +0xca8..+0xce3
+#ifdef DR_PORT_LP64
+    unsigned char unknownCE4[3996 - 3316];
+#else
     unsigned char unknownCE4[0x28c];
+#endif
     int loadFacing;   // +0xf70
     int loadAnim;     // +0xf74
     int unloadFacing; // +0xf78
     int unloadAnim;   // +0xf7c
 };
+
+#ifdef DR_PORT_LP64
+// The definition parser and transfer logic must agree on the animation fields.
+static_assert(offsetof(UnitType6f210, loadFacing) == 3996);
+#endif
 
 typedef UnitPart UnitPart6f210;
 
@@ -164,7 +174,7 @@ void __fastcall provisional_sub_a0e40(Unit6f210 *unit);
 }
 
 static inline void startPartsAnim(Unit6f210 *unit, int anim) {
-    if (!reinterpret_cast<unsigned long>(unit))
+    if (!unit)
         Game_Assert(2751, assertStartFile, assertStartUnit);
     for (UnitPart6f210 *part = unit->parts; part; part = part->next) {
         Anim_Start(part, anim, 0x10000, 2);
@@ -172,7 +182,7 @@ static inline void startPartsAnim(Unit6f210 *unit, int anim) {
 }
 
 static inline int partsAnimReady(Unit6f210 *unit) {
-    if (!reinterpret_cast<unsigned long>(unit))
+    if (!unit)
         Game_Assert(2769, assertReadyFile, assertReadyUnit);
     for (UnitPart6f210 *part = unit->parts; part; part = part->next) {
         if (!UnitPart_GetAnimationStatus(part))
@@ -307,7 +317,7 @@ extern "C" int __fastcall provisional_Unitmisc_c_routine_at_0x6f210(
     if (buildingFullFlag) {
         if (building->type->resources[carriedSlot].unknown08[1] == 0) {
             if (unit->trail->head->field10 == unit->trail->field04) {
-                if (!reinterpret_cast<unsigned long>(unit))
+                if (!unit)
                     Game_Assert(255, assertClearFile, clearOrderUnit);
                 provisional_sub_56590(unit->trail);
                 if (unit->order1Type == 9) {

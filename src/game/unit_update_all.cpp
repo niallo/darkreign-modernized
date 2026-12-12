@@ -3,7 +3,7 @@
 // Uses canonical SquadMember (unit_full.h), UnitType (unit_type.h), TeamData (team_data.h),
 // and g_drTeamArtilleryList[9] for 64-bit LP64 alignment and offsets.
 
-#include <windows.h>
+#include "win32_shims/windows.h"
 
 #include "building_id.h"
 #include "retail_strings.h"

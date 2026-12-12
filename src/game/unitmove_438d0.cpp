@@ -59,7 +59,7 @@ static inline int canEnterTile(SquadMember *unit, int x, int y, int nx, int ny) 
 }
 
 static inline int checkMapCategory(SquadMember *u) {
-    if (!(unsigned long)u)
+    if (!u)
         Game_Assert(426, path_1d578c, condition_1d5788);
     if ((u->flags & 2) && u->moveLevel == 1) {
         unsigned short v = Line_MapElementAt(u->x, u->y, path_1d57b4, 429)->words[6];

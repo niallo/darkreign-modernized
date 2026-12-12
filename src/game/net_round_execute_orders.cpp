@@ -21,7 +21,7 @@ extern "C" int __fastcall NetRound_ExecuteOrders(void)
             NetRoundPlayerBuffer *record = &g_netRoundCurrentData[slot];
             int size = record->size;
             unsigned char *cursor = record->orders;
-            while ((int)((unsigned long)cursor - (unsigned long)record - 4) < size) {
+            while ((int)((dr_uptr)cursor - (dr_uptr)record - 4) < size) {
                 cursor = NetRound_ProcessHelper(NetSlot_GetTeam(slot), cursor);
             }
         }

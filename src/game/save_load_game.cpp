@@ -5,30 +5,13 @@
 #include "retail_strings.h"
 #include "save_type_descriptor.h"
 
-struct SaveHeaderSettings {
-    unsigned char pad00[0x0c];
-    int gameType;              // +0x0c
-    unsigned short missionFlag;// +0x10
-    unsigned char pad12[0x3a6];// +0x12 .. +0x3b7 (total 952 bytes = 0x3b8)
-};
-
-struct SaveHeader {
-    unsigned short major;      // +0x00
-    unsigned short minor;      // +0x02
-    unsigned short argument;   // +0x04
-    unsigned short expansion;  // +0x06
-    unsigned directory;        // +0x08
-    char name[16];             // +0x0c
-    SaveHeaderSettings settings; // +0x1c (952 bytes)
-};
+#include "header_settings.h"
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 
 extern SaveHeader g_saveHeader;
 extern unsigned g_saveFlags;
-extern int g_hasExpansionCd;
-extern int g_hasOriginalCd;
 extern unsigned g_scenarioDirectoryKind;
 extern char g_scenarioBaseName[];
 extern SaveHeaderSettings headerSettings;
@@ -48,28 +31,9 @@ extern const char g_saveLoadCompletedMessage[];
 
 void *__fastcall provisional_sub_325a0();
 int __fastcall CFile_OpenRead(void *file, const char *path);
-int __fastcall CFile_ReadData(void *file, void *buffer, int size);
-unsigned __fastcall ReadWord(void *file);
-unsigned __fastcall BlockChecksum(const void *data, unsigned size);
-void __fastcall Save_LoadBody(void *file);
+int __fastcall Save_LoadBody(void *file, bool validateOnly);
 int __fastcall CFile_Close(void *file);
 void __fastcall provisional_sub_32610(void *file);
-}
-
-static inline int validateHeader(void *file) {
-    CFile_ReadData(file, &g_saveHeader, sizeof(g_saveHeader));
-    unsigned checksum = ReadWord(file);
-    if (BlockChecksum(&g_saveHeader, sizeof(g_saveHeader)) != checksum)
-        return 1;
-    if ((g_saveHeader.expansion && !g_hasExpansionCd) ||
-        (!g_saveHeader.expansion && !g_hasOriginalCd) ||
-        g_saveHeader.major != 3 || g_saveHeader.minor != 7)
-        return 3;
-    if (g_saveHeader.settings.gameType == 0xe7 && g_saveHeader.settings.missionFlag != 0)
-        g_saveHeader.settings.gameType = 0xeb;
-    if (g_saveHeader.settings.gameType < 0xeb || g_saveHeader.settings.gameType > 0xee)
-        return 3;
-    return 0;
 }
 
 extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
@@ -80,19 +44,16 @@ extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
     g_reportLine = 1748;
     Game_Report(4, DR_STR(g_saveLoadStartMessage, "Loading saved game in progress"));
 
-    for (int i = 0; i < 154; ++i) {
-        g_saveTypeDescriptors[i].counts[0] = 0;
-        g_saveTypeDescriptors[i].counts[1] = 0;
-    }
-
-    g_saveFlags |= 2;
-    g_saveFlags &= ~4u;
-    g_saveFlags &= ~8u;
+    Save_ResetTypeCounts();
 
     void *file = provisional_sub_325a0();
     if (file) {
         if (CFile_OpenRead(file, path)) {
-            result = validateHeader(file);
+            result = Save_ReadAndValidateHeader(file);
+            // Reject corrupt snapshots before leaving the current match.
+            if (!result && !loadData && !g_saveHeader.argument && !g_saveHeader.settings.missionFlag &&
+                !Save_LoadBody(file, true))
+                result = 1;
             if (result == 0) {
                 memcpy(&headerSettings, &g_saveHeader.settings, sizeof(headerSettings));
                 if (g_saveHeader.argument == 0 &&
@@ -102,8 +63,7 @@ extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
                         g_reportFile = DR_STR(g_saveLoadDataFile, "D:\\Dev\\Projects\\DarkReign\\Save.c");
                         g_reportLine = 1766;
                         Game_Report(128, DR_STR(g_saveLoadDataMessage, "Actual data load in progress"));
-                        result = 0;
-                        Save_LoadBody(file);
+                        result = Save_LoadBody(file, false) ? 0 : 1;
                         g_saveFlags &= ~8u;
                     } else {
                         g_reportFile = DR_STR(g_saveLoadDeferredFile, "D:\\Dev\\Projects\\DarkReign\\Save.c");

@@ -31,7 +31,7 @@ struct ShellControlNode {
 
 extern "C" {
 // Win32 import: RVA 0x3685ac (__imp__DeleteFileA@4)
-__declspec(dllimport) int __stdcall DeleteFileA(const char *fileName);
+int __stdcall DeleteFileA(const char *fileName);
 
 // Existing claimed callees
 void __fastcall Scenario_SetDirectoryKind(int kind);                         // RVA 0xcd00
@@ -56,7 +56,7 @@ void __fastcall Shell_UpdateScenarioInfo(
     void *sizeControl,
     void *playersControl);                                                   // RVA 0x17bad0
 int __fastcall Redwin_SendMessage(
-    void *control, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);       // RVA 0x188f80
+    void *control, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);       // RVA 0x188f80
 void *__fastcall RedWin_CreateControl(
     unsigned int classTag, void *parent, int style,
     int x, int y, int w, int h,
@@ -169,7 +169,7 @@ static inline void *__fastcall Shell_CreateCustomButton(
 
 extern "C" int __fastcall Shell_CustomGameDialogProc(
     ShellDialogWindow *window,
-    unsigned long message,
+    dr_uptr message,
     dr_iptr p1,
     dr_iptr p2,
     dr_iptr p3,

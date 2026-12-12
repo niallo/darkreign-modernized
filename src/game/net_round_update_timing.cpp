@@ -27,7 +27,7 @@ extern unsigned int round_min;                      // RVA 0x314a2c
 extern unsigned int g_netRoundPrevWaitStarted;     // RVA 0x31591c (proposed binding)
 
 void __fastcall Igievnt_NotifyNetworkEvent(const NetEventInfo *info); // RVA 0xc0580
-__declspec(dllimport) unsigned long __stdcall timeGetTime();          // RVA 0x368830
+unsigned long __stdcall timeGetTime();          // RVA 0x368830
 
 void __fastcall NetRound_UpdateTimingAndResetTimeouts()
 {

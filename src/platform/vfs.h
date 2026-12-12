@@ -11,7 +11,7 @@ void        dr_vfs_set_user_root(const std::string &path);
 std::string dr_vfs_get_data_root();
 std::string dr_vfs_get_user_root();
 
-/* Convert backslashes to '/', strip Windows drive prefix if present, collapse '//'. */
+/* Convert backslashes to '/', preserve Windows drives and UNC prefixes. */
 std::string dr_vfs_normalize_separators(const std::string &raw);
 
 /*
@@ -24,7 +24,7 @@ std::string dr_vfs_resolve_read(const std::string &raw);
 
 /*
  * Resolve a path for writing:
- *   - Absolute POSIX paths return normalized.
+ *   - Paths escaping the profile or targeting managed assets return empty.
  *   - Relative paths route under user_root (preserving existing case-insensitive
  *     matches inside user_root so updates overwrite the same file).
  */

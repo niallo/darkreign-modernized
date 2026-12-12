@@ -33,11 +33,14 @@ Because over three-quarters of the recovered functions compile back to the exact
 
 ---
 
-## 3. Porting to Modern 64-Bit (LP64) & SDL3
+## 3. Porting to 64-bit platforms and SDL3
 
-Compiling 1997 32-bit Windows C++ (`ILP32`, x86, DirectX 3/5) natively for 64-bit Apple Silicon (`LP64`, `arm64`, Metal) required systematic engineering:
+The original Windows i386 engine used 32-bit integers, longs and pointers (ILP32). Apple Silicon and Linux x64 use LP64, where longs and pointers are 64 bits. Windows x64 uses LLP64, where pointers widen and `long` stays 32 bits. All three targets build the same simulation with Clang and C++20.
 
-### 3.1 Strict 64-Bit / LP64 Safety
+### 3.1 Pointer width and data layout
+
+The historical `DR_PORT_LP64` switch enables the wide-pointer layouts on all three targets. Address-sized values use `dr_iptr` and `dr_uptr`. Fixed-width fields keep serialized values consistent across platforms. [Windows and Linux validation](windows-port.md) includes byte comparisons of scripted saves, cross-loading and multiplayer state checks.
+
 - **Zero pointer truncation:** Compiled with `-Werror=pointer-to-int-cast` and `-Werror=int-to-pointer-cast` for the game translation units.
 - **Struct layout & pointer-width adaptation:** Structs containing pointers or `long` fields that widen on LP64 were audited across translation units to eliminate cross-TU layout divergences, detached interior global offsets, and 32-bit stride assumptions.
 - **Sanitizer hardening:** The port is built and tested under Clang's **AddressSanitizer (ASan)** and **UndefinedBehaviorSanitizer (UBSan)** (`./scripts/build_macos.sh --debug --test`) to catch out-of-bounds accesses, uninitialized reads, and alignment issues.
@@ -77,4 +80,4 @@ Automated tests alone cannot catch everything a player notices. Every major area
 - Improving multiplayer usability: TCP `NODELAY`, background I/O threading, live RTT auto-interval tuning, slowdown recovery, and clean disconnect handling.
 
 ### Ongoing Improvements & Contributions
-This repository is intended as a clean, maintainable home for ongoing human-guided improvements, bug fixes, and cross-platform ports (Linux and Windows). If you find a gameplay discrepancy compared to the retail GOG release, please open an issue with the mission/map name, reproduction steps, and `tactics.log`.
+This repository is intended as a clean, maintainable home for ongoing human-guided improvements and bug fixes across macOS, Windows and Linux. If you find a gameplay discrepancy compared to the retail GOG release, please open an issue with the mission/map name, reproduction steps, and `tactics.log`.

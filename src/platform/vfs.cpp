@@ -1,5 +1,6 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "vfs.h"
+#include "game_paths.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -9,6 +10,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -18,16 +20,8 @@ std::string g_data_root;
 std::string g_user_root;
 bool g_user_root_set = false;
 
-std::string default_user_root() {
-    const char *home = getenv("HOME");
-    if (home && home[0] != '\0') {
-        return std::string(home) + "/Library/Application Support/DarkReign";
-    }
-    return ".";
-}
-
 std::string trim_trailing_slashes(std::string p) {
-    while (p.size() > 1 && p.back() == '/') {
+    while (p.size() > 1 && !(p.size() == 3 && p[1] == ':') && p.back() == '/') {
         p.pop_back();
     }
     return p;
@@ -108,24 +102,10 @@ std::string resolve_under_base(const std::string &base, const std::string &rel, 
 }
 
 bool make_dirs_recursive(const std::string &dir) {
-    if (dir.empty() || dir == "/" || dir == ".") {
-        return true;
-    }
-    struct stat st;
-    if (stat(dir.c_str(), &st) == 0) {
-        return S_ISDIR(st.st_mode);
-    }
-
-    size_t slash = dir.find_last_of('/');
-    if (slash != std::string::npos && slash > 0) {
-        if (!make_dirs_recursive(dir.substr(0, slash))) {
-            return false;
-        }
-    }
-    if (mkdir(dir.c_str(), 0755) == 0 || errno == EEXIST) {
-        return true;
-    }
-    return false;
+    if (dir.empty()) return true;
+    std::error_code ec;
+    return std::filesystem::create_directories(dir, ec) ||
+           std::filesystem::is_directory(dir, ec);
 }
 
 } /* namespace */
@@ -145,7 +125,7 @@ std::string dr_vfs_get_data_root() {
 
 std::string dr_vfs_get_user_root() {
     if (!g_user_root_set) {
-        return default_user_root();
+        return defaultUserRoot();
     }
     return g_user_root;
 }
@@ -155,18 +135,13 @@ std::string dr_vfs_normalize_separators(const std::string &raw) {
         return std::string();
     }
 
-    size_t start = 0;
-    if (raw.size() >= 2 && isalpha(static_cast<unsigned char>(raw[0])) && raw[1] == ':') {
-        start = 2;
-    }
-
     std::string out;
-    out.reserve(raw.size() - start);
+    out.reserve(raw.size());
     bool prev_slash = false;
-    for (size_t i = start; i < raw.size(); ++i) {
+    for (size_t i = 0; i < raw.size(); ++i) {
         char c = (raw[i] == '\\') ? '/' : raw[i];
         if (c == '/') {
-            if (!prev_slash) {
+            if (!prev_slash || i == 1) {
                 out.push_back('/');
                 prev_slash = true;
             }
@@ -184,6 +159,7 @@ std::string dr_vfs_resolve_read(const std::string &raw) {
         return norm;
     }
 
+    if (std::filesystem::path(norm).has_root_name()) return norm;
     if (norm[0] == '/') {
         bool found = false;
         return resolve_under_base("/", norm, &found);
@@ -217,13 +193,28 @@ std::string dr_vfs_resolve_write(const std::string &raw) {
         return norm;
     }
 
-    if (norm[0] == '/') {
-        return norm;
+    namespace fs = std::filesystem;
+    const auto root = dr_vfs_get_user_root();
+    if (root.empty()) return {};
+    const auto path = fs::path(norm).lexically_normal();
+    std::error_code ec;
+    const auto profile = fs::weakly_canonical(root, ec);
+    if (ec) return {};
+    const auto candidate = path.has_root_path() ? norm :
+        resolve_under_base(root, path.generic_string(), nullptr);
+    const auto target = fs::weakly_canonical(candidate, ec);
+    if (ec) return {};
+    auto inside = [](const fs::path &file, const fs::path &base) {
+        auto rel = file.lexically_relative(base);
+        return !rel.empty() && *rel.begin() != ".." && !rel.is_absolute();
+    };
+    // The optional managed data directory can itself be below the profile.
+    if (!inside(target, profile)) return {};
+    if (!g_data_root.empty()) {
+        const auto data = fs::weakly_canonical(g_data_root, ec);
+        if (ec || (data != profile && inside(data, profile) && inside(target, data))) return {};
     }
-
-    std::string root = dr_vfs_get_user_root();
-    bool found = false;
-    return resolve_under_base(root, norm, &found);
+    return target.generic_string();
 }
 
 bool dr_vfs_ensure_parent_dirs(const std::string &full_path) {
@@ -241,6 +232,7 @@ extern "C" FILE *dr_vfs_fopen(const char *path, const char *mode) {
     }
     bool is_write = (strchr(mode, 'w') != NULL || strchr(mode, 'a') != NULL || strchr(mode, '+') != NULL);
     std::string resolved = is_write ? dr_vfs_resolve_write(path) : dr_vfs_resolve_read(path);
+    if (resolved.empty()) { errno = EACCES; return nullptr; }
     if (is_write) {
         dr_vfs_ensure_parent_dirs(resolved);
     }

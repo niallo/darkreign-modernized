@@ -39,9 +39,9 @@ extern void *g_netThreadHandle;              // RVA 0x313578 (proposed binding)
 extern NetQueuedPacket *g_netOutgoingQueueHead; // RVA 0x20fb1c
 extern NetQueuedPacket *g_netOutgoingQueueTail; // RVA 0x20fb20
 
-__declspec(dllimport) void *__stdcall CreateEventA(
+void *__stdcall CreateEventA(
     void *lpEventAttributes, int bManualReset, int bInitialState, const char *lpName); // IAT 0x3685f8
-__declspec(dllimport) void *__stdcall CreateThread(
+void *__stdcall CreateThread(
     void *lpThreadAttributes, unsigned long dwStackSize,
     unsigned long (__stdcall *lpStartAddress)(void *),
     void *lpParameter, unsigned long dwCreationFlags,

@@ -2,7 +2,7 @@
 #define DR_PORT_COMPAT_H
 
 /*
- * Force-included compatibility header for native macOS arm64 builds.
+ * Force-included compatibility header for native 64-bit builds.
  * Neutralizes MSVC/i386 calling conventions and attributes, overrides DR_STR
  * so string literals resolve directly without external retail .data bindings,
  * and provides MSVC CRT shims on POSIX.
@@ -27,7 +27,18 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef _WIN32
+#include <io.h>
+#include <direct.h>
+#undef _findfirst
+#undef _findnext
+#endif
 #include "dr_types.h"
+#include "legacy_api.h"
+#if defined(__cplusplus)
+static_assert(sizeof(void *) == 8 && sizeof(dr_iptr) == 8);
+static_assert(sizeof(dr_long32) == 4 && sizeof(dr_ulong32) == 4);
+#endif
 
 /* Neutralize x86/MSVC calling conventions and attributes on non-Windows targets. */
 #ifndef _WIN32
@@ -46,6 +57,7 @@
 #ifndef __declspec
 #define __declspec(x)
 #endif
+#endif
 #ifndef WINAPI
 #define WINAPI
 #endif
@@ -54,7 +66,6 @@
 #endif
 #ifndef APIENTRY
 #define APIENTRY
-#endif
 #endif
 
 /*
@@ -71,7 +82,6 @@
 #endif
 
 /* Minimal Win32 base types for TUs that reference them without <windows.h>. */
-#ifndef _WIN32
 #ifndef DR_PORT_NO_WIN32_TYPES
 typedef uint8_t   BYTE;
 typedef uint16_t  WORD;
@@ -116,7 +126,6 @@ typedef struct tagPOINT {
 } POINT;
 #endif
 #endif /* DR_PORT_NO_WIN32_TYPES */
-#endif /* !_WIN32 */
 
 /* MSVC CRT string and I/O compatibility shims. */
 #ifndef _WIN32
@@ -189,10 +198,6 @@ extern const unsigned short *const _pctype;
 #define _MAX_PATH  260
 #endif
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct _finddata_t {
     unsigned attrib;
     time_t   time_create;
@@ -201,6 +206,12 @@ struct _finddata_t {
     uint32_t size;
     char     name[260];
 };
+
+#endif /* !_WIN32 */
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 char *dr_strlwr(char *s);
 char *dr_strupr(char *s);
@@ -239,6 +250,5 @@ FILE *dr_vfs_fopen(const char *path, const char *mode);
 #define _mkdir     dr_mkdir
 #define _rmdir     dr_rmdir
 
-#endif /* !_WIN32 */
 
 #endif /* DR_PORT_COMPAT_H */

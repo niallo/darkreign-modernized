@@ -14,7 +14,7 @@ struct IgiZoneRecord {
     int type;
     unsigned short lx, ly, rx, ry, value;
     unsigned char flag16, flag17;
-    unsigned long argument;
+    dr_uptr argument;
     void *nextactive;
     void *prevactive;
     union {

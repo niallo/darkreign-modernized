@@ -10,7 +10,7 @@ extern int g_soundCdStopEnabled;
 extern unsigned char g_soundCdPending;
 extern const char g_soundCdStopSource[];
 extern const char g_soundCdStopText[];
-__declspec(dllimport) void __stdcall AIL_redbook_stop(void *redbook);
+void __stdcall AIL_redbook_stop(void *redbook);
 }
 
 static inline void stopCdPlayback() {

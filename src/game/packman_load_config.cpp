@@ -11,7 +11,7 @@ void __fastcall Path_JoinParts(char *destination, const char *root, const char *
                                const char *second, const char *name, const char *extension);
 unsigned __fastcall Packman_LoadArchive(const char *root, const char *name, const PackClass *packClass);
 unsigned __fastcall Packman_ExecuteSetup(const char *root, const char *name);
-__declspec(dllimport) unsigned long __stdcall GetPrivateProfileStringA(
+unsigned long __stdcall GetPrivateProfileStringA(
     const char *, const char *, const char *, char *, unsigned long, const char *);
 
 // Already bound in config/bindings.json (0x1eb5c0, 0x1eb5e4) from inlined Packman_LoadArchiveByClassName (0x87640).

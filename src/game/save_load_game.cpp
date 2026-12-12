@@ -23,7 +23,7 @@ struct SaveHeader {
 };
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 
 extern SaveHeader g_saveHeader;
 extern unsigned g_saveFlags;

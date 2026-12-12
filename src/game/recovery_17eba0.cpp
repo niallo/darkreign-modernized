@@ -17,7 +17,7 @@ extern "C" {
 
     int __fastcall Shell_BaseWindowProc(
         ShellTransitionWindow* window,
-        unsigned long message,
+        dr_uptr message,
         dr_iptr param1,
         dr_iptr param2,
         dr_iptr param3,
@@ -26,7 +26,7 @@ extern "C" {
 
 extern "C" int __fastcall Shell_TransitionDialogProc(
     ShellTransitionWindow* window,
-    unsigned long message,
+    dr_uptr message,
     dr_iptr param1,
     dr_iptr param2,
     dr_iptr param3,

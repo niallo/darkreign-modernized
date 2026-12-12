@@ -111,7 +111,7 @@ void __fastcall IgiEvnt_OnChatEditBox(int event) {
 }
 
 // RVA [0xbdb90,0xbdbe2); queue symbol provisional_sub_bdb90.
-void __fastcall IgiEvnt_InitChatZone(int zoneId, unsigned long argument,
+void __fastcall IgiEvnt_InitChatZone(int zoneId, dr_uptr argument,
     unsigned short x, unsigned short y, unsigned short width,
     unsigned short height, unsigned short value) {
     IgiZone_Init(zoneId, 5, x, y, (unsigned short)(x + width - 1),

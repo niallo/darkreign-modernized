@@ -12,7 +12,7 @@
 
 extern "C" {
 
-__declspec(dllimport) int __cdecl sprintf(char *buf, const char *fmt, ...);
+int __cdecl sprintf(char *buf, const char *fmt, ...);
 
 struct IgiScreenMessage {
     char text[256];

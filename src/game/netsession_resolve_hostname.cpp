@@ -3,7 +3,7 @@
 
 extern "C" {
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 int __cdecl dpResolveHostname(void *dp, const char *hostname, void *addr);
 
 extern void *net_context_20f4f0;

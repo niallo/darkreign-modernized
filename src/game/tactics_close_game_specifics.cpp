@@ -28,7 +28,7 @@ unsigned char __fastcall Sound_HasRedbook();
 void __fastcall Sound_StopCd();
 void __fastcall Mlstring_Close(); // RVA 0x40d10
 void __fastcall Packman_DetachClassArchives(PackClass *archiveClass);
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 }
 extern "C" void __fastcall Tactics_CloseGameSpecifics() {
     g_reportFile = DR_STR(g_tacticsCloseReportFile, "D:\\Dev\\Projects\\DarkReign\\Tactics.c");

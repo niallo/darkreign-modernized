@@ -14,7 +14,7 @@ extern "C" {
 extern UnitFreeListNode *free_units;
 extern int allocated_units;
 void __fastcall Game_FreeSlot(void *slot);
-__declspec(dllimport) int __stdcall AIL_ms_count();
+int __stdcall AIL_ms_count();
 int __fastcall AI_StrengthWeaker(int team, int percentage);
 int __fastcall AI_StrengthGreater(int team, int percentage);
 int __fastcall Endcond_ResetTimerNode(int data, int index);

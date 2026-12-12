@@ -38,10 +38,10 @@ struct RedwinControlInstance {
     int modalResultPad;                   // +0x8c
     RedwinControlProc handler;            // +0x90
 #else
-    unsigned long classTag;               // +0x0c
-    unsigned long reserved10;             // +0x10
+    dr_uptr classTag;               // +0x0c
+    dr_uptr reserved10;             // +0x10
     int style;                            // +0x14 (bit 0 = non-interactive / hit-test disabled)
-    unsigned long reserved18;             // +0x18
+    dr_uptr reserved18;             // +0x18
     unsigned long stateFlags;             // +0x1c
     unsigned long focusFlags;             // +0x20
     short outlineColor;                   // +0x24
@@ -114,11 +114,11 @@ extern int dr_platform_should_quit(void);
 
 // RVA 0x188f80 (@Redwin_SendMessage@24)
 int __fastcall Redwin_SendMessage(void *control,
-                                  unsigned long message,
-                                  unsigned long param1,
-                                  unsigned long param2,
-                                  unsigned long param3,
-                                  unsigned long param4);
+                                  dr_uptr message,
+                                  dr_uptr param1,
+                                  dr_uptr param2,
+                                  dr_uptr param3,
+                                  dr_uptr param4);
 
 // RVA 0x188fc0 (unbound; recursive point hit-test over RedWin control tree)
 RedwinControlInstance *__fastcall Redwin_HitTestControl(RedwinControlInstance *control,
@@ -151,11 +151,11 @@ static __inline RedwinControlInstance *Redwin_HitTestControlInline(RedwinControl
 }
 
 static __inline void Redwin_SendMessageInline(RedwinControlInstance *control,
-                                              unsigned long message,
-                                              unsigned long param1,
-                                              unsigned long param2,
-                                              unsigned long param3,
-                                              unsigned long param4) {
+                                              dr_uptr message,
+                                              dr_uptr param1,
+                                              dr_uptr param2,
+                                              dr_uptr param3,
+                                              dr_uptr param4) {
     if (control != 0 && control->handler != 0) {
         control->handler(control, message, param1, param2, param3, param4);
     }

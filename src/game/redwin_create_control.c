@@ -17,28 +17,28 @@ void __fastcall Game_FreeSlot(void *slot);
 extern RedwinControlClass *g_redwinControlClasses;
 
 static __inline int Redwin_SendControlMessage(RedwinControlBase *control,
-                                              unsigned long message,
-                                              unsigned long param1,
-                                              unsigned long param2,
-                                              unsigned long param3,
-                                              unsigned long param4) {
+                                              dr_uptr message,
+                                              dr_uptr param1,
+                                              dr_uptr param2,
+                                              dr_uptr param3,
+                                              dr_uptr param4) {
     if (control != 0 && control->handler != 0) {
         return control->handler(control, message, param1, param2, param3, param4);
     }
     return -1;
 }
 
-void *__fastcall RedWin_CreateControl(unsigned long classTag,
+void *__fastcall RedWin_CreateControl(dr_uptr classTag,
                                       void *parentPtr,
                                       int style,
                                       int x,
                                       int y,
                                       int width,
                                       int height,
-                                      unsigned long param1,
-                                      unsigned long param2,
-                                      unsigned long param3,
-                                      unsigned long param4) {
+                                      dr_uptr param1,
+                                      dr_uptr param2,
+                                      dr_uptr param3,
+                                      dr_uptr param4) {
     RedwinControlBase *parent = (RedwinControlBase *)parentPtr;
     RedwinControlClass *controlClass = g_redwinControlClasses;
     while (controlClass != 0) {

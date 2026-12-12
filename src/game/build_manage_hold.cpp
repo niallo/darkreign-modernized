@@ -113,7 +113,7 @@ static inline void Build_DestroyHeldUnits(Building *bhold) {
     void *unit;
     int i;
 
-    if (reinterpret_cast<unsigned long>(bhold) == 0) {
+    if (reinterpret_cast<dr_uptr>(bhold) == 0) {
         DR_ASSERT_FILE_AT(
             4277,
             g_buildHoldAssertFile,

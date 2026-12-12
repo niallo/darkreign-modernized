@@ -49,7 +49,7 @@ void __fastcall Build_SetHealth(TfscenBuilding *building, int health);          
 int __fastcall FindBuildingDefinition(const char *typeName);                                  // RVA 0x4090
 int __fastcall NetSession_IsActive(void);                                                     // RVA 0x18d400
 int __fastcall provisional_Build_c_routine_at_0xcde90(
-    TfscenBuildingType *buildingType, int tileX, int tileY, int checkUnits, int checkFog);    // RVA 0xcde90
+    TfscenBuildingType *buildingType, int tileX, int tileY, unsigned char *out, struct Excluded *excluded);    // RVA 0xcde90
 int __fastcall Part_ReserveId(int partId);                                                    // RVA 0x6c190
 TfscenBuilding *__fastcall Build_CreateAt(
     TfscenBuildingType *buildingType, int team, int partId, int tileX, int tileY);            // RVA 0xc5480
@@ -230,7 +230,7 @@ extern "C" int __fastcall Tfscen_ParseAddBuildingAt(
                     tileY);
             }
             if (!provisional_Build_c_routine_at_0xcde90(
-                    &g_gridBuildingTypes[buildingTypeIndex], tileX, tileY, 0, 0)) {
+                    &g_gridBuildingTypes[buildingTypeIndex], tileX, tileY, nullptr, nullptr)) {
                 g_reportFile = DR_STR(
                     g_tfscenSourceFileLine1531,
                     "D:\\Dev\\Projects\\DarkReign\\Tfscen.c");

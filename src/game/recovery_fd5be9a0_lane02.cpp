@@ -42,7 +42,7 @@ extern WeaponRecord *weaponRecords[]; // existing binding RVA 0x21b5d0
 extern unsigned char g_reportMonochrome; // existing binding RVA 0x32771b
 extern unsigned long g_reportStartTick; // existing binding RVA 0x327604
 extern float g_mathZero; // proposed read-only constant binding RVA 0x1b2268
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);
+unsigned long __stdcall timeGetTime(void);
 void __fastcall Save_RegisterPointer(void *slot, const void *value, int tag);
 void __fastcall Sound_ResetState(MessageSoundState *state);
 int __fastcall Key_GetModifiers(void);

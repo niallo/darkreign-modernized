@@ -51,7 +51,7 @@ void __fastcall provisional_sub_5a900(
     int arg7,
     int arg8);
 
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 }
 
 extern const char *g_errorFile;

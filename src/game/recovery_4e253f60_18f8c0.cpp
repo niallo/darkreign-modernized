@@ -7,7 +7,7 @@
 #include "retail_strings.h"
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *handle, unsigned long milliseconds); // IAT RVA 0x368590
+unsigned long __stdcall WaitForSingleObject(void *handle, unsigned long milliseconds); // IAT RVA 0x368590
 
 extern void *net_context_20f4f0;            // RVA 0x20f4f0 (existing binding; ANet dp_t* context)
 extern void *g_netThreadStopEvent;          // RVA 0x312fa8

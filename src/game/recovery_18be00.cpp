@@ -10,8 +10,8 @@ struct MappedFile {
 };
 
 extern "C" {
-__declspec(dllimport) int __stdcall UnmapViewOfFile(const void *baseAddress);
-__declspec(dllimport) int __stdcall CloseHandle(void *handle);
+int __stdcall UnmapViewOfFile(const void *baseAddress);
+int __stdcall CloseHandle(void *handle);
 }
 
 extern "C" void __fastcall MappedFile_Close(MappedFile *self) {

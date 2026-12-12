@@ -18,7 +18,7 @@ struct IgiStdBtnZoneRecord {
     unsigned short value;
     unsigned char dirty;
     unsigned char visible;
-    unsigned long argument;
+    dr_uptr argument;
     IgiStdBtnZoneRecord *nextActive;
     IgiStdBtnZoneRecord *prevActive;
     int btnState;

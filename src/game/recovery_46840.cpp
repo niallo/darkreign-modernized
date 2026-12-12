@@ -9,7 +9,7 @@ extern char g_tacticsProfilePath[];
 extern char g_configKeyPlayerName[];
 extern char g_configSectionMultiPlayer[];
 
-__declspec(dllimport) int __stdcall WritePrivateProfileStringA(
+int __stdcall WritePrivateProfileStringA(
     const char *appName,
     const char *keyName,
     const char *value,

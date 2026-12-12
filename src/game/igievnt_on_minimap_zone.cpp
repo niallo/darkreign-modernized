@@ -42,13 +42,8 @@ struct IgiBuilding {
     int id;                     // +0x4c (LP64: 144)
 };
 
-struct IgiUnitList {
-#ifdef DR_PORT_LP64
-    unsigned char opaque[24];
-#else
-    unsigned char opaque[12];
-#endif
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct MinimapBounds {
     unsigned short x;           // +0x00 (RVA 0x34713c)

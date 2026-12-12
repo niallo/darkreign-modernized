@@ -1,7 +1,7 @@
 extern "C" {
 void *g_soundRedbook;
 
-__declspec(dllimport) void __stdcall AIL_redbook_set_volume(void *redbook, int volume);
+void __stdcall AIL_redbook_set_volume(void *redbook, int volume);
 
 void __fastcall Sound_SetCdVolume(int volume) {
     void *redbook = g_soundRedbook;
@@ -42,10 +42,10 @@ SoundChannel g_soundChannels[8];
 
 void __fastcall Sound_LogStats();
 
-__declspec(dllimport) void __stdcall AIL_release_sample_handle(void *sample);
-__declspec(dllimport) void __stdcall AIL_waveOutClose(void *driver);
-__declspec(dllimport) void __stdcall AIL_redbook_close(void *redbook);
-__declspec(dllimport) void __stdcall AIL_shutdown();
+void __stdcall AIL_release_sample_handle(void *sample);
+void __stdcall AIL_waveOutClose(void *driver);
+void __stdcall AIL_redbook_close(void *redbook);
+void __stdcall AIL_shutdown();
 
 // VC4.2 gives the shutdown path its retail register allocation with this local copy.
 static inline void setCdVolumeInline(int volume) {
@@ -102,13 +102,13 @@ extern const char soundCacheLower[], soundCacheUpper[], soundCorruptFile[];
 extern const char retail_source_path_001d1bf0[], retail_source_path_001d1c34[];
 extern const char retail_source_path_001d1c58[];
 void __fastcall Game_Assert(int, const char *, const char *);
-__declspec(dllimport) unsigned int __stdcall AIL_ms_count();
-__declspec(dllimport) void __stdcall AIL_init_sample(void *);
-__declspec(dllimport) void __stdcall AIL_set_sample_pan(void *, int);
-__declspec(dllimport) int __stdcall AIL_set_sample_file(void *, void *, int);
-__declspec(dllimport) void __stdcall AIL_set_sample_volume(void *, int);
-__declspec(dllimport) void __stdcall AIL_set_sample_loop_count(void *, int);
-__declspec(dllimport) void __stdcall AIL_start_sample(void *);
+unsigned int __stdcall AIL_ms_count();
+void __stdcall AIL_init_sample(void *);
+void __stdcall AIL_set_sample_pan(void *, int);
+int __stdcall AIL_set_sample_file(void *, void *, int);
+void __stdcall AIL_set_sample_volume(void *, int);
+void __stdcall AIL_set_sample_loop_count(void *, int);
+void __stdcall AIL_start_sample(void *);
 
 int __fastcall provisional_sub_33340(int cachepos, PlaybackChannel *channel, int volume,
                                     int owner, int priority, int field10,

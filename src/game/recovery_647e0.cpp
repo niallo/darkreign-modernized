@@ -99,8 +99,8 @@ extern "C" void __fastcall PooledList_FreeItem(PooledList *list, void *item) {
         sizeof(PoolChunk);
     PoolChunk *chunk = (PoolChunk *)pool->chunkList.head;
     while (chunk != 0 &&
-           ((unsigned long)chunk > (unsigned long)item ||
-            (unsigned long)chunk + chunkSize < (unsigned long)item)) {
+           ((dr_uptr)chunk > (dr_uptr)item ||
+            (dr_uptr)chunk + chunkSize < (dr_uptr)item)) {
         chunk = (PoolChunk *)chunk->link.next;
     }
     if (chunk != 0) {

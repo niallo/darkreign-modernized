@@ -3,7 +3,7 @@
 
 extern "C" {
     extern void *g_soundRedbook;
-    __declspec(dllimport) int __stdcall AIL_redbook_volume(void *redbook);
+    int __stdcall AIL_redbook_volume(void *redbook);
 }
 
 extern "C" int __fastcall Sound_GetCdVolume(void) {

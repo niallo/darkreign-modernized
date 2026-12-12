@@ -52,11 +52,8 @@ struct IgiUnit {
     unsigned char teamIndex;
 };
 
-struct IgiUnitList {
-    int count;
-    void *head;
-    void *tail;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct IgiBuildingType {
     int typeId;

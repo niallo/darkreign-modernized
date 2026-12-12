@@ -30,7 +30,7 @@ __declspec(dllimport) int __cdecl _fileno(FILE *stream);
 #ifndef DR_PORT_NATIVE
 __declspec(dllimport) int __cdecl fclose(FILE *stream);
 #endif
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 extern int g_aiGroupIterationTeam, g_aiGroupIterationIndex;
 extern int g_aiSpecialForceIterIndex;
 extern AiSpecialForces *g_aiCurrentSpecialForce;

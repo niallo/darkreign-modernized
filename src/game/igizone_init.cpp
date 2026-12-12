@@ -28,7 +28,7 @@ char nextFile[] = "D:\\Dev\\Projects\\DarkReign\\Igizone.c";
 
 extern "C" void __fastcall IgiZone_Init(int zd, int type,
     unsigned short lx, unsigned short ly, unsigned short rx, unsigned short ry,
-    unsigned short value, unsigned long argument)
+    unsigned short value, dr_uptr argument)
 {
     if (!(zd >= 0 && zd < 98))
         Game_Assert(39, igizone_indexFile_1e3418, igizone_indexCondition_1e3400);

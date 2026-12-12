@@ -4,10 +4,10 @@
 #include "game_report.h"
 #include "save_type_descriptor.h"
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
-__declspec(dllimport) unsigned long __stdcall GetLastError();
-__declspec(dllimport) int __stdcall GetDiskFreeSpaceA(const char *, unsigned long *, unsigned long *, unsigned long *, unsigned long *);
-__declspec(dllimport) int __cdecl _unlink(const char *);
+unsigned long __stdcall timeGetTime();
+unsigned long __stdcall GetLastError();
+int __stdcall GetDiskFreeSpaceA(const char *, unsigned long *, unsigned long *, unsigned long *, unsigned long *);
+int __cdecl _unlink(const char *);
 extern char g_saveDirectory;
 extern unsigned g_saveFlags;
 extern int g_hasExpansionCd;

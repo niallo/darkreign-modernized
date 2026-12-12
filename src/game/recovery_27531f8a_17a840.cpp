@@ -100,7 +100,7 @@ static __inline void Shell_CreateMainButtonInline(
 
 extern "C" int __fastcall Shell_MainDialogProc(
     void *window,
-    unsigned long msg,
+    dr_uptr msg,
     dr_iptr p1,
     dr_iptr p2,
     dr_iptr p3,

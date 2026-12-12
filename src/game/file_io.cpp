@@ -12,7 +12,7 @@ extern "C" FILE *__fastcall Game_FOpen(const char *path, const char *mode) {
 extern "C" int __cdecl Game_OpenDescriptor(const char *path, int flags, ...) {
     if (!path) return -1;
     // Translate both POSIX O_* flags and hardcoded MSVC _O_* hex flags (e.g. 0x8000 = _O_BINARY).
-    int posixFlags = 0;
+    int posixFlags = _O_BINARY;
     int acc = flags & 3;
     if (acc == 1) posixFlags |= O_WRONLY;
     else if (acc == 2) posixFlags |= O_RDWR;

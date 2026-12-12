@@ -10,7 +10,7 @@ struct ActivList {
 };
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);
+unsigned long __stdcall timeGetTime(void);
 void __fastcall ActivList_Clear(ActivList* list);
 void __fastcall ActivList_Init(ActivList* list);
 

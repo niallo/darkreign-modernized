@@ -5,7 +5,7 @@
  * (centiseconds), and stores the result in *timestampOut.
  */
 
-extern "C" __declspec(dllimport) int __stdcall AIL_ms_count(void);
+extern "C" int __stdcall AIL_ms_count(void);
 
 extern "C" void __fastcall Timer_ResetCentiseconds(int* timestampOut) {
     *timestampOut = AIL_ms_count() / 10;

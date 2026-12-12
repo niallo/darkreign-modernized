@@ -18,7 +18,7 @@ struct ProvisionalZone {
     unsigned short value;
     unsigned char dirty;
     unsigned char flag17;
-    unsigned long argument;
+    dr_uptr argument;
     ProvisionalZone *nextactive;
     ProvisionalZone *prevactive;
     int btnState;

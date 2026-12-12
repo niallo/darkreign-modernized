@@ -9,7 +9,7 @@
 #include "retail_strings.h"
 #ifndef DR_PORT_NATIVE
 
-extern "C" __declspec(dllimport) int __cdecl fprintf(FILE *stream, const char* format, ...);
+extern "C" int __cdecl fprintf(FILE *stream, const char* format, ...);
 #endif
 extern "C" char g_fileWriterNewline[];
 

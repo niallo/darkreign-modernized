@@ -20,7 +20,7 @@ int __fastcall Font_MeasureText(const unsigned char *, int);
 int __fastcall Font_MeasureTextPrefix(const unsigned char *, int, int);
 void __fastcall Ui_DrawBeveledRect(int, int, int, int, int, int);
 void __fastcall Graph_DrawLine(GraphBitmap *, const GraphClipRect *, int, int, int, int, int, int);
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 extern int g_singleByteText;
 struct BitmapFontSlot {
     unsigned char unknown00[16];

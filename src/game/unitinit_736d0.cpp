@@ -90,7 +90,7 @@ extern const char g_shadowFrameSpriteFile[];
 
 static inline void computeShadowFrameAndRotation(SquadMember *unit, Sprite *shadowSprite,
                                                  int &outFrame, int &outRotation) {
-    if (!reinterpret_cast<unsigned long>(unit))
+    if (!unit)
         DR_ASSERT_AT(1188, g_shadowFrameUnitFile, g_shadowFrameUnitCondition, "u");
     if (!unit->parts)
         DR_ASSERT_AT(1189, g_shadowFrameBasePartFile, g_shadowFrameBasePartCondition, "u->basepart");

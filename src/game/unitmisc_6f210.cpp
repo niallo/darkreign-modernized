@@ -164,7 +164,7 @@ void __fastcall provisional_sub_a0e40(Unit6f210 *unit);
 }
 
 static inline void startPartsAnim(Unit6f210 *unit, int anim) {
-    if (!reinterpret_cast<unsigned long>(unit))
+    if (!unit)
         Game_Assert(2751, assertStartFile, assertStartUnit);
     for (UnitPart6f210 *part = unit->parts; part; part = part->next) {
         Anim_Start(part, anim, 0x10000, 2);
@@ -172,7 +172,7 @@ static inline void startPartsAnim(Unit6f210 *unit, int anim) {
 }
 
 static inline int partsAnimReady(Unit6f210 *unit) {
-    if (!reinterpret_cast<unsigned long>(unit))
+    if (!unit)
         Game_Assert(2769, assertReadyFile, assertReadyUnit);
     for (UnitPart6f210 *part = unit->parts; part; part = part->next) {
         if (!UnitPart_GetAnimationStatus(part))
@@ -307,7 +307,7 @@ extern "C" int __fastcall provisional_Unitmisc_c_routine_at_0x6f210(
     if (buildingFullFlag) {
         if (building->type->resources[carriedSlot].unknown08[1] == 0) {
             if (unit->trail->head->field10 == unit->trail->field04) {
-                if (!reinterpret_cast<unsigned long>(unit))
+                if (!unit)
                     Game_Assert(255, assertClearFile, clearOrderUnit);
                 provisional_sub_56590(unit->trail);
                 if (unit->order1Type == 9) {

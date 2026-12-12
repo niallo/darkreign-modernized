@@ -37,7 +37,7 @@ struct NetSessionDescriptor {
 #pragma pack(pop)
 
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void); // 0x368830 (__imp__timeGetTime@0)
+unsigned long __stdcall timeGetTime(void); // 0x368830 (__imp__timeGetTime@0)
 
 extern unsigned int g_netSessionRefreshThrottleTick;            // 0x313fdc (.data/BSS)
 extern int g_netSessionListReady;                                // 0x210b4c (.data, initial value 1)

@@ -19,7 +19,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#if __has_include(<execinfo.h>)
 #include <execinfo.h>
+#endif
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -183,6 +185,7 @@ static void initMediaFlags(bool originalMode) {
 }
 
 #if !defined(__SANITIZE_ADDRESS__)
+#if __has_include(<execinfo.h>)
 static void crashSignalHandler(int sig) {
     void *frames[32];
     int count = backtrace(frames, 32);
@@ -193,11 +196,14 @@ static void crashSignalHandler(int sig) {
     _exit(128 + sig);
 }
 #endif
+#endif
 
 int main(int argc, char **argv) {
 #if !defined(__SANITIZE_ADDRESS__)
+#if __has_include(<execinfo.h>)
     std::signal(SIGBUS, crashSignalHandler);
     std::signal(SIGSEGV, crashSignalHandler);
+#endif
 #endif
     std::string dataDir;
     std::string userDir;
@@ -379,8 +385,8 @@ int main(int argc, char **argv) {
 
     dr_vfs_set_data_root(dataDir);
     dr_vfs_set_user_root(userDir);
-    if (chdir(dataDir.c_str()) != 0) {
-        std::fprintf(stderr, "darkreign: failed to chdir to %s\n", dataDir.c_str());
+    if (chdir(userDir.c_str()) != 0) {
+        std::fprintf(stderr, "darkreign: failed to chdir to %s\n", userDir.c_str());
         return 1;
     }
 
@@ -397,7 +403,7 @@ int main(int argc, char **argv) {
     }
     dr_mp_configure_cli(mpCli);
 
-    std::snprintf(g_tacticsWorkingDirectory, sizeof(g_tacticsWorkingDirectory), "%s", dataDir.c_str());
+    std::snprintf(g_tacticsWorkingDirectory, sizeof(g_tacticsWorkingDirectory), "%s", ".");
     String_CopyBounded(g_tacticsCommandLine, cmdLine.c_str(), static_cast<int>(sizeof(g_tacticsCommandLine)));
 
     char cfgPath[260];
@@ -425,7 +431,7 @@ int main(int argc, char **argv) {
     initMediaFlags(originalMode || !expansion);
     dr_ai_campaign_configure(aiCampaign, dumpStatePath, dumpInterval, false);
     dr_gameplay_test_configure(gameplayTestMode);
-    Game_OpenReport("tactics.log");
+    Game_OpenReport(".");
     Tactics_Run(0, 1);
     dr_mp_on_shutdown();
     dr_ai_campaign_on_shutdown();

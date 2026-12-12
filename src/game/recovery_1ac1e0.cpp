@@ -16,8 +16,8 @@ extern char g_desktopEmptyControlName[];
 extern char g_desktopEmptyControlType[];
 extern char g_desktopMonochromeStatusFmt[];
 
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);
-__declspec(dllimport) int __cdecl sprintf(char *buffer, const char *format, ...);
+unsigned long __stdcall timeGetTime(void);
+int __cdecl sprintf(char *buffer, const char *format, ...);
 
 void __cdecl Mono_PutChar(int x, int y, char ch);
 void __cdecl Monochrome_WriteAt(int x, int y, const char *text);

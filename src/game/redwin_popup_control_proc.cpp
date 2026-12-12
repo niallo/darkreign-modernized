@@ -36,8 +36,8 @@ void *__fastcall Redwin_FindChunk(void *resourceData,
     unsigned long chunkTag); // RVA 0x18c360
 
 int __fastcall Redwin_PopupControlProc(void *controlInstance,
-    unsigned long message, unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4)
+    dr_uptr message, dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4)
 {
     RedwinPopupControl *control = (RedwinPopupControl *)controlInstance;
 

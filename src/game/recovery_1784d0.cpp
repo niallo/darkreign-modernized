@@ -2,10 +2,10 @@ extern "C" {
 
 typedef void *HANDLE;
 
-__declspec(dllimport) unsigned long __stdcall WaitForSingleObject(
+unsigned long __stdcall WaitForSingleObject(
     HANDLE handle,
     unsigned long milliseconds);
-__declspec(dllimport) int __stdcall SetEvent(HANDLE handle);
+int __stdcall SetEvent(HANDLE handle);
 
 extern HANDLE g_shellWaitThreadStopEvent; /* RVA 0x30fbb8 */
 extern HANDLE g_shellWaitThreadHandle;    /* RVA 0x30fbc0 */

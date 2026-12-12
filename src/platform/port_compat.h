@@ -34,6 +34,7 @@
 #undef _findnext
 #endif
 #include "dr_types.h"
+#include "legacy_api.h"
 #if defined(__cplusplus)
 static_assert(sizeof(void *) == 8 && sizeof(dr_iptr) == 8);
 static_assert(sizeof(dr_long32) == 4 && sizeof(dr_ulong32) == 4);

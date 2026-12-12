@@ -2,7 +2,7 @@ extern const char *g_reportFile;
 extern int g_reportLine;
 extern unsigned char __cdecl Game_Report(int category, const char *fmt, ...);
 extern void __fastcall Game_FreeSlot(void *slot);
-extern __declspec(dllimport) void __stdcall AIL_mem_free_lock(void *ptr);
+extern void __stdcall AIL_mem_free_lock(void *ptr);
 
 #include "sound_accounting.h"
 

@@ -2,19 +2,7 @@
 #include <string.h>
 #include "game_report.h"
 
-struct MlstringEntry {
-    const char *key;
-    unsigned long hash;
-    const unsigned char *text;
-};
-
-struct MlstringTable {
-    unsigned char unknown00[4];
-    unsigned count;
-    unsigned char unknown08[4];
-    MlstringEntry *entries;
-    MlstringTable *next;
-};
+#include "mlstring_table.h"
 
 extern "C" {
 extern MlstringTable *g_mlstringTables;

@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 
 #include <stdio.h>
 #include "dr_types.h"
@@ -6,7 +7,7 @@
 struct PackFileInfo {
     char name[28];
     FILE *stream;
-    long offset;
+    int64_t offset;
     unsigned size;
 };
 

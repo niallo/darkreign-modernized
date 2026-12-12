@@ -2,8 +2,8 @@
 #include "team_data.h"
 
 extern "C" {
-__declspec(dllimport) int __cdecl sprintf(char *, const char *, ...);
-__declspec(dllimport) unsigned int __stdcall AIL_ms_count();
+int __cdecl sprintf(char *, const char *, ...);
+unsigned int __stdcall AIL_ms_count();
 
 unsigned int __fastcall provisional_sub_71b40();
 unsigned long __fastcall Debug_GetTrackedPayloadBytes();

@@ -23,7 +23,7 @@ struct CrtTm {
 #endif
 
 extern "C" {
-__declspec(dllimport) int __cdecl sscanf(const char *buffer, const char *format, ...);
+int __cdecl sscanf(const char *buffer, const char *format, ...);
 #ifndef DR_PORT_NATIVE
 __declspec(dllimport) long __cdecl mktime(CrtTm *timeptr);
 #endif

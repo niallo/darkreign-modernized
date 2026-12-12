@@ -11,7 +11,7 @@ struct RedwinPixelChunk {
 
 extern "C" {
     void *__fastcall RedWin_CreateControl(
-        unsigned long classTag,
+        dr_uptr classTag,
         void *parent,
         int flags,
         int x,

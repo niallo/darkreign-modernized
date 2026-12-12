@@ -29,11 +29,8 @@ enum {
 #endif
 };
 
-struct IgiUnitList {
-    int count;
-    void *head;
-    void *tail;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct IgiSoundRecord {
     unsigned char raw[0x10];
@@ -157,7 +154,7 @@ typedef void (__fastcall *IgiConfirmCallback)(int confirmed);
 
 extern "C" {
 // Win32 import (bound: __imp__timeGetTime@0 at RVA 0x368830)
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);
+unsigned long __stdcall timeGetTime(void);
 
 // Bound callees (config/claims.json and config/bindings.json)
 void __fastcall Team_SetFunds(int team, int amount);                                       // RVA 0x001c60

@@ -27,7 +27,7 @@ extern GraphBitmap g_igiEdgeBackdrop, g_igiSideBackdrop;
 extern void *g_soundDriver;
 extern unsigned char g_soundDigitalActive;
 extern int g_mapViewTileX, g_mapViewTileY;
-__declspec(dllimport) void __stdcall AIL_set_digital_master_volume(void *, int);
+void __stdcall AIL_set_digital_master_volume(void *, int);
 
 // RVA 0x311a0: same three backdrop blits as RefreshDirtyPanels.
 void __fastcall IgiDisp_DrawBackdrop()

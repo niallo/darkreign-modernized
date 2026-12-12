@@ -11,7 +11,7 @@ void __fastcall Save_RegisterBlock(int mode, void *data, int tag, unsigned size)
 extern "C" void __fastcall Ovl_RegisterSaveBlocks()
 {
     for (OverlayType *type = g_overlayTypes;
-         (unsigned long)type < (unsigned long)g_overlayCraterBySize; ++type) {
+         (dr_uptr)type < (dr_uptr)g_overlayCraterBySize; ++type) {
         Save_RegisterBlock(3, type, 0x13, sizeof(OverlayType));
     }
     Save_RegisterPointer(&statsEntryHead, statsEntryHead, 0x12);

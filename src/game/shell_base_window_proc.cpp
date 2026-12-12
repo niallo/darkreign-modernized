@@ -45,19 +45,19 @@ void *__fastcall Redwin_LoadResource(const char *path, unsigned long tag, void *
 void *__fastcall Redwin_FindChunk(void *resource, unsigned long chunkTag);
 void __fastcall Video_PresentScreenFrame(void *paletteData, int startIndex, int count);
 void __fastcall Video_SetActivePalette(void *paletteData);
-int __fastcall Redwin_SendMessage(void *control, unsigned long message,
-    unsigned long param1, unsigned long param2, unsigned long param3, unsigned long param4);
+int __fastcall Redwin_SendMessage(void *control, dr_uptr message,
+    dr_uptr param1, dr_uptr param2, dr_uptr param3, dr_uptr param4);
 int __fastcall Random_NextClockSeeded(int range);
 int __fastcall Sound_PlayRecord(ShellSoundRecord *record, int flags);
 void __fastcall Redwin_BlitImage(void *image, int x, int y, int width, int height,
     int srcX, int srcY);
-int __fastcall Redwin_DefaultControlProc(void *control, unsigned long message,
-    unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4);
+int __fastcall Redwin_DefaultControlProc(void *control, dr_uptr message,
+    dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4);
 
 int __fastcall Shell_BaseWindowProc(void *controlInstance,
-    unsigned long message, unsigned long param1, unsigned long param2,
-    unsigned long param3, unsigned long param4)
+    dr_uptr message, dr_uptr param1, dr_uptr param2,
+    dr_uptr param3, dr_uptr param4)
 {
     ShellBaseWindow *window = (ShellBaseWindow *)controlInstance;
     unsigned char *paletteChunk;

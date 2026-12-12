@@ -16,7 +16,7 @@ extern const char g_aiAipLoadedFile[], g_aiAipFailedFile[];
 extern const char g_aiAipLoadingMessage[], g_aiAipLoadedMessage[], g_aiAipFailedMessage[];
 void __fastcall Game_Assert(int, const char *, const char *);
 void __fastcall Path_JoinParts(char *, const char *, const char *, const char *, const char *, const char *);
-__declspec(dllimport) int __cdecl _access(const char *, int);
+int __cdecl _access(const char *, int);
 // Semantic alias proposed for the admitted Aip.c parser at RVA 0x12610.
 Aip *__fastcall provisional_sub_12610(const char *path);
 }

@@ -6,7 +6,7 @@
 // thumb position, optionally recalculates value and invokes the slider callback, then invalidates.
 extern "C" void __fastcall IgiEvnt_InitSlider(
     int zoneId,
-    unsigned long eventArg,
+    dr_uptr eventArg,
     ZoneSliderCallback callback,
     unsigned char orientation,
     unsigned short lx,

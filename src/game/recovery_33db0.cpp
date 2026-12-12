@@ -6,7 +6,7 @@
 extern "C" {
     extern unsigned char g_soundDigitalActive;
     extern void *g_soundDriver;
-    __declspec(dllimport) int __stdcall AIL_digital_master_volume(void *driver);
+    int __stdcall AIL_digital_master_volume(void *driver);
 }
 
 extern "C" int __fastcall Sound_GetDigitalMasterVolume(void) {

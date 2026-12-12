@@ -10,7 +10,7 @@ extern "C" {
 extern void *net_context_20f4f0;            // 0x20f4f0
 extern const char g_netSessionSourcePath[]; // 0x210b6c
 extern char g_netSessionLocalPlayerName[];  // 0x313fc0
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 
 extern const char g_netSessionCreatingPlayerMsg[];         // 0x211338: "Creating Player"
 extern const char g_netSessionDpCreatePlayerFailedFmt[];   // 0x21131c: "dpCreatePlayer failed [%d]"

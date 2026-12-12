@@ -11,7 +11,7 @@ extern "C" {
 extern const char retail_source_path_00213100[];
 extern const char editJustificationError[];
 int __fastcall Font_MeasureText(const unsigned char *text, int fontId);
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 }
 
 struct EditStyle {

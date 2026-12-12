@@ -87,7 +87,7 @@ extern "C" void __fastcall IgiEvnt_CancelActionMode() {
  }
 }
 // RVA 0xbdbf0: inclusive word bounds; shared Zone payload at +0x24.
-extern "C" void __fastcall IgiEvnt_InitHiddenPopup(int zone,unsigned long callback,
+extern "C" void __fastcall IgiEvnt_InitHiddenPopup(int zone,dr_uptr callback,
  unsigned short x,unsigned short y,unsigned short width,unsigned short height,unsigned short value) {
  IgiZone_Init(zone,3,x,y,(unsigned short)(x+width-1),(unsigned short)(y+height-1),value,callback);
  zones[zone].popupValue=0; IgiZone_SetVisible(zone,0);

@@ -62,13 +62,13 @@ extern "C" void __fastcall IgiEvnt_InitCommZones(void)
     IgiEvnt_InitMenuButton(0x4e, (void *)IgiEvnt_OnCommEnemiesButton,
                            DR_STR(g_igiLabelCommEnemies, "IGI_COENEM"), 0, 0x236, 0x136, 0x40);
 
-    IgiZone_Init(0x44, 5, 0x1d1, 0x5f, 0x22f, 0xdc, 0x40, (unsigned long)IgiEvnt_OnCommPlayerListZone);
+    IgiZone_Init(0x44, 5, 0x1d1, 0x5f, 0x22f, 0xdc, 0x40, (dr_uptr)IgiEvnt_OnCommPlayerListZone);
     zones[0x44].listBox = 0;
 
-    IgiZone_Init(0x45, 5, 0x230, 0x5f, 0x23a, 0xdc, 0x40, (unsigned long)IgiEvnt_OnCommAllyFlagZone);
+    IgiZone_Init(0x45, 5, 0x230, 0x5f, 0x23a, 0xdc, 0x40, (dr_uptr)IgiEvnt_OnCommAllyFlagZone);
     zones[0x45].listBox = 0;
 
-    IgiZone_Init(0x46, 5, 0x23b, 0x5f, 0x27c, 0xdc, 0x40, (unsigned long)IgiEvnt_OnCommStatusZone);
+    IgiZone_Init(0x46, 5, 0x23b, 0x5f, 0x27c, 0xdc, 0x40, (dr_uptr)IgiEvnt_OnCommStatusZone);
     zones[0x46].listBox = 0;
 
     IgiEvnt_InitEditBox(0x49, (void *)IgiEvnt_OnCommMoneyEditBox,

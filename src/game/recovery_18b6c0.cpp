@@ -3,7 +3,7 @@
 
 extern "C" {
 void* __fastcall Sound_GetDriver();
-__declspec(dllimport) int __stdcall SmackSoundUseDriver(void* driver);
+int __stdcall SmackSoundUseDriver(void* driver);
 void __fastcall Anim_WindowHandler();
 void __fastcall Redwin_RegisterControlClass(unsigned int tag, void (__fastcall *handler)(), int priority);
 

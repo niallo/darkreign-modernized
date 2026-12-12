@@ -49,8 +49,8 @@ struct EditBox;
 
 extern "C" {
 // Win32 / CRT imports
-__declspec(dllimport) int __stdcall DeleteFileA(const char *fileName); // RVA 0x3685ac
-__declspec(dllimport) int __cdecl sprintf(char *buf, const char *fmt, ...); // RVA 0x368704
+int __stdcall DeleteFileA(const char *fileName); // RVA 0x3685ac
+int __cdecl sprintf(char *buf, const char *fmt, ...); // RVA 0x368704
 
 // Existing claimed/bound callees
 void __fastcall Path_JoinParts(
@@ -82,7 +82,7 @@ int __fastcall Shell_BaseWindowProc(
     void *window, unsigned int msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);   // RVA 0x179540
 int __fastcall Shell_HasSaveDirectory(const char *saveName);           // RVA 0x17b7b0
 int __fastcall Redwin_SendMessage(
-    void *control, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x188f80
+    void *control, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4); // RVA 0x188f80
 void *__fastcall RedWin_CreateControl(
     unsigned int classTag, void *parent, int style,
     int x, int y, int w, int h,

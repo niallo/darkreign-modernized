@@ -5,7 +5,7 @@
 #include "retail_strings.h"
 
 extern "C" {
-    __declspec(dllimport) int __cdecl sprintf(char* buffer, const char* format, ...);
+    int __cdecl sprintf(char* buffer, const char* format, ...);
     extern char g_uiListBoxStatusBuf[];
     extern const char g_strListBoxStatusFmt[];
 }

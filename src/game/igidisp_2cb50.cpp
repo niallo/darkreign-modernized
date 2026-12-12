@@ -39,7 +39,7 @@ struct IgiZoneRecord {
     unsigned short value;
     unsigned char dirty;
     unsigned char visible;
-    unsigned long argument;
+    dr_uptr argument;
     IgiZoneRecord *nextActive;
     IgiZoneRecord *prevActive;
     union {

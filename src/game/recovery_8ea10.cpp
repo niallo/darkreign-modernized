@@ -9,8 +9,8 @@ extern const char retail_source_path_001eefbc[], retail_source_path_001ef014[], 
 extern const char g_saveStatsDividerTop[], g_saveStatsDividerBottom[], g_saveStatsBlockFormat[], g_saveUnknownType[];
 }
 static inline int Save_IsReportCounter(const SaveTypeDescriptor *descriptor) {
-    return (unsigned long)&descriptor->counts[1] >= (unsigned long)&g_saveTypeDescriptors[0].counts[1] &&
-        (unsigned long)&descriptor->counts[1] < (unsigned long)&g_saveTypeDescriptors[0x9a].counts[1];
+    return (dr_uptr)&descriptor->counts[1] >= (dr_uptr)&g_saveTypeDescriptors[0].counts[1] &&
+        (dr_uptr)&descriptor->counts[1] < (dr_uptr)&g_saveTypeDescriptors[0x9a].counts[1];
 }
 extern "C" void __fastcall Save_ReportTypeBlockCounts() {
     g_reportFile = DR_STR(retail_source_path_001eefbc, "D:\\Dev\\Projects\\DarkReign\\Save.c");
@@ -28,7 +28,7 @@ extern "C" void __fastcall Save_ReportTypeBlockCounts() {
             Game_Report(128, DR_STR(g_saveStatsBlockFormat, "%4d %s blocks (%d)"), count, name, size);
         }
         ++descriptor;
-    } while ((unsigned long)&descriptor->counts[1] < (unsigned long)&g_saveTypeDescriptors[0x9a].counts[1]);
+    } while ((dr_uptr)&descriptor->counts[1] < (dr_uptr)&g_saveTypeDescriptors[0x9a].counts[1]);
     g_reportFile = DR_STR(retail_source_path_001ef04c, "D:\\Dev\\Projects\\DarkReign\\Save.c");
     g_reportLine = 1306;
     Game_Report(128, DR_STR(g_saveStatsDividerBottom, "-------------------------------------------------"));

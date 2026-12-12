@@ -1,0 +1,41 @@
+#pragma once
+
+// Legacy engine calls are emulated even on Windows. Keep their C symbols
+// distinct from the host OS functions used by the CRT and SDL.
+#define GetLastError dr_legacy_GetLastError
+#define timeGetTime dr_legacy_timeGetTime
+#define QueryPerformanceCounter dr_legacy_QueryPerformanceCounter
+#define Sleep dr_legacy_Sleep
+#define InitializeCriticalSection dr_legacy_InitializeCriticalSection
+#define DeleteCriticalSection dr_legacy_DeleteCriticalSection
+#define EnterCriticalSection dr_legacy_EnterCriticalSection
+#define LeaveCriticalSection dr_legacy_LeaveCriticalSection
+#define CreateFileA dr_legacy_CreateFileA
+#define CloseHandle dr_legacy_CloseHandle
+#define GetFileSize dr_legacy_GetFileSize
+#define ReadFile dr_legacy_ReadFile
+#define WriteFile dr_legacy_WriteFile
+#define DeleteFileA dr_legacy_DeleteFileA
+#define CreateFileMappingA dr_legacy_CreateFileMappingA
+#define MapViewOfFile dr_legacy_MapViewOfFile
+#define UnmapViewOfFile dr_legacy_UnmapViewOfFile
+#define CreateEventA dr_legacy_CreateEventA
+#define SetEvent dr_legacy_SetEvent
+#define WaitForSingleObject dr_legacy_WaitForSingleObject
+#define CreateThread dr_legacy_CreateThread
+#define LoadLibraryA dr_legacy_LoadLibraryA
+#define FreeLibrary dr_legacy_FreeLibrary
+#define GetProcAddress dr_legacy_GetProcAddress
+#define FindFirstFileA dr_legacy_FindFirstFileA
+#define FindNextFileA dr_legacy_FindNextFileA
+#define FindClose dr_legacy_FindClose
+#define GetDiskFreeSpaceA dr_legacy_GetDiskFreeSpaceA
+#define GetPrivateProfileIntA dr_legacy_GetPrivateProfileIntA
+#define GetPrivateProfileStringA dr_legacy_GetPrivateProfileStringA
+#define WritePrivateProfileStringA dr_legacy_WritePrivateProfileStringA
+#define PeekMessageA dr_legacy_PeekMessageA
+#define TranslateMessage dr_legacy_TranslateMessage
+#define DispatchMessageA dr_legacy_DispatchMessageA
+#define MessageBoxA dr_legacy_MessageBoxA
+#define ShowCursor dr_legacy_ShowCursor
+#define ShowWindow dr_legacy_ShowWindow

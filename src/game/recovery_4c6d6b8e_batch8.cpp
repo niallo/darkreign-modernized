@@ -9,7 +9,7 @@ extern const char *g_ordersCommandNames[]; // RVA 0x1fbc48
 extern const char g_ordersInvalidName[]; // RVA 0x1fc714
 extern const char g_ordersLogFormat[]; // RVA 0x1fc71c
 #ifndef DR_PORT_NATIVE
-__declspec(dllimport) int __cdecl fprintf(void *, const char *, ...);
+int __cdecl fprintf(void *, const char *, ...);
 #endif
 #ifndef DR_PORT_NATIVE
 __declspec(dllimport) int __cdecl fflush(void *);

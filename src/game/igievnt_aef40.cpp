@@ -26,11 +26,8 @@ static inline UnitSoundSet *unitTypeSelectSounds(UnitType *t) {
     return reinterpret_cast<UnitSoundSet *>(reinterpret_cast<unsigned char *>(t) + 280);
 }
 
-struct IgiUnitList {
-    int count;
-    void *head;
-    void *tail;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct UnitTeamIterator {
     unsigned storage[16];

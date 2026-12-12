@@ -73,7 +73,7 @@ void __fastcall Path_JoinParts(char *outPath, const char *dir, const char *subDi
 void __fastcall Aibuild_CompletePendingUnit(int teamId, int unitTypeId);
 void __fastcall AiParts_AddBuilding(void *building);
 
-__declspec(dllimport) int __cdecl _access(const char *path, int mode);
+int __cdecl _access(const char *path, int mode);
 
 extern int g_saveFlags;
 extern char g_scenarioDirectory[];

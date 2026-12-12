@@ -82,15 +82,20 @@ void *g_drUnitMsgCharged[200] = { 0 };
 alignas(8) unsigned char g_drTeamArtilleryList[9 * 24] = { 0 };
 
 alignas(8) unsigned char provisional_effect_pairs[18 * 8 * 4] = { 0 };
-asm(".globl _effects_entries_347b90\n.set _effects_entries_347b90, _provisional_effect_pairs + 0x200\n");
+// The object format determines the C label prefix independently of CPU.
+#define DR_STRING_IMPL(x) #x
+#define DR_STRING(x) DR_STRING_IMPL(x)
+#define DR_LABEL(name) DR_STRING(__USER_LABEL_PREFIX__) #name
+#define DR_ALIAS(name, base, offset) \
+    asm(".globl " DR_LABEL(name) "\n.set " DR_LABEL(name) ", " DR_LABEL(base) " + " #offset "\n")
+
+DR_ALIAS(effects_entries_347b90, provisional_effect_pairs, 0x200);
 
 alignas(8) unsigned char g_apEntries[9 * 200 * 48] = { 0 };
-asm(
-    ".globl _apEntries\n.set _apEntries, _g_apEntries\n"
-    ".globl _apEntries_0x08\n.set _apEntries_0x08, _g_apEntries + 16\n"
-    ".globl _apEntries_0x10\n.set _apEntries_0x10, _g_apEntries + 28\n"
-    ".globl _apEntries_0x18\n.set _apEntries_0x18, _g_apEntries + 40\n"
-);
+DR_ALIAS(apEntries, g_apEntries, 0);
+DR_ALIAS(apEntries_0x08, g_apEntries, 16);
+DR_ALIAS(apEntries_0x10, g_apEntries, 28);
+DR_ALIAS(apEntries_0x18, g_apEntries, 40);
 
 alignas(8) unsigned char g_pathSearchQueues[9 * (1000 * 16 + 24)] = { 0 };
 
@@ -157,47 +162,45 @@ extern const char *g_igiTextLookupKeys[58] = {
 
 extern const char *g_igiTextEntries[58] = { 0 };
 
-asm(
-    ".globl _p_343bf4\n.set _p_343bf4, _g_igiTextEntries + 1*8\n"
-    ".globl _g_igiTooltipWaterFormat\n.set _g_igiTooltipWaterFormat, _g_igiTextEntries + 4*8\n"
-    ".globl _g_igiBasicTabLabel\n.set _g_igiBasicTabLabel, _g_igiTextEntries + 15*8\n"
-    ".globl _g_igiAdvancedTabLabel\n.set _g_igiAdvancedTabLabel, _g_igiTextEntries + 16*8\n"
-    ".globl _g_igiMainZoneTooltip0\n.set _g_igiMainZoneTooltip0, _g_igiTextEntries + 17*8\n"
-    ".globl _g_igiMainZoneTooltip1\n.set _g_igiMainZoneTooltip1, _g_igiTextEntries + 18*8\n"
-    ".globl _g_igiMainZoneTooltip2\n.set _g_igiMainZoneTooltip2, _g_igiTextEntries + 19*8\n"
-    ".globl _g_igiMainZoneTooltip3\n.set _g_igiMainZoneTooltip3, _g_igiTextEntries + 20*8\n"
-    ".globl _g_igiMainZoneTooltip4\n.set _g_igiMainZoneTooltip4, _g_igiTextEntries + 21*8\n"
-    ".globl _g_igiMainZoneTooltip5\n.set _g_igiMainZoneTooltip5, _g_igiTextEntries + 22*8\n"
-    ".globl _g_igiMainZoneTooltip6\n.set _g_igiMainZoneTooltip6, _g_igiTextEntries + 23*8\n"
-    ".globl _g_igiTooltipNoUpgrade\n.set _g_igiTooltipNoUpgrade, _g_igiTextEntries + 24*8\n"
-    ".globl _g_igiTooltipUpgradeButton\n.set _g_igiTooltipUpgradeButton, _g_igiTextEntries + 25*8\n"
-    ".globl _g_igiBuildStatusDeploying\n.set _g_igiBuildStatusDeploying, _g_igiTextEntries + 26*8\n"
-    ".globl _g_igiBuildStatusConstructing\n.set _g_igiBuildStatusConstructing, _g_igiTextEntries + 27*8\n"
-    ".globl _g_igiBuildStatusUpgrading\n.set _g_igiBuildStatusUpgrading, _g_igiTextEntries + 28*8\n"
-    ".globl _g_igiBuildStatusRepairing\n.set _g_igiBuildStatusRepairing, _g_igiTextEntries + 29*8\n"
-    ".globl _g_igiBuildStatusNoPower\n.set _g_igiBuildStatusNoPower, _g_igiTextEntries + 30*8\n"
-    ".globl _g_igiBuildStatusSelling\n.set _g_igiBuildStatusSelling, _g_igiTextEntries + 31*8\n"
-    ".globl _g_igiBuildStatusCharging\n.set _g_igiBuildStatusCharging, _g_igiTextEntries + 32*8\n"
-    ".globl _g_igiBuildStatusInfiltrated\n.set _g_igiBuildStatusInfiltrated, _g_igiTextEntries + 33*8\n"
-    ".globl _g_igiBuildStatusDisabled\n.set _g_igiBuildStatusDisabled, _g_igiTextEntries + 34*8\n"
-    ".globl _g_igiBuildStatusMorphing\n.set _g_igiBuildStatusMorphing, _g_igiTextEntries + 35*8\n"
-    ".globl _g_igiBuildTrackedCountFmt\n.set _g_igiBuildTrackedCountFmt, _g_igiTextEntries + 36*8\n"
-    ".globl _g_igiBuildUpgradeCostFmt\n.set _g_igiBuildUpgradeCostFmt, _g_igiTextEntries + 37*8\n"
-    ".globl _g_igiStatusBannerText\n.set _g_igiStatusBannerText, _g_igiTextEntries + 38*8\n"
-    ".globl _g_igiMultiLineTitle\n.set _g_igiMultiLineTitle, _g_igiTextEntries + 45*8\n"
-    ".globl _g_igiTwoLineBody\n.set _g_igiTwoLineBody, _g_igiTextEntries + 46*8\n"
-    ".globl _g_igiThreeLineBody1\n.set _g_igiThreeLineBody1, _g_igiTextEntries + 47*8\n"
-    ".globl _g_igiThreeLineBody2\n.set _g_igiThreeLineBody2, _g_igiTextEntries + 48*8\n"
-    ".globl _g_igiNoBriefingText\n.set _g_igiNoBriefingText, _g_igiTextEntries + 49*8\n"
-    ".globl _g_igiGlobalTrailNameFormat\n.set _g_igiGlobalTrailNameFormat, _g_igiTextEntries + 50*8\n"
-    ".globl _g_igiDefaultTrailName\n.set _g_igiDefaultTrailName, _g_igiTextEntries + 51*8\n"
-    ".globl _g_igiOutcomeVictoryText\n.set _g_igiOutcomeVictoryText, _g_igiTextEntries + 52*8\n"
-    ".globl _g_igiOutcomeDefeatText\n.set _g_igiOutcomeDefeatText, _g_igiTextEntries + 53*8\n"
-    ".globl _g_igiEndDialogPrimaryText\n.set _g_igiEndDialogPrimaryText, _g_igiTextEntries + 54*8\n"
-    ".globl _g_igiEndDialogSecondaryText\n.set _g_igiEndDialogSecondaryText, _g_igiTextEntries + 55*8\n"
-    ".globl _g_igiPromptSubtitle\n.set _g_igiPromptSubtitle, _g_igiTextEntries + 56*8\n"
-    ".globl _p_343cd4\n.set _p_343cd4, _g_igiTextEntries + 57*8\n"
-);
+DR_ALIAS(p_343bf4, g_igiTextEntries, 1*8);
+DR_ALIAS(g_igiTooltipWaterFormat, g_igiTextEntries, 4*8);
+DR_ALIAS(g_igiBasicTabLabel, g_igiTextEntries, 15*8);
+DR_ALIAS(g_igiAdvancedTabLabel, g_igiTextEntries, 16*8);
+DR_ALIAS(g_igiMainZoneTooltip0, g_igiTextEntries, 17*8);
+DR_ALIAS(g_igiMainZoneTooltip1, g_igiTextEntries, 18*8);
+DR_ALIAS(g_igiMainZoneTooltip2, g_igiTextEntries, 19*8);
+DR_ALIAS(g_igiMainZoneTooltip3, g_igiTextEntries, 20*8);
+DR_ALIAS(g_igiMainZoneTooltip4, g_igiTextEntries, 21*8);
+DR_ALIAS(g_igiMainZoneTooltip5, g_igiTextEntries, 22*8);
+DR_ALIAS(g_igiMainZoneTooltip6, g_igiTextEntries, 23*8);
+DR_ALIAS(g_igiTooltipNoUpgrade, g_igiTextEntries, 24*8);
+DR_ALIAS(g_igiTooltipUpgradeButton, g_igiTextEntries, 25*8);
+DR_ALIAS(g_igiBuildStatusDeploying, g_igiTextEntries, 26*8);
+DR_ALIAS(g_igiBuildStatusConstructing, g_igiTextEntries, 27*8);
+DR_ALIAS(g_igiBuildStatusUpgrading, g_igiTextEntries, 28*8);
+DR_ALIAS(g_igiBuildStatusRepairing, g_igiTextEntries, 29*8);
+DR_ALIAS(g_igiBuildStatusNoPower, g_igiTextEntries, 30*8);
+DR_ALIAS(g_igiBuildStatusSelling, g_igiTextEntries, 31*8);
+DR_ALIAS(g_igiBuildStatusCharging, g_igiTextEntries, 32*8);
+DR_ALIAS(g_igiBuildStatusInfiltrated, g_igiTextEntries, 33*8);
+DR_ALIAS(g_igiBuildStatusDisabled, g_igiTextEntries, 34*8);
+DR_ALIAS(g_igiBuildStatusMorphing, g_igiTextEntries, 35*8);
+DR_ALIAS(g_igiBuildTrackedCountFmt, g_igiTextEntries, 36*8);
+DR_ALIAS(g_igiBuildUpgradeCostFmt, g_igiTextEntries, 37*8);
+DR_ALIAS(g_igiStatusBannerText, g_igiTextEntries, 38*8);
+DR_ALIAS(g_igiMultiLineTitle, g_igiTextEntries, 45*8);
+DR_ALIAS(g_igiTwoLineBody, g_igiTextEntries, 46*8);
+DR_ALIAS(g_igiThreeLineBody1, g_igiTextEntries, 47*8);
+DR_ALIAS(g_igiThreeLineBody2, g_igiTextEntries, 48*8);
+DR_ALIAS(g_igiNoBriefingText, g_igiTextEntries, 49*8);
+DR_ALIAS(g_igiGlobalTrailNameFormat, g_igiTextEntries, 50*8);
+DR_ALIAS(g_igiDefaultTrailName, g_igiTextEntries, 51*8);
+DR_ALIAS(g_igiOutcomeVictoryText, g_igiTextEntries, 52*8);
+DR_ALIAS(g_igiOutcomeDefeatText, g_igiTextEntries, 53*8);
+DR_ALIAS(g_igiEndDialogPrimaryText, g_igiTextEntries, 54*8);
+DR_ALIAS(g_igiEndDialogSecondaryText, g_igiTextEntries, 55*8);
+DR_ALIAS(g_igiPromptSubtitle, g_igiTextEntries, 56*8);
+DR_ALIAS(p_343cd4, g_igiTextEntries, 57*8);
 
 struct DrBitmapInput {
     const char *name;
@@ -243,48 +246,42 @@ extern unsigned char *g_paletteShadeTable = g_paletteShadeBytes;
 
 alignas(8) unsigned char zones[98 * 136] = { 0 };
 
-asm(
-    ".globl _proposed_zones\n.set _proposed_zones, _zones + 8\n"
-    ".globl _records\n.set _records, _zones + 48\n"
-    ".globl _g_igiChatTargetListBox\n.set _g_igiChatTargetListBox, _zones + 4*136 + 48\n"
-    ".globl _g_igiConfirmPopupZoneType\n.set _g_igiConfirmPopupZoneType, _zones + 17*136 + 8\n"
-    ".globl _g_igiConfirmPopupZonePending\n.set _g_igiConfirmPopupZonePending, _zones + 17*136 + 48\n"
-    ".globl _g_igiPowerGaugeX\n.set _g_igiPowerGaugeX, _zones + 39*136 + 12\n"
-    ".globl _g_igiPowerGaugeY\n.set _g_igiPowerGaugeY, _zones + 39*136 + 14\n"
-    ".globl _g_igiSpeedSlider\n.set _g_igiSpeedSlider, _zones + 82*136 + 52\n"
-    ".globl _g_igiSpecialFormZoneType\n.set _g_igiSpecialFormZoneType, _zones + 94*136 + 8\n"
-    ".globl _g_igiSpecialFormZoneEnabled\n.set _g_igiSpecialFormZoneEnabled, _zones + 94*136 + 88\n"
-    ".globl _g_igiSpecialWaterZoneType\n.set _g_igiSpecialWaterZoneType, _zones + 95*136 + 8\n"
-    ".globl _g_igiSpecialWaterZoneEnabled\n.set _g_igiSpecialWaterZoneEnabled, _zones + 95*136 + 88\n"
-    ".globl _g_igiSpecialPackZoneType\n.set _g_igiSpecialPackZoneType, _zones + 96*136 + 8\n"
-    ".globl _g_igiSpecialPackZoneEnabled\n.set _g_igiSpecialPackZoneEnabled, _zones + 96*136 + 88\n"
-    ".globl _g_igiSpecialExitZoneType\n.set _g_igiSpecialExitZoneType, _zones + 97*136 + 8\n"
-    ".globl _g_igiSpecialExitZoneEnabled\n.set _g_igiSpecialExitZoneEnabled, _zones + 97*136 + 88\n"
-);
+DR_ALIAS(proposed_zones, zones, 8);
+DR_ALIAS(records, zones, 48);
+DR_ALIAS(g_igiChatTargetListBox, zones, 4*136 + 48);
+DR_ALIAS(g_igiConfirmPopupZoneType, zones, 17*136 + 8);
+DR_ALIAS(g_igiConfirmPopupZonePending, zones, 17*136 + 48);
+DR_ALIAS(g_igiPowerGaugeX, zones, 39*136 + 12);
+DR_ALIAS(g_igiPowerGaugeY, zones, 39*136 + 14);
+DR_ALIAS(g_igiSpeedSlider, zones, 82*136 + 52);
+DR_ALIAS(g_igiSpecialFormZoneType, zones, 94*136 + 8);
+DR_ALIAS(g_igiSpecialFormZoneEnabled, zones, 94*136 + 88);
+DR_ALIAS(g_igiSpecialWaterZoneType, zones, 95*136 + 8);
+DR_ALIAS(g_igiSpecialWaterZoneEnabled, zones, 95*136 + 88);
+DR_ALIAS(g_igiSpecialPackZoneType, zones, 96*136 + 8);
+DR_ALIAS(g_igiSpecialPackZoneEnabled, zones, 96*136 + 88);
+DR_ALIAS(g_igiSpecialExitZoneType, zones, 97*136 + 8);
+DR_ALIAS(g_igiSpecialExitZoneEnabled, zones, 97*136 + 88);
 
 alignas(8) unsigned char g_igiInterfaceBitmaps[29 * 24] = { 0 };
 
-asm(
-    ".globl _g_igiSkinBitmaps\n.set _g_igiSkinBitmaps, _g_igiInterfaceBitmaps\n"
-    ".globl _proposed_skin\n.set _proposed_skin, _g_igiInterfaceBitmaps\n"
-    ".globl _provisional_bitmaps\n.set _provisional_bitmaps, _g_igiInterfaceBitmaps\n"
-    ".globl _g_igiEdgeBackdrop\n.set _g_igiEdgeBackdrop, _g_igiInterfaceBitmaps + 2*24\n"
-    ".globl _g_igiSideBackdrop\n.set _g_igiSideBackdrop, _g_igiInterfaceBitmaps + 4*24\n"
-    ".globl _g_igiPowerGaugeBitmap\n.set _g_igiPowerGaugeBitmap, _g_igiInterfaceBitmaps + 5*24\n"
-    ".globl _g_igidispPanelBackgroundBitmap\n.set _g_igidispPanelBackgroundBitmap, _g_igiInterfaceBitmaps + 7*24\n"
-    ".globl _g_igidispPanelBorderBitmap\n.set _g_igidispPanelBorderBitmap, _g_igiInterfaceBitmaps + 9*24\n"
-    ".globl _g_igiBasicAdvancedTabBitmap\n.set _g_igiBasicAdvancedTabBitmap, _g_igiInterfaceBitmaps + 10*24\n"
-    ".globl _g_igiButtonFrameBitmap\n.set _g_igiButtonFrameBitmap, _g_igiInterfaceBitmaps + 16*24\n"
-);
+DR_ALIAS(g_igiSkinBitmaps, g_igiInterfaceBitmaps, 0);
+DR_ALIAS(proposed_skin, g_igiInterfaceBitmaps, 0);
+DR_ALIAS(provisional_bitmaps, g_igiInterfaceBitmaps, 0);
+DR_ALIAS(g_igiEdgeBackdrop, g_igiInterfaceBitmaps, 2*24);
+DR_ALIAS(g_igiSideBackdrop, g_igiInterfaceBitmaps, 4*24);
+DR_ALIAS(g_igiPowerGaugeBitmap, g_igiInterfaceBitmaps, 5*24);
+DR_ALIAS(g_igidispPanelBackgroundBitmap, g_igiInterfaceBitmaps, 7*24);
+DR_ALIAS(g_igidispPanelBorderBitmap, g_igiInterfaceBitmaps, 9*24);
+DR_ALIAS(g_igiBasicAdvancedTabBitmap, g_igiInterfaceBitmaps, 10*24);
+DR_ALIAS(g_igiButtonFrameBitmap, g_igiInterfaceBitmaps, 16*24);
 
 // Single-byte font slots (21 entries * 808 bytes on LP64: void* handle + 0x31c data + 4 pad).
 alignas(8) unsigned char g_fontSlots[21 * 808] = { 0 };
 
 // Unit part types array (LP64 UnitPartType = 128 bytes; parts_slots is at +16 = sprite field).
 alignas(8) unsigned char provisional_parts[1000 * 128] = { 0 };
-asm(
-    ".globl _parts_slots\n.set _parts_slots, _provisional_parts + 16\n"
-);
+DR_ALIAS(parts_slots, provisional_parts, 16);
 
 // 24x24 scratch tile bitmap used by MapView_RenderTile (LP64 GraphBitmap).
 static unsigned char g_mapViewTileScratchPixels[24 * 24] = { 0 };

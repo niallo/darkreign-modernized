@@ -29,7 +29,7 @@ const char *__fastcall NetSlot_GetPlayerName(int slot);
 int __fastcall NetSession_ConsoleIsHost();
 void __cdecl Debug_Log(const char *format, ...);
 void __fastcall Igievnt_NotifyNetworkEvent(NetTimeoutEvent *event);
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 
 #define NET_ROUND_CONTEXT(line) \
     (g_reportFile = DR_STR(g_netRoundSourcePath, "D:\\Dev\\Projects\\DarkReign\\ActivLink\\Net_round.c"), g_reportLine = (line))

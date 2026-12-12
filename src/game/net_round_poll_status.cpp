@@ -30,7 +30,7 @@ int __fastcall NetSession_ConsumePlayerLeftFlag();       // RVA 0x1927a0
 int __fastcall NetSlot_IsPlayer(int slot);               // RVA 0x18ff00
 void __fastcall Net_Done();                              // RVA 0x18c9a0
 
-__declspec(dllimport) unsigned long __stdcall timeGetTime(); // RVA 0x368830
+unsigned long __stdcall timeGetTime(); // RVA 0x368830
 
 int __fastcall NetRound_PollStatus(int *sendOrders)
 {

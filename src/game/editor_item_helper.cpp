@@ -36,18 +36,7 @@ struct UIListItemList {
     UIListItem *tail;                                       // +0x04 (UIListBox +0x98)
     int count;                                              // +0x08 (UIListBox +0x9C)
 
-    void Append(UIListItem *item) {
-        if (item) {
-            if (tail) {
-                item->prev = tail;
-                tail->next = item;
-            } else {
-                head = item;
-            }
-            tail = item;
-            count++;
-        }
-    }
+    void Append(UIListItem *item);
 
     void Unlink(UIListItem *item) {
         if (item) {

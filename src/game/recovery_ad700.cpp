@@ -13,9 +13,8 @@ struct UnitTeamIterator {
     unsigned storage[16];
 };
 
-struct IgiUnitList {
-    unsigned storage[1];
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 extern "C" {
 void __fastcall Game_Assert(int line, const char *file, const char *condition); // RVA 0x28740

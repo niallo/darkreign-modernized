@@ -330,7 +330,7 @@ int __fastcall IgiEvent_ResolveAction(
                         }
                     }
                     if (action != 7 && Unit_GetTransportPassengerCount(actUnit) > 0) {
-                        if ((unsigned long)actUnit == 0) {
+                        if ((dr_uptr)actUnit == 0) {
                             DR_ASSERT_AT(391, retail_source_path_001f86a8, g_igiAssertCondActionUnit, "u");
                         }
                         if (UnitList_FindById(&g_igiSelectedUnits, actUnit->id) != 0) {

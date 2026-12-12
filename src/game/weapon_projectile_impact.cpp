@@ -108,7 +108,7 @@ static inline int weaponCanHitUnit(WeaponDefinition *weapon, SquadMember *unit) 
 static inline int canFireInline(WeaponDefinition *weapon, ProjectileTarget *target) {
     if (!weapon)
         Game_Assert(346, retail_source_path_001d9ae8, weaponCondition346);
-    if (!reinterpret_cast<unsigned long>(target))
+    if (!target)
         Game_Assert(347, retail_source_path_001d9b14, weaponCondition347);
     if (!Target_IsValid(target))
         return 0;
@@ -130,7 +130,7 @@ static inline int canFireInline(WeaponDefinition *weapon, ProjectileTarget *targ
 }
 
 static inline unsigned char canSplashHitUnit(Projectile *proj, SquadMember *unit) {
-    if (!reinterpret_cast<unsigned long>(proj))
+    if (!proj)
         Game_Assert(732, p_1d9c14, p_1d9c0c);
 
     WeaponDefinition *weapon = proj->weapon;

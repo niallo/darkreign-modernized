@@ -30,7 +30,7 @@ void __fastcall Graph_FillBitmapRect(GraphBitmap *bitmap, const GraphClipRect *c
 void __fastcall Graph_DrawLine(GraphBitmap *bitmap, const GraphClipRect *clip,
     GraphDirtyGrid *dirtyGrid, int x1, int y1, int x2, int y2, int color);
 void __fastcall Igidisp_DrawVerticalBar(int x, int y, int width, int height,
-    int level, int limit, int color, int background);
+    int level, int limit, int color, const struct GraphClipRect *clip);
 }
 
 static inline int MaxInt(int a, int b) {

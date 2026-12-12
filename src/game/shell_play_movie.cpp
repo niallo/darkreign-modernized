@@ -6,7 +6,7 @@
 
 extern "C" {
 
-__declspec(dllimport) int __cdecl sprintf(char* buffer, const char* format, ...);
+int __cdecl sprintf(char* buffer, const char* format, ...);
 
 extern char g_gameDirectory[];                   // RVA 0x34d9d6
 extern int g_hasOriginalCd;                      // RVA 0x34d6fc

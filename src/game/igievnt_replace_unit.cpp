@@ -13,11 +13,8 @@ enum {
     UNITS_IGIGROUPS = 10
 };
 
-struct IgiUnitList {
-    int count;
-    void *head;
-    void *tail;
-};
+#include "unitlist_layout.h"
+using IgiUnitList = UnitList;
 
 struct IgiUnit {
     void *type;

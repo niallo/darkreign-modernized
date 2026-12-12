@@ -41,9 +41,9 @@ extern const char evictionFile[], evictionCondition[], roomFile[], roomCondition
 extern const char slotFile[], slotCondition[], readFile[], readFormat[];
 
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
-__declspec(dllimport) int __stdcall AIL_sample_status(void *sample);
-__declspec(dllimport) void *__stdcall AIL_mem_alloc_lock(unsigned size);
-__declspec(dllimport) void __stdcall AIL_mem_free_lock(void *memory);
+int __stdcall AIL_sample_status(void *sample);
+void *__stdcall AIL_mem_alloc_lock(unsigned size);
+void __stdcall AIL_mem_free_lock(void *memory);
 
 static inline int playingSound(const SoundEffectCacheView *effect)
 {

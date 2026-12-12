@@ -7,7 +7,7 @@ void __fastcall Path_JoinParts(char *destination, const char *root, const char *
                                const char *second, const char *name, const char *extension);
 void __fastcall Packman_ResolveArchivePath(const char *root, const char *name,
                                            char *destination, unsigned capacity);
-__declspec(dllimport) unsigned long __stdcall GetPrivateProfileStringA(
+unsigned long __stdcall GetPrivateProfileStringA(
     const char *, const char *, const char *, char *, unsigned long, const char *);
 
 // Retail .data string literals owned by 0x87b40 (0x1eb788..0x1eb7b4), pending binding registration.

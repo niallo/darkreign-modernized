@@ -5,8 +5,8 @@ void * __fastcall Game_Allocate(unsigned int size);
 void __fastcall Game_FreeSlot(void **slot);
 void __fastcall Game_Assert(int line, const char *file, const char *expr);
 
-__declspec(dllimport) int __stdcall UnmapViewOfFile(const void *baseAddress);
-__declspec(dllimport) int __stdcall CloseHandle(void *handle);
+int __stdcall UnmapViewOfFile(const void *baseAddress);
+int __stdcall CloseHandle(void *handle);
 __declspec(dllimport) int __cdecl _stricmp(const char *lhs, const char *rhs);
 
 extern void *g_redwinControlClasses;

@@ -14,7 +14,7 @@
 
 extern "C" {
 int __fastcall Shell_BaseWindowProc(
-    void *window, unsigned long msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
+    void *window, dr_uptr msg, dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
 void __fastcall Shell_PopulateTextBox(
     const char *text, void *scrollBox, int flags, int maxWidth);
 const char *__fastcall Shell_WrapBriefingLine(

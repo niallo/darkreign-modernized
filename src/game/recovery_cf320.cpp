@@ -23,7 +23,7 @@ struct UnitDumpInfo {
 
 extern "C" {
 #ifndef DR_PORT_NATIVE
-    __declspec(dllimport) int __cdecl fprintf(FILE *stream, const char *format, ...);
+    int __cdecl fprintf(FILE *stream, const char *format, ...);
 #endif
     extern char g_ordersDumpUnitFormat[]; // RVA 0x1fc214
 }

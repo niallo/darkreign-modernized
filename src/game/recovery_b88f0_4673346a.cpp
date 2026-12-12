@@ -40,7 +40,7 @@ struct IgiEditZoneRecord {
     unsigned short value;              // +0x14
     unsigned char dirty;               // +0x16
     unsigned char visible;             // +0x17
-    unsigned long argument;            // +0x18
+    dr_uptr argument;            // +0x18
     IgiEditZoneRecord *nextActive;     // +0x1c
     IgiEditZoneRecord *previousActive; // +0x20
     unsigned short textX;              // +0x24

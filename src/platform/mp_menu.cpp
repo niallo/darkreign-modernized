@@ -130,11 +130,11 @@ void __fastcall Orders_QueueConstructBuilding(int team, unsigned long unitId, in
 void __fastcall provisional_shell_c_routine_at_0x186480(void);  // Shell_InitializeResources
 void __fastcall Shell_ShutdownResources(void);
 void __fastcall Redwin_RestorePalette(void);
-int __fastcall Shell_BaseWindowProc(void *window, unsigned long msg,
+int __fastcall Shell_BaseWindowProc(void *window, dr_uptr msg,
                                     dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
-int __fastcall Redwin_SendMessage(void *control, unsigned long msg,
+int __fastcall Redwin_SendMessage(void *control, dr_uptr msg,
                                   dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
-void *__fastcall RedWin_CreateControl(unsigned long classTag, void *parent, int style,
+void *__fastcall RedWin_CreateControl(dr_uptr classTag, void *parent, int style,
                                       int x, int y, int width, int height,
                                       dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
 int __fastcall Redwin_RunModalLoop(void *rootControl);
@@ -811,7 +811,7 @@ static void refreshEntryFields() {
     setNativeText(g_ui.entryStatusText, g_ui.entryStatus.c_str());
 }
 
-static int __fastcall MpEntryDialogProc(DrShellDialogWindow *window, unsigned long msg,
+static int __fastcall MpEntryDialogProc(DrShellDialogWindow *window, dr_uptr msg,
                                         dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4) {
     switch (msg & 0xffffffffUL) {
     case DR_RW_MSG_CREATE: {
@@ -1006,7 +1006,7 @@ static void syncLocalSlotChanges() {
     }
 }
 
-static int __fastcall MpLobbyDialogProc(DrShellDialogWindow *window, unsigned long msg,
+static int __fastcall MpLobbyDialogProc(DrShellDialogWindow *window, dr_uptr msg,
                                         dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4) {
     switch (msg & 0xffffffffUL) {
     case DR_RW_MSG_CREATE: {
@@ -1568,7 +1568,7 @@ static void refreshSkirmishUi() {
     }
 }
 
-static int __fastcall SkirmishDialogProc(DrShellDialogWindow *window, unsigned long msg,
+static int __fastcall SkirmishDialogProc(DrShellDialogWindow *window, dr_uptr msg,
                                          dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4) {
     switch (msg & 0xffffffffUL) {
     case DR_RW_MSG_CREATE: {

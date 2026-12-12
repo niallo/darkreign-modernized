@@ -166,7 +166,7 @@ char *__fastcall OrdersSync_FormatInt(int value) {
 // ---------------------------------------------------------------------------
 void __fastcall IgiEvnt_InitButton(
     int zd,
-    unsigned long argument,
+    dr_uptr argument,
     unsigned short x,
     unsigned short y,
     unsigned short w,

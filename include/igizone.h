@@ -56,7 +56,7 @@ struct Zone {
     int id, state, type;                  // +0x00, +0x04, +0x08
     unsigned short lx, ly, rx, ry, value; // +0x0c, +0x0e, +0x10, +0x12, +0x14
     unsigned char flag16, flag17;         // +0x16 (dirty), +0x17 (visible)
-    unsigned long argument;               // +0x18 (callback/notify arg)
+    dr_uptr argument;               // +0x18 (callback/notify arg)
     Zone *nextactive, *prevactive;        // +0x1c, +0x20
     union {
         ZoneSliderPayload slider;
@@ -91,7 +91,7 @@ extern Zone zones[98]; // RVA 0x343dac (_zones)
 // 0x28e80 (@IgiZone_Invalidate@4) is bound in config/bindings.json.
 void __fastcall IgiZone_Init(int zd, int type,
     unsigned short lx, unsigned short ly, unsigned short rx, unsigned short ry,
-    unsigned short value, unsigned long argument);
+    unsigned short value, dr_uptr argument);
 void __fastcall IgiZone_Invalidate(int zoneId);
 void __fastcall Igidisp_DrawZone(int zoneId);
 #ifdef __cplusplus

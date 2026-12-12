@@ -4,27 +4,14 @@
 #include "game_report.h"
 #include "packman.h"
 
-// The parser writes line numbers while loading. Lookup consumes the hash and text.
-struct MlstringEntry {
-    union { const char *key; int line; };
-    unsigned long hash;
-    unsigned char *text;
-};
-
-struct MlstringTable {
-    int tag;
-    int count;
-    unsigned char *storage;
-    MlstringEntry *entries;
-    MlstringTable *next;
-};
+#include "mlstring_table.h"
 
 extern "C" {
 extern MlstringTable *g_mlstringTables;
 extern PackClass *g_tfparsePackClass;
 void *__fastcall Game_Allocate(unsigned size);
 void __fastcall Game_FreeSlot(void **slot);
-__declspec(dllimport) unsigned long __stdcall timeGetTime();
+unsigned long __stdcall timeGetTime();
 int __fastcall provisional_sub_40930(MlstringTable *, unsigned char *, int);
 int __cdecl Mlstring_CompareHash(const void *, const void *);
 
@@ -127,11 +114,12 @@ extern "C" MlstringTable *__fastcall sub_40610(const char *path, int packed, int
             int used = provisional_sub_40930(table, bytes, size);
             table->storage = (unsigned char *)Game_Allocate(used);
             memcpy(table->storage, bytes, used);
-            // Rebase parser pointers using VC4.2's flat 32-bit address arithmetic.
-            long delta = (long)table->storage - (long)bytes;
-            MlstringEntry *entry = table->entries;
-            for (int i = 0; i < table->count; ++i, ++entry)
-                entry->text += delta;
+            // Only rebase strings stored in the compacted buffer.
+            for (int i = 0; i < table->count; ++i) {
+                auto &text = table->entries[i].text;
+                auto offset = reinterpret_cast<uintptr_t>(text) - reinterpret_cast<uintptr_t>(bytes);
+                if (offset < static_cast<size_t>(used)) text = table->storage + offset;
+            }
             qsort(table->entries, table->count, sizeof(MlstringEntry), Mlstring_CompareHash);
         }
         MlstringEntry *entry = table->entries;

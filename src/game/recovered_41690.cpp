@@ -14,7 +14,7 @@ SquadMember *__fastcall Building_FindAtTile(int, int);
 static inline int provisional_category_check(SquadMember *u)
 {
     // Integer address test preserves the retail assertion under pinned VC4.2.
-    if (!(unsigned long)u) Game_Assert(426, path_1d578c, condition_1d5788);
+    if (!u) Game_Assert(426, path_1d578c, condition_1d5788);
     if ((u->flags & 2) && u->moveLevel == 1) {
         unsigned short category = Line_MapElementAt(u->x, u->y, path_1d57b4, 429)->words[6];
         category &= 0x3e0;

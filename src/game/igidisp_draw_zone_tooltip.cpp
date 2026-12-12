@@ -16,7 +16,7 @@ struct Zone {
     unsigned short value;
     unsigned char dirty;
     unsigned char flag17;
-    unsigned long argument;
+    dr_uptr argument;
     Zone *nextActive;
     Zone *prevActive;
 #ifdef DR_PORT_LP64

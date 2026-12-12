@@ -78,7 +78,7 @@ static inline MessageDefinition *__fastcall allocateDefinition() {
 
 extern "C" MessageDefinition *__fastcall Gamemsg_CreateDefinition(const char *msgsym) {
     // VC4.2 retains the address test across the allocation.
-    if (!reinterpret_cast<unsigned long>(msgsym))
+    if (!msgsym)
         DR_ASSERT_AT(151, gamemsgAssertNameFile, gamemsgAssertNameCondition, "msgsym");
     if (!msgsym[0]) {
         g_reportFile = DR_STR(gamemsgEmptyNameFile, "D:\\Dev\\Projects\\DarkReign\\Gamemsg.c");
@@ -95,7 +95,7 @@ extern "C" MessageDefinition *__fastcall Gamemsg_CreateDefinition(const char *ms
         return 0;
     }
 
-    if (!reinterpret_cast<unsigned long>(msgsym))
+    if (!msgsym)
         DR_ASSERT_AT(166, gamemsgAssertCopyFile, gamemsgAssertCopyCondition, "msgsym");
     String_CopyBounded(message->name, msgsym, sizeof(message->name));
     return message;

@@ -9,10 +9,14 @@
 #include <ctime>
 #include <dirent.h>
 #include <fcntl.h>
-#include <pthread.h>
+#include <mutex>
+#include <chrono>
+#include <thread>
 #include <string>
 #include <strings.h>
-#include <sys/mman.h>
+#if __has_include(<execinfo.h>)
+#include <execinfo.h>
+#endif
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -31,68 +35,43 @@ uint32_t timeGetTime(void) {
         s_turboMs += 8;
         return s_turboMs;
     }
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    uint64_t nowMs = static_cast<uint64_t>(ts.tv_sec) * 1000ULL +
-                     static_cast<uint64_t>(ts.tv_nsec) / 1000000ULL;
-    static uint64_t s_baseMs = 0;
-    if (s_baseMs == 0) {
-        s_baseMs = nowMs;
-    }
-    return static_cast<uint32_t>((nowMs - s_baseMs) + 1000ULL);
+    using namespace std::chrono;
+    static const auto start = steady_clock::now();
+    return static_cast<uint32_t>(duration_cast<milliseconds>(steady_clock::now() - start).count()) + 1000;
 }
 
 int QueryPerformanceCounter(int64_t *counter) {
     if (!counter) return 0;
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    *counter = static_cast<int64_t>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+    using namespace std::chrono;
+    *counter = duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
     return 1;
 }
 
 void Sleep(uint32_t ms) {
-    if (g_drTurboMode) return;
-    if (ms > 0) usleep(ms * 1000u);
+    if (!g_drTurboMode) std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }
 
-// Critical sections (backed by pthread_mutex_t allocated on demand)
 struct DrCritSec {
-    pthread_mutex_t *mtx;
+    std::recursive_mutex *mtx;
 };
 
 void InitializeCriticalSection(void *cs) {
-    if (!cs) return;
-    auto *d = reinterpret_cast<DrCritSec *>(cs);
-    d->mtx = static_cast<pthread_mutex_t *>(std::malloc(sizeof(pthread_mutex_t)));
-    if (d->mtx) {
-        pthread_mutexattr_t attr;
-        pthread_mutexattr_init(&attr);
-        pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
-        pthread_mutex_init(d->mtx, &attr);
-        pthread_mutexattr_destroy(&attr);
-    }
+    if (cs) static_cast<DrCritSec *>(cs)->mtx = new std::recursive_mutex;
 }
 
 void DeleteCriticalSection(void *cs) {
     if (!cs) return;
-    auto *d = reinterpret_cast<DrCritSec *>(cs);
-    if (d->mtx) {
-        pthread_mutex_destroy(d->mtx);
-        std::free(d->mtx);
-        d->mtx = nullptr;
-    }
+    auto *d = static_cast<DrCritSec *>(cs);
+    delete d->mtx;
+    d->mtx = nullptr;
 }
 
 void EnterCriticalSection(void *cs) {
-    if (!cs) return;
-    auto *d = reinterpret_cast<DrCritSec *>(cs);
-    if (d->mtx) pthread_mutex_lock(d->mtx);
+    if (cs) static_cast<DrCritSec *>(cs)->mtx->lock();
 }
 
 void LeaveCriticalSection(void *cs) {
-    if (!cs) return;
-    auto *d = reinterpret_cast<DrCritSec *>(cs);
-    if (d->mtx) pthread_mutex_unlock(d->mtx);
+    if (cs) static_cast<DrCritSec *>(cs)->mtx->unlock();
 }
 
 // Handles / Files
@@ -114,6 +93,9 @@ void *CreateFileA(const char *path, uint32_t access, uint32_t /*share*/, void * 
     else if (disp == 4) oflags |= O_CREAT;           // OPEN_ALWAYS
     std::string resolved = write ? dr_vfs_resolve_write(path) : dr_vfs_resolve_read(path);
     if (write) dr_vfs_ensure_parent_dirs(resolved);
+#ifdef O_BINARY
+    oflags |= O_BINARY;
+#endif
     int fd = open(resolved.c_str(), oflags, 0644);
     if (fd < 0) {
         g_lastWin32Error = 2;
@@ -162,7 +144,7 @@ int WriteFile(void *handle, const void *buf, uint32_t nbytes, uint32_t *nwritten
 }
 
 int DeleteFileA(const char *path) {
-    return (path && unlink(path) == 0) ? 1 : 0;
+    return (path && dr_unlink(path) == 0) ? 1 : 0;
 }
 
 void *CreateFileMappingA(void *file, void * /*sec*/, uint32_t /*prot*/, uint32_t /*maxHi*/,
@@ -181,11 +163,29 @@ void *MapViewOfFile(void *mapHandle, uint32_t /*access*/, uint32_t /*offHi*/, ui
     if (fstat(mh->fd, &st) != 0) return nullptr;
     size_t sz = bytes ? bytes : static_cast<size_t>(st.st_size);
     if (sz == 0) return nullptr;
-    void *p = mmap(nullptr, sz, PROT_READ, MAP_PRIVATE, mh->fd, 0);
-    return (p == MAP_FAILED) ? nullptr : p;
+    // Redwin only requests read-only snapshots. Keep the buffer alive
+    // independently of both handles until UnmapViewOfFile.
+    auto *data = static_cast<unsigned char *>(std::malloc(sz));
+    if (!data) return nullptr;
+    const auto previous = lseek(mh->fd, 0, SEEK_CUR);
+    size_t done = 0;
+    if (previous >= 0 && lseek(mh->fd, 0, SEEK_SET) >= 0) {
+        while (done < sz) {
+            auto n = read(mh->fd, data + done, std::min<size_t>(sz - done, 1048576));
+            if (n <= 0) break;
+            done += n;
+        }
+        lseek(mh->fd, previous, SEEK_SET);
+    }
+    if (done == sz) return data;
+    std::free(data);
+    return nullptr;
 }
 
-int UnmapViewOfFile(const void * /*addr*/) { return 1; }
+int UnmapViewOfFile(const void *addr) {
+    std::free(const_cast<void *>(addr));
+    return 1;
+}
 
 // Events / Threads / DLLs / INI / GUI stubs
 void *CreateEventA(void *, int, int, const char *) {
@@ -536,12 +536,13 @@ int PeekMessageA(void *lpMsg, void *, uint32_t, uint32_t, uint32_t) {
 }
 int TranslateMessage(const void *) { return 0; }
 intptr_t DispatchMessageA(const void *) { return 0; }
-#include <execinfo.h>
 int MessageBoxA(void *, const char *text, const char *caption, uint32_t) {
     std::fprintf(stderr, "[MessageBoxA] %s: %s\n", caption ? caption : "", text ? text : "");
+#if __has_include(<execinfo.h>)
     void *bt[16];
     int n = backtrace(bt, 16);
     backtrace_symbols_fd(bt, n, 2);
+#endif
     return 1;
 }
 int ShowCursor(int) { return 0; }

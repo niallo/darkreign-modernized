@@ -29,7 +29,7 @@ int __stdcall NetServer_ListCallback(
     int unused4,
     int unused5,
     int unused6);
-__declspec(dllimport) unsigned long __stdcall timeGetTime(void);
+unsigned long __stdcall timeGetTime(void);
 
 extern void *net_context_20f4f0;
 extern const char g_netServerSourcePath[];

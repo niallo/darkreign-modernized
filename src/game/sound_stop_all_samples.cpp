@@ -10,8 +10,8 @@
 #include "sound_channels.h"
 
 extern "C" {
-__declspec(dllimport) unsigned int __stdcall AIL_sample_status(void *sample);
-__declspec(dllimport) void __stdcall AIL_end_sample(void *sample);
+unsigned int __stdcall AIL_sample_status(void *sample);
+void __stdcall AIL_end_sample(void *sample);
 }
 
 extern "C" unsigned char __fastcall Sound_StopAllSamples() {

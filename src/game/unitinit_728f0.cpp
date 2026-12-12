@@ -84,11 +84,11 @@ extern const char g_unitTeamInsertCondition[];
 extern const char g_unitTeamInsertFile[];
 
 static inline void createShadowDisplay(SquadMember *u, Sprite *shadowsprite, int team) {
-    if (!reinterpret_cast<unsigned long>(u))
+    if (!u)
         Game_Assert(1188, g_shadowFrameUnitFile, g_shadowFrameUnitCondition);
     if (!u->parts)
         Game_Assert(1189, g_shadowFrameBasePartFile, g_shadowFrameBasePartCondition);
-    if (!reinterpret_cast<unsigned long>(shadowsprite))
+    if (!shadowsprite)
         Game_Assert(1190, g_shadowFrameSpriteFile, g_shadowFrameSpriteCondition);
 
     int frame = Sprite_GetFrameCount(shadowsprite) - 1;
@@ -108,7 +108,7 @@ static inline void createShadowDisplay(SquadMember *u, Sprite *shadowsprite, int
 }
 
 static inline void insertIntoTeamList(SquadMember **head, SquadMember *u) {
-    if (!reinterpret_cast<unsigned long>(u))
+    if (!u)
         Game_Assert(85, g_unitTeamInsertFile, g_unitTeamInsertCondition);
     unitAt(u, 744) = 0;
     unitAt(u, 736) = *head;

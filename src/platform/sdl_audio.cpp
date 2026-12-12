@@ -599,7 +599,8 @@ void *AIL_redbook_open(int /*which*/) {
             ov_clear(&probe);
             uint32_t durMs = (sec > 0.0) ? static_cast<uint32_t>(sec * 1000.0) : 60000u;
             RedbookTrackInfo ti;
-            ti.trackNumber = t;
+            // Expose a contiguous virtual CD when the supplied files skip a number.
+            ti.trackNumber = audioFound + 2;
             ti.path = resolved;
             ti.startMs = cursorMs;
             ti.endMs = cursorMs + durMs;
@@ -607,8 +608,6 @@ void *AIL_redbook_open(int /*which*/) {
             cursorMs = ti.endMs;
             g_aud.redbook.tracks.push_back(ti);
             ++audioFound;
-        } else if (audioFound > 0) {
-            break;
         }
     }
 
@@ -622,7 +621,7 @@ void *AIL_redbook_open(int /*which*/) {
     g_aud.redbook.currentTrack = 0;
     g_aud.redbook.volume = 127;
     g_aud.stats.redbookTracksFound = audioFound;
-    std::fprintf(stderr, "[sdl-audio] Redbook opened: %u OGG tracks (Track02..Track%02u)\n",
+    std::fprintf(stderr, "[sdl-audio] Redbook opened: %u OGG tracks (virtual CD 2..%u)\n",
                  audioFound, static_cast<unsigned>(g_aud.redbook.tracks.back().trackNumber));
     return &g_aud.redbookToken;
 }

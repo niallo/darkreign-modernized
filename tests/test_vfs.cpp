@@ -1,5 +1,7 @@
 #include "temp_dir.h"
 #include "vfs.h"
+#include "game_paths.h"
+#include <fstream>
 
 #include <assert.h>
 #include <stdio.h>
@@ -53,6 +55,20 @@ int main() {
     write_text(data_sprites, "data_sprites");
     write_text(data_cfg, "default_cfg");
 
+    assert(dr_vfs_fopen(data_cfg.c_str(), "wb") == nullptr);
+    assert(dr_vfs_fopen("../outside.txt", "wb") == nullptr);
+    assert(dr_vfs_resolve_write("saves/../../escape").empty());
+    assert(dr_vfs_normalize_separators("\\\\server\\share\\x") == "//server/share/x");
+    assert(!resolveValidGameDataDir(data_root).empty());
+    assert(resolveValidGameDataDir(user_root).empty());
+    assert(saveDataDir(user_root, data_root));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(data_root));
+    const auto nested = user_root + "/app";
+    write_text(nested + "/tactics.cfg", "fixture");
+    assert(resolveValidGameDataDir(user_root).empty());
+    write_text(nested + "/dark/PackMan.cfg", "fixture");
+    assert(resolveValidGameDataDir(user_root) == resolveValidGameDataDir(nested));
+
     /* 3. Case-insensitive + backslash lookup against data root */
     std::string r1 = dr_vfs_resolve_read("DARK\\packman.cfg");
     assert(read_text(r1) == "data_packman");
@@ -88,6 +104,10 @@ int main() {
     std::string save_read = dr_vfs_resolve_read("SAVES\\SLOT01\\GAME.SAV");
     assert(save_read.find(user_root) == 0);
     assert(read_text(save_read) == "save_payload");
+
+    dr_vfs_set_data_root(nested);
+    assert(dr_vfs_resolve_write("app/tactics.cfg").empty());
+    assert(!dr_vfs_resolve_write("save/test.sav").empty());
 
     printf("test_vfs: ALL PASSED\n");
     return 0;

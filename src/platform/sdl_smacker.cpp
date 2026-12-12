@@ -1,5 +1,6 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "sdl_smacker.h"
+#include "sdl_video.h"
 #include "vfs.h"
 
 extern "C" {
@@ -48,7 +49,8 @@ std::atomic<uint32_t> g_smkFramesDecoded{0};
 std::atomic<uint64_t> g_smkAudioBytes{0};
 
 bool isHeadlessTimingMode() {
-    const char *vd = std::getenv("SDL_VIDEODRIVER");
+    if (dr_sdl_video_is_headless()) return true;
+    const char *vd = SDL_GetHint(SDL_HINT_VIDEO_DRIVER);
     if (vd && std::strcmp(vd, "dummy") == 0) {
         return true;
     }

@@ -1,6 +1,7 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "sdl_smacker.h"
 #include "vfs.h"
+#include "temp_dir.h"
 
 #include <SDL3/SDL.h>
 
@@ -97,20 +98,23 @@ static int testSmkFile(const char *relPath, bool expectAudio) {
     return 0;
 }
 
+extern "C" int dr_sdl_video_is_headless(void) { return 1; }
 extern "C" void dr_platform_poll_events(void) {}
 extern "C" void dr_sdl_video_set_rgb_palette(const uint8_t *) {}
 
 int main(int argc, char **argv) {
-    const char *dataDir = (argc > 1) ? argv[1] : "/tmp/dr-game-dir/app";
-    setenv("SDL_VIDEODRIVER", "dummy", 1);
-    setenv("SDL_AUDIODRIVER", "dummy", 1);
+    if (argc != 2) return 2;
+    const char *dataDir = argv[1];
+    TempDir profile;
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
 
     if (!SDL_Init(SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "WARN: SDL_Init(AUDIO) failed: %s\n", SDL_GetError());
     }
 
     dr_vfs_set_data_root(dataDir);
-    dr_vfs_set_user_root("/tmp");
+    dr_vfs_set_user_root(profile.path());
     dr_sdl_smacker_reset_stats();
 
     // Verify missing file returns NULL cleanly

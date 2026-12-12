@@ -72,6 +72,8 @@ endif()
 
 # Core compatibility & VFS library
 add_library(dr_port_core STATIC
+    src/platform/host_paths.cpp
+    src/platform/game_paths.cpp
     "${CMAKE_SOURCE_DIR}/src/platform/port_compat.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/vfs.cpp"
 )
@@ -81,6 +83,9 @@ target_include_directories(dr_port_core PUBLIC
 )
 target_compile_definitions(dr_port_core PUBLIC DR_PORT_NATIVE=1 DR_PORT_LP64=1)
 target_link_libraries(dr_port_core PRIVATE dr_port_warnings)
+if(WIN32)
+    target_link_libraries(dr_port_core PRIVATE shell32 ole32 uuid advapi32)
+endif()
 
 # Portable C++ replacements for x86 assembly routines
 add_library(dr_asm_compat STATIC
@@ -145,7 +150,7 @@ target_include_directories(dr_platform_objs PRIVATE
     "${CMAKE_SOURCE_DIR}/include"
     "${CMAKE_SOURCE_DIR}/third_party/libsmacker"
 )
-target_compile_definitions(dr_platform_objs PRIVATE DR_PORT_NATIVE=1 DR_PORT_LP64=1)
+target_compile_definitions(dr_platform_objs PRIVATE DR_PORT_NATIVE=1 DR_PORT_LP64=1 DR_PORT_NO_FOPEN_REDIRECT=1)
 target_compile_options(dr_platform_objs PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-include;${DR_COMPAT_HEADER};-Wno-unused-parameter>
 )
@@ -207,7 +212,6 @@ if(DR_BUILD_TESTS)
     add_test(NAME test_compat COMMAND test_compat)
 
     add_executable(test_vfs "${CMAKE_SOURCE_DIR}/tests/test_vfs.cpp")
-    target_compile_options(test_vfs PRIVATE -include "${DR_COMPAT_HEADER}")
     target_link_libraries(test_vfs PRIVATE dr_port_core dr_port_warnings)
     add_test(NAME test_vfs COMMAND test_vfs)
 
@@ -260,4 +264,12 @@ if(DR_BUILD_TESTS)
         target_link_options(test_sdl_ux PRIVATE -fsanitize=address,undefined)
     endif()
     add_test(NAME test_sdl_ux COMMAND test_sdl_ux)
+
+    set(DR_TEST_DATA_DIR "" CACHE PATH "Optional local GOG directory for media tests")
+    if(DR_TEST_DATA_DIR)
+        add_executable(test_sdl_smacker tests/test_sdl_smacker.cpp src/platform/sdl_smacker.cpp)
+        target_link_libraries(test_sdl_smacker PRIVATE dr_port_core dr_smacker ${DR_SDL3_TARGET})
+        add_test(NAME smacker_media COMMAND test_sdl_smacker "${DR_TEST_DATA_DIR}")
+        add_test(NAME redbook_media COMMAND test_sdl_audio "${DR_TEST_DATA_DIR}")
+    endif()
 endif()

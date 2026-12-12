@@ -1,5 +1,6 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "vfs.h"
+#include "game_paths.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -18,14 +19,6 @@ namespace {
 std::string g_data_root;
 std::string g_user_root;
 bool g_user_root_set = false;
-
-std::string default_user_root() {
-    const char *home = getenv("HOME");
-    if (home && home[0] != '\0') {
-        return std::string(home) + "/Library/Application Support/DarkReign";
-    }
-    return ".";
-}
 
 std::string trim_trailing_slashes(std::string p) {
     while (p.size() > 1 && !(p.size() == 3 && p[1] == ':') && p.back() == '/') {
@@ -132,7 +125,7 @@ std::string dr_vfs_get_data_root() {
 
 std::string dr_vfs_get_user_root() {
     if (!g_user_root_set) {
-        return default_user_root();
+        return defaultUserRoot();
     }
     return g_user_root;
 }
@@ -200,14 +193,28 @@ std::string dr_vfs_resolve_write(const std::string &raw) {
         return norm;
     }
 
-    if (std::filesystem::path(norm).has_root_name()) return norm;
-    if (norm[0] == '/') {
-        return norm;
+    namespace fs = std::filesystem;
+    const auto root = dr_vfs_get_user_root();
+    if (root.empty()) return {};
+    const auto path = fs::path(norm).lexically_normal();
+    std::error_code ec;
+    const auto profile = fs::weakly_canonical(root, ec);
+    if (ec) return {};
+    const auto candidate = path.has_root_path() ? norm :
+        resolve_under_base(root, path.generic_string(), nullptr);
+    const auto target = fs::weakly_canonical(candidate, ec);
+    if (ec) return {};
+    auto inside = [](const fs::path &file, const fs::path &base) {
+        auto rel = file.lexically_relative(base);
+        return !rel.empty() && *rel.begin() != ".." && !rel.is_absolute();
+    };
+    // The optional managed data directory can itself be below the profile.
+    if (!inside(target, profile)) return {};
+    if (!g_data_root.empty()) {
+        const auto data = fs::weakly_canonical(g_data_root, ec);
+        if (ec || (data != profile && inside(data, profile) && inside(target, data))) return {};
     }
-
-    std::string root = dr_vfs_get_user_root();
-    bool found = false;
-    return resolve_under_base(root, norm, &found);
+    return target.generic_string();
 }
 
 bool dr_vfs_ensure_parent_dirs(const std::string &full_path) {
@@ -225,6 +232,7 @@ extern "C" FILE *dr_vfs_fopen(const char *path, const char *mode) {
     }
     bool is_write = (strchr(mode, 'w') != NULL || strchr(mode, 'a') != NULL || strchr(mode, '+') != NULL);
     std::string resolved = is_write ? dr_vfs_resolve_write(path) : dr_vfs_resolve_read(path);
+    if (resolved.empty()) { errno = EACCES; return nullptr; }
     if (is_write) {
         dr_vfs_ensure_parent_dirs(resolved);
     }

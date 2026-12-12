@@ -52,11 +52,11 @@ For distribution install [Inno Setup 6](https://jrsoftware.org/isinfo.php) for t
 
 Use `-Compiler` to specify a different ISCC.exe path or `-ZipOnly` to omit Setup. CMake stages a fresh allowlisted tree. The wrapper copies runtime DLLs and license notices, audits imports and local paths, then builds both packages from that tree under `build/dist`. The vendored Smacker decoder ships as a replaceable DLL with its C source and license. Never stage a profile, a local macOS app with embedded assets or a GOG directory. This host used Clang 23.1.7, CMake 4.5.1, SDL 3.4.22, SDL_net 3.2.0, libvorbis 1.3.7, libogg 1.3.6, miniupnpc 2.3.5 and Inno Setup 6.7.3. The build uses rolling MSYS2 packages. Record versions with `pacman -Q` when qualifying releases.
 
-### Publish a Windows installer
+### Publish Windows and macOS installers
 
-Push a version tag such as `v1.2.3` or `1.2.3` on the release commit. The **Native engine** workflow builds Setup with version `1.2.3` and waits for the Windows, macOS and Linux checks. It then creates a GitHub release with generated notes or attaches the EXE to the existing release for that tag. Rerunning the workflow replaces the same asset.
+Push a version tag such as `v1.2.3` or `1.2.3` on the release commit. The **Native engine** workflow builds both installers with version `1.2.3` and waits for the Windows, macOS and Linux checks. It then creates a GitHub release with generated notes or attaches both installers to the existing release for that tag. Rerunning the workflow replaces both assets.
 
-The download is named `DarkReign-Modernized-Windows-x64-Setup.exe` on every release. Branch and pull request builds keep the installer as a workflow artifact. Prerelease tags such as `v1.2.3-rc1` do not trigger publication.
+The release includes `DarkReign-Modernized-Windows-x64-Setup.exe` and [`DarkReign-Modernized-macOS-arm64.dmg`](setup.md#macos-apple-silicon). Branch and pull request builds keep both installers as workflow artifacts. Prerelease tags such as `v1.2.3-rc1` do not trigger publication.
 
 ### Repeat the install test
 

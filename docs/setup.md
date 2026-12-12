@@ -86,8 +86,12 @@ This bundles the Release binary and required Homebrew dylibs into `/Applications
 
 **Redistributable macOS `.dmg` (zero retail assets or icons):**
 
+The **Native engine** GitHub Actions workflow builds and mounts the Apple Silicon DMG on macOS, checks the bundled app and saves the image as a workflow artifact. Pushing a version tag such as `v1.2.3` sets the app version to `1.2.3` and publishes both the DMG and Windows installer to the same GitHub release after all checks pass. The automated build uses ad-hoc app signing and has no Apple notarization.
+
 ```sh
 ./scripts/package_macos_dmg.sh
+# Set the bundle version for a local release build
+DR_APP_VERSION=1.2.3 ./scripts/package_macos_dmg.sh
 # Optional Developer ID signing & Apple notarization:
 ./scripts/package_macos_dmg.sh --sign "Developer ID Application: Your Name (TEAMID)" --notarize "notary-profile"
 ```

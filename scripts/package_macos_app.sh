@@ -15,6 +15,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 RELEASE_BIN="${REPO_ROOT}/build/release/darkreign"
 PERSIST_DATA="${HOME}/Library/Application Support/DarkReign/data"
+APP_VERSION="${DR_APP_VERSION:-0.1.5}"
+if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "error: DR_APP_VERSION must be a three-part numeric version" >&2
+    exit 1
+fi
 
 DIST_MODE=0
 SIGN_ID="-"
@@ -81,10 +86,12 @@ if [[ -f "${REPO_ROOT}/third_party/libsmacker/COPYING" ]]; then
 fi
 
 BREW_PREFIX="$(brew --prefix 2>/dev/null || echo /opt/homebrew)"
+# Follow the ABI version linked by the runner's Homebrew installation.
+MINIUPNPC_PATH="$(otool -L "${RELEASE_BIN}" | awk '/\/libminiupnpc[^/]*\.dylib / {print $1}')"
 DYLIBS=(
     "${BREW_PREFIX}/opt/sdl3/lib/libSDL3.0.dylib"
     "${BREW_PREFIX}/opt/sdl3_net/lib/libSDL3_net.0.dylib"
-    "${BREW_PREFIX}/opt/miniupnpc/lib/libminiupnpc.21.dylib"
+    "${BREW_PREFIX}/opt/miniupnpc/lib/${MINIUPNPC_PATH##*/}"
     "${BREW_PREFIX}/opt/libvorbis/lib/libvorbisfile.3.dylib"
     "${BREW_PREFIX}/opt/libvorbis/lib/libvorbis.0.dylib"
     "${BREW_PREFIX}/opt/libogg/lib/libogg.0.dylib"
@@ -172,9 +179,9 @@ ${ICON_ENTRY}
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.4.0</string>
+    <string>${APP_VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1.4.0</string>
+    <string>${APP_VERSION}</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.strategy-games</string>
     <key>LSMinimumSystemVersion</key>

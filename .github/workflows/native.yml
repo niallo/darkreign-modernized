@@ -71,6 +71,40 @@ jobs:
           flags=(--test)
           if [[ "${{ matrix.config }}" == Debug ]]; then flags+=(--debug); fi
           ./scripts/build_macos.sh "${flags[@]}"
+      - name: Package and verify Apple Silicon disk image
+        if: runner.os == 'macOS' && matrix.config == 'Release'
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            export DR_APP_VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          ./scripts/package_macos_dmg.sh
+          dmg=build/dist/DarkReign-Modernized-macOS-arm64.dmg
+          hdiutil verify "$dmg"
+          mount="$(mktemp -d)"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          app="$mount/Dark Reign.app"
+          test "$(readlink "$mount/Applications")" = /Applications
+          test -s "$mount/README-Install.txt"
+          codesign --verify --deep --strict "$app"
+          lipo "$app/Contents/MacOS/darkreign" -verify_arch arm64
+          for binary in "$app/Contents/MacOS/darkreign" "$app"/Contents/Frameworks/*.dylib; do
+            if otool -L "$binary" | grep -E '^[[:space:]]+/(opt/homebrew|usr/local)/'; then
+              echo "Unbundled dependency in $binary" >&2
+              exit 1
+            fi
+          done
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$DR_APP_VERSION"
+          fi
+          "$app/Contents/MacOS/darkreign" --help
+      - name: Save macOS installer
+        if: runner.os == 'macOS' && matrix.config == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DarkReign-Modernized-macOS-arm64
+          path: build/dist/DarkReign-Modernized-macOS-arm64.dmg
+          if-no-files-found: error
 
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
@@ -82,16 +116,19 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: DarkReign-Modernized-Windows-x64-Setup
-      - name: Publish Windows installer to the tagged release
+      - uses: actions/download-artifact@v4
+        with:
+          name: DarkReign-Modernized-macOS-arm64
+      - name: Publish Windows and macOS installers to the tagged release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          installer=DarkReign-Modernized-Windows-x64-Setup.exe
+          installers=(DarkReign-Modernized-Windows-x64-Setup.exe DarkReign-Modernized-macOS-arm64.dmg)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$installer" --clobber
+            gh release upload "$GITHUB_REF_NAME" "${installers[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$installer" --verify-tag --generate-notes
+            gh release create "$GITHUB_REF_NAME" "${installers[@]}" --verify-tag --generate-notes
           fi
 
   linux-abi:

@@ -103,7 +103,7 @@ void appendOrders(std::vector<unsigned char> &out) {
     out.insert(out.end(), history.begin(), history.end());
 }
 
-bool restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simulate) {
+bool validateOrders(std::span<const unsigned char> data, uint32_t tick) {
     // Validate the complete sequence before changing any game state.
     uint32_t previous = 0;
     for (size_t pos = 0; pos < data.size();) {
@@ -116,8 +116,12 @@ bool restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simu
         pos += cmd.size;
         previous = cmd.tick;
     }
+    return true;
+}
+
+void restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simulate) {
     history.assign(data.begin(), data.end());
-    if (!simulate) return true;
+    if (!simulate) return;
 
     // Regenerate AI, paths, production queues and dynamic entities before
     // applying the snapshot. Keep input polling and rendering out of replay.
@@ -134,6 +138,5 @@ bool restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simu
         Tactics_RunSinglePlayerTick();
     }
     fprintf(stderr, "[save] replayed %u ticks (%zu order bytes)\n", tick, pos);
-    return true;
 }
 } // namespace NativeSave

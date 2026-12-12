@@ -36,7 +36,7 @@ int __fastcall CFile_OpenRead(void *file, const char *path);
 int __fastcall CFile_ReadData(void *file, void *buffer, int size);
 unsigned __fastcall ReadWord(void *file);
 unsigned __fastcall BlockChecksum(const void *data, unsigned size);
-int __fastcall Save_LoadBody(void *file);
+int __fastcall Save_LoadBody(void *file, bool validateOnly);
 int __fastcall CFile_Close(void *file);
 void __fastcall provisional_sub_32610(void *file);
 }
@@ -74,6 +74,10 @@ extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
     if (file) {
         if (CFile_OpenRead(file, path)) {
             result = validateHeader(file);
+            // Reject corrupt snapshots before leaving the current match.
+            if (!result && !loadData && !g_saveHeader.argument && !g_saveHeader.settings.missionFlag &&
+                !Save_LoadBody(file, true))
+                result = 1;
             if (result == 0) {
                 memcpy(&headerSettings, &g_saveHeader.settings, sizeof(headerSettings));
                 if (g_saveHeader.argument == 0 &&
@@ -83,7 +87,7 @@ extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
                         g_reportFile = DR_STR(g_saveLoadDataFile, "D:\\Dev\\Projects\\DarkReign\\Save.c");
                         g_reportLine = 1766;
                         Game_Report(128, DR_STR(g_saveLoadDataMessage, "Actual data load in progress"));
-                        result = Save_LoadBody(file) ? 0 : 1;
+                        result = Save_LoadBody(file, false) ? 0 : 1;
                         g_saveFlags &= ~8u;
                     } else {
                         g_reportFile = DR_STR(g_saveLoadDeferredFile, "D:\\Dev\\Projects\\DarkReign\\Save.c");

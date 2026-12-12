@@ -71,6 +71,12 @@ def main():
                                       "tick:200:load:imported.sav"],
                 [f"edition={edition}", restored + f" crc={crcs[0]}", "g_gameTick=600"], other)
 
+    damaged = bytearray((output / "save-expansion" / "quick.sav").read_bytes())
+    damaged[-7] ^= 1
+    (output / "damaged.sav").write_bytes(damaged)
+    run("bad-checksum", [*burn, "--max-ticks", "320", "--script-input", "tick:120:load:imported.sav"],
+        ["CRC mismatch", r"load\(imported.sav, 0\) -> 1", "g_gameTick=320"], output / "damaged.sav")
+
     for mode in ("buildings", "abilities"):
         run(mode, [*burn, "--max-ticks", "15000", "--gameplay-test", mode],
             [f"ALL_PASSED mode={mode}"])
@@ -108,6 +114,12 @@ def main():
                 [settings, r"saved tick=9240", "saved tick=10100"])
     if not (output / "menu" / "save" / "darkx.sav").is_file():
         failures.append("menu filename")
+    if args.compare_saves:
+        other = args.compare_saves / "menu" / "save" / "darkx.sav"
+        local = output / "menu" / "save" / "darkx.sav"
+        if other.read_bytes() != local.read_bytes():
+            failures.append("Instant Action saves differ across platforms")
+        shutil.copyfile(other, local)
     loaded = run("menu", [*ui_flags, load_screen +
                           "tick:10100:save:resumed.sav;flip:7990:quit"],
                  [settings, r"replayed 9240 ticks \([1-9]", restored.replace("100", "9240"), "saved tick=10100"])

@@ -53,7 +53,7 @@ void __fastcall MapView_JumpToPosition(int x, int y);
 void __fastcall MapView_InvalidateTileRect(int x0, int y0, int x1, int y1);
 void __fastcall Igievnt_RebuildUnitGroups();
 
-int __fastcall Save_LoadBody(void *in) {
+int __fastcall Save_LoadBody(void *in, bool validateOnly) {
     if (!in) {
         return 0;
     }
@@ -98,13 +98,17 @@ int __fastcall Save_LoadBody(void *in) {
         return 0;
     }
 
-    // Direct test loads patch a live scenario. Menu loads start from tick
-    // zero and can reconstruct the simulation using the recorded commands.
-    bool replay = hdr.version >= 2 && !g_gameTick;
-    if (hdr.viewTeam < 0 || hdr.viewTeam >= 9 || hdr.mapWidth != g_mapWidth ||
-        hdr.mapHeight != g_mapHeight || (replay && hdr.gameTick > 2000000) ||
-        !restoreOrders(std::span(payload).subspan(expectedSize), hdr.gameTick, replay))
+    const auto orders = std::span(payload).subspan(expectedSize);
+    if (hdr.viewTeam < 0 || hdr.viewTeam >= 9 || hdr.mapWidth <= 0 || hdr.mapHeight <= 0 ||
+        (hdr.version >= 2 && hdr.gameTick > kMaxReplayTicks) || !validateOrders(orders, hdr.gameTick))
         return 0;
+    if (validateOnly) return 1;
+    if (hdr.mapWidth != g_mapWidth || hdr.mapHeight != g_mapHeight) return 0;
+
+    // A deferred load starts from tick zero. Direct diagnostic loads patch
+    // the running scenario without simulating the same ticks a second time.
+    const bool replay = hdr.version >= 2 && !g_gameTick;
+    restoreOrders(orders, hdr.gameTick, replay);
 
     // Restore core simulation state
     g_gameTick = hdr.gameTick;

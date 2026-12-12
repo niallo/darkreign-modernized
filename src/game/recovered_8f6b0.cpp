@@ -2,6 +2,7 @@
 // Fixes g_saveTypeDescriptors count reset loop for LP64 24-byte SaveTypeDescriptor stride.
 #include <string.h>
 #include "game_report.h"
+#include "native_save_format.h"
 #include "save_type_descriptor.h"
 extern "C" {
 unsigned long __stdcall timeGetTime();
@@ -10,6 +11,7 @@ int __stdcall GetDiskFreeSpaceA(const char *, unsigned long *, unsigned long *, 
 int __cdecl _unlink(const char *);
 extern char g_saveDirectory;
 extern unsigned g_saveFlags;
+extern unsigned g_gameTick;
 extern int g_hasExpansionCd;
 extern unsigned g_scenarioDirectoryKind;
 extern char g_scenarioBaseName[];
@@ -34,7 +36,8 @@ struct ProvisionalHeader {
     char settings[952];
 };
 extern "C" int __fastcall provisional_Save_c_routine_at_0x8f6b0(const char *path, int argument) {
-    if (strlen(g_scenarioBaseName) >= sizeof(ProvisionalHeader::name)) return 0;
+    if ((!argument && g_gameTick > NativeSave::kMaxReplayTicks) ||
+        strlen(g_scenarioBaseName) >= sizeof(ProvisionalHeader::name)) return 0;
     unsigned long start = timeGetTime();
     int success = 0;
     {

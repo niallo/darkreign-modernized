@@ -290,6 +290,10 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "No user directory available. Pass --user-dir.\n");
         return 2;
     }
+    if (isInsideGameData(userDir)) {
+        std::fprintf(stderr, "Choose a profile outside the game installation.\n");
+        return 2;
+    }
     fs::create_directories(userDir, ec);
     if (ec) {
         std::fprintf(stderr, "Cannot create %s: %s\n", userDir.c_str(), ec.message().c_str());
@@ -322,11 +326,12 @@ int main(int argc, char **argv) {
 
     // Resolve CLI output files before moving legacy relative I/O to the profile.
     for (auto *path : {&screenshotOut, &dumpStatePath, &mpCli.dumpStatePath}) {
-        if (!path->empty()) *path = fs::absolute(*path).string();
-    }
-    if (fs::equivalent(dataDir, userDir, ec)) {
-        std::fprintf(stderr, "Use a separate directory for saves and game data.\n");
-        return 2;
+        if (path->empty()) continue;
+        if (isInsideGameData(*path)) {
+            std::fprintf(stderr, "Choose an output path outside the game installation.\n");
+            return 2;
+        }
+        *path = fs::absolute(*path).string();
     }
     dr_vfs_set_data_root(dataDir);
     dr_vfs_set_user_root(userDir);

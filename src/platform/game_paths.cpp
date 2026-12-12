@@ -16,11 +16,31 @@ static bool containsFile(const fs::path &dir, const char *name) {
     return false;
 }
 
+static bool isGameRoot(const fs::path &root) {
+    return containsFile(root, "tactics.cfg") && containsFile(root / "dark", "packman.cfg");
+}
+
+// Check ancestors before creating the profile or writing the remembered path.
+// A profile can contain a managed data/ folder, but cannot live under retail data.
+bool isInsideGameData(const fs::path &candidate) {
+    std::error_code ec;
+    auto path = fs::absolute(candidate, ec);
+    if (ec) return true;
+    path = fs::weakly_canonical(path, ec);
+    if (ec || path.empty()) return true;
+    for (;;) {
+        if (isGameRoot(path)) return true;
+        auto parent = path.parent_path();
+        if (parent == path) return false;
+        path = parent;
+    }
+}
+
 std::string resolveValidGameDataDir(const fs::path &candidate) {
     if (candidate.empty()) return {};
     std::error_code ec;
     for (const auto &root : {candidate, candidate / "app"}) {
-        if (containsFile(root, "tactics.cfg") && containsFile(root / "dark", "packman.cfg")) {
+        if (isGameRoot(root)) {
             auto path = fs::canonical(root, ec);
             if (!ec) return path.string();
         }

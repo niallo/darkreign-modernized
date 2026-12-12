@@ -61,6 +61,9 @@ int main() {
     assert(dr_vfs_normalize_separators("\\\\server\\share\\x") == "//server/share/x");
     assert(!resolveValidGameDataDir(data_root).empty());
     assert(resolveValidGameDataDir(user_root).empty());
+    assert(isInsideGameData(data_root));
+    assert(isInsideGameData(data_root + "/new/profile"));
+    assert(!isInsideGameData(user_root));
     assert(saveDataDir(user_root, data_root));
     assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(data_root));
     const auto nested = user_root + "/app";

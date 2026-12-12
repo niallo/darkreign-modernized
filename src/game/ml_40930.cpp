@@ -15,7 +15,7 @@ typedef unsigned char Byte;
 #include "mlstring_table.h"
 
 extern "C" {
-unsigned long __fastcall Crc_Update(unsigned long, const Byte *, unsigned);
+dr_ulong32 __fastcall Crc_Update(dr_ulong32, const Byte *, unsigned);
 // RVA 0x1d48b0 (.data pointer initialized to RVA 0x1d48c0 "Error").
 // Distinct from _g_mlDefaultText at RVA 0x1d48ac (pointer to RVA 0x1d48b4 "Undefined").
 extern Byte *g_mlErrorText;

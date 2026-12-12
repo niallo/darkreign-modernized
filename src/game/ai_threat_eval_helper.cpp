@@ -19,7 +19,7 @@ struct RedwinControlInstance {
     int style;                            // +0x20 (bit 0 = non-interactive / hit-test disabled)
     uint32_t reserved18;                  // +0x24
     void *stateFlags;                     // +0x28 (RedwinControlBase::userData)
-    unsigned long focusFlags;             // +0x30 (RedwinControlBase::fontHandle)
+    dr_uptr focusFlags;             // +0x30 (RedwinControlBase::fontHandle)
     short outlineColor;                   // +0x38
     short reserved26;                     // +0x3a
     short highlightColor;                 // +0x3c
@@ -43,7 +43,7 @@ struct RedwinControlInstance {
     int style;                            // +0x14 (bit 0 = non-interactive / hit-test disabled)
     dr_uptr reserved18;             // +0x18
     unsigned long stateFlags;             // +0x1c
-    unsigned long focusFlags;             // +0x20
+    dr_uptr focusFlags;             // +0x20
     short outlineColor;                   // +0x24
     short reserved26;                     // +0x26
     short highlightColor;                 // +0x28
@@ -66,6 +66,9 @@ struct RedwinControlInstance {
 DR_I386_SIZE_CHECK(DrRedwinControlInstanceSizeCheck, sizeof(RedwinControlInstance) == 0x68);
 
 #include <stdint.h>
+static_assert(offsetof(RedwinControlInstance, modalResult) == 0x88);
+static_assert(offsetof(RedwinControlInstance, handler) == 0x90);
+
 struct RedwinPendingEvent {
     uint32_t flags;                       // +0x00 (0x80 = key press)
     int32_t x;                            // +0x04

@@ -33,7 +33,7 @@ void * __stdcall MapViewOfFile(
     unsigned long dwDesiredAccess,
     unsigned long dwFileOffsetHigh,
     unsigned long dwFileOffsetLow,
-    unsigned long dwNumberOfBytesToMap); // RVA 0x368578 (__imp__MapViewOfFile@20)
+    size_t dwNumberOfBytesToMap); // RVA 0x368578 (__imp__MapViewOfFile@20)
 
 int __stdcall CloseHandle(
     void *hObject); // RVA 0x3685b4 (__imp__CloseHandle@4)

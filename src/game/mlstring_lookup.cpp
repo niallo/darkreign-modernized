@@ -6,7 +6,7 @@
 
 extern "C" {
 extern MlstringTable *g_mlstringTables;
-unsigned long __fastcall Crc_Update(unsigned long seed, const unsigned char *bytes, unsigned count);
+dr_ulong32 __fastcall Crc_Update(dr_ulong32 seed, const unsigned char *bytes, unsigned count);
 int __cdecl Mlstring_CompareHash(const void *search, const void *item);
 extern const char g_mlstringMissingFile[] = "D:\\Dev\\Projects\\DarkReign\\Mlstring.c";
 extern const char g_mlstringMissingFormat[] = "No ML! (%08X) #define %s \"%s\"";

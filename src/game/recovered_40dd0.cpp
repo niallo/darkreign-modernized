@@ -1,3 +1,4 @@
+#include "mlstring_table.h"
 // LP64 override for src/recovered_40dd0.cpp (TextTable_Lookup / provisional_sub_40dd0).
 // Uses a native "Undefined" fallback string.
 
@@ -5,21 +6,9 @@
 #include <string.h>
 #include "game_report.h"
 
-struct MlstringEntry {
-    const char *key;
-    unsigned long hash;
-    const unsigned char *text;
-};
-struct MlstringTable {
-    unsigned char unknown00[4];
-    unsigned count;
-    unsigned char unknown08[4];
-    MlstringEntry *entries;
-    MlstringTable *next;
-};
 extern "C" {
 MlstringTable *g_mlstringTables = {};
-unsigned long __fastcall Crc_Update(unsigned long, const unsigned char *, unsigned);
+dr_ulong32 __fastcall Crc_Update(dr_ulong32, const unsigned char *, unsigned);
 int __cdecl Mlstring_CompareHash(const void *, const void *);
 char *__fastcall String_CopyBounded(char *, const char *, unsigned);
 extern const char mlCopyFile[], mlCopyMissing[];

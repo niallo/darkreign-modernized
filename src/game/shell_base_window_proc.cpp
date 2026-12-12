@@ -19,7 +19,7 @@ struct ShellBaseWindow {
     unsigned char unknownTail[0x10];   // +0x78 .. +0x87
     int exitCode;                      // +0x88 (RedwinControlBase::notifyCallback)
     int exitCodePad;                   // +0x8c
-    unsigned long initParam;           // +0x90 (RedwinControlBase::handler)
+    dr_uptr initParam;           // +0x90 (RedwinControlBase::handler)
 #else
     unsigned char unknownPrefix[0x20];
     void *backgroundImage;             // +0x20
@@ -30,7 +30,7 @@ struct ShellBaseWindow {
     int drawHeight;                    // +0x4c
     unsigned char unknownTail[0x10];   // +0x50 .. +0x5f
     int exitCode;                      // +0x60
-    unsigned long initParam;           // +0x64
+    dr_uptr initParam;           // +0x64
 #endif
 };
 

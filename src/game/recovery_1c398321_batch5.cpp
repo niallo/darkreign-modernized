@@ -1,3 +1,4 @@
+#include "mlstring_table.h"
 #include <string.h>
 #include "retail_strings.h"
 #include "aibuild_plan.h"
@@ -42,15 +43,6 @@ extern "C" void __fastcall Sort_UnsignedShell(unsigned int *values, int count) {
         }
     }
 }
-// Same minimal shared layout used by src/mlstring_close.cpp; no owner header exists.
-struct MlstringEntry;
-struct MlstringTable {
-    int tag;
-    int count;
-    unsigned char *storage;
-    MlstringEntry *entries;
-    MlstringTable *next;
-};
 extern "C" {
 extern MlstringTable *g_mlstringTables;
 void __fastcall Game_FreeSlot(void *slot);

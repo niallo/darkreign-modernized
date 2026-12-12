@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import time
@@ -196,6 +197,8 @@ def main():
         if not (output / name / "mission.png").is_file():
             failures.append(f"{name} screenshot")
 
+    play_imperium(run, output, clicks)
+
     # Move SH1's extraction zone near the start in a disposable profile.
     # Keep the real objective script, debrief, progress save and SH2 intact.
     profile = output / "progress"
@@ -221,6 +224,59 @@ def main():
     if args.multiplayer:
         loopback(base, output, args.port)
     require(not failures, f"Failures: {failures}")
+
+
+def play_imperium(run, output, clicks):
+    """Win Raid on Alcine through the UI, then repeat the ending from a save."""
+    def drag(flip, x, y, end_x, end_y, step=10):
+        return (f"flip:{flip}:mousedown:{x},{y};flip:{flip+step}:move:{end_x},{end_y};"
+                f"flip:{flip+2*step}:mouseup:{end_x},{end_y};")
+
+    start = clicks([(1280, 320, 100), (1580, 320, 200), (6500, 385, 135), (6940, 197, 383)])
+    # Produce two rigs, place the Training Facility and Assembly Plant.
+    build = (clicks([(7090, 130, 135), (7110, 480, 84), (7130, 480, 84), (7340, 143, 228)]) +
+             drag(7350, 112, 201, 155, 263, 5) + clicks([(7380, 480, 136)]) +
+             "flip:7390:move:275,120;" + clicks([(7410, 275, 120)]) +
+             "flip:7490:rclick:204,248;" + drag(7510, 113, 265, 200, 192, 5) +
+             clicks([(7540, 541, 137)]) + "flip:7560:move:211,290;" + clicks([(7570, 211, 290)]))
+    defend = (clicks([(7910, 275, 140)] + [(7930+i*9, 608, 87) for i in range(12)] +
+                     [(8140, 220, 323)]) + "flip:8330:rclick:305,345;" +
+              clicks([(8340, 225, 329)] + [(8370+i*12, 480, 135) for i in range(9)]) +
+              "flip:8590:rclick:398,215;" + drag(8610, 189, 192, 410, 260) +
+              clicks([(8650, 364, 380)]))
+    # Move by minimap, center the camera and select the group at each pad.
+    east = ("flip:9860:rclick:260,246;" + drag(9890, 110, 198, 431, 449) +
+            clicks([(9940, 535, 402)]) + "flip:10620:rclick:536,403;flip:10680:rclick:536,403;" +
+            clicks([(10730, 536, 403)]) + "flip:10790:move:65,115;" +
+            drag(10840, 65, 115, 251, 312) + "flip:10875:move:273,238;" +
+            clicks([(10890, 273, 238)]))
+    south = (clicks([(11370, 499, 433)]) + "flip:12140:rclick:222,343;" +
+             clicks([(12190, 499, 432)]) + "flip:12340:move:160,215;" +
+             drag(12350, 160, 215, 310, 359) + "flip:12380:move:269,320;" +
+             clicks([(12390, 269, 320)]))
+    flags = ["--original", "--max-ticks", "14000", "--script-input"]
+    env = dict(os.environ, DR_TEST_OUTCOME_DIALOG="1")
+    finish = ("tick:10900:save:checkpoint.sav;flip:12990:save:won.sav;flip:13090:shot:victory.png;" +
+              clicks([(13140, 224, 209)]) + "flip:13450:shot:debrief.png;flip:13490:quit")
+    run("imperium", [*flags, start + build + defend + east + south + finish],
+        ["saved tick=10900", "saved tick=11196", "captured victory.png", "captured debrief.png"], env=env)
+
+    folder = output / "imperium"
+    checkpoint = folder / "checkpoint.sav"
+    won = (folder / "won.sav").read_bytes()
+    # Settings start at byte 32. Check maxUnlockedMissionId, missionWon and
+    # sideDcCompletedMask, so a defeat dialog cannot pass as victory.
+    def progress(data):
+        return struct.unpack_from("<ii4xH", data, 32 + 0x18)
+
+    require(won[16:21] == b"m01i\0" and progress(checkpoint.read_bytes()) == (204, 0, 0)
+            and progress(won) == (205, 1, 1), "Imperium mission progress did not advance")
+    (folder / "save").mkdir(exist_ok=True)
+    shutil.copyfile(checkpoint, folder / "save/resume.sav")
+    load = clicks([(1280, 320, 100), (1580, 320, 252), (1850, 65, 132), (1980, 239, 426)])
+    run("imperium", [*flags, load + "flip:2600:save:restored.sav;flip:2750:quit"],
+        ["replayed 10900 ticks", "restored tick=10900", "saved tick=11196"], env=env)
+    require((folder / "restored.sav").read_bytes() == won, "Imperium victory differed after load")
 
 
 def loopback(base, output, port):

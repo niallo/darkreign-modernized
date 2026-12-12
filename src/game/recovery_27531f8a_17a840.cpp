@@ -8,6 +8,7 @@
 
 #include "retail_strings.h"
 #include "shell.h"
+#include "redwin.h"
 
 extern "C" {
 // RVA 0xd100 (@Media_CheckCdUnchanged@0)
@@ -27,6 +28,9 @@ void *__fastcall RedWin_CreateControl(
     unsigned int classTag, void *parent, int style,
     int x, int y, int w, int h,
     dr_iptr p1, dr_iptr p2, dr_iptr p3, dr_iptr p4);
+
+int __fastcall Redwin_SendMessage(void *control, dr_uptr message,
+    dr_uptr param1, dr_uptr param2, dr_uptr param3, dr_uptr param4);
 
 // Credits alternate mode flag (.data, RVA 0x20bfd0).
 extern int g_shellCreditsAlternateMode;
@@ -88,13 +92,27 @@ static __inline char *Shell_LookupMainText(const char *labelKey) {
     return g_shellTextCursor;
 }
 
-static __inline void Shell_CreateMainButtonInline(
+static __inline void *Shell_CreateMainButtonInline(
     void *parentWindow, int x, int y, int width, int height, int buttonId, const char *label) {
     void *button = RedWin_CreateControl(
         0x4254544e, parentWindow, 0, x, y, width, height, buttonId, 0, 0, 0);
     if (button) {
         RedWin_CreateControl(
             0x54455854, button, 0xa3, 0, 0, width, height, (dr_iptr)label, 0xa, 0xb, 0xc);
+    }
+    return button;
+}
+
+static void Shell_CreateDisplayButton(void *window) {
+    void *button = Shell_CreateMainButtonInline(window, 240, 35, 160, 30, 0xf3, "DISPLAY OPTIONS");
+    // The menu artwork contains the empty button frames. Borrow the Single Player
+    // frame for all three button states, one row above its original position.
+    const dr_uptr background = static_cast<RedwinControlBase *>(window)->fontHandle;
+    if (button && background) {
+        const int frameX = 202, frameY = 79;
+        const int source = (frameY << 16) | frameX;
+        Redwin_SendMessage(button, REDWIN_CORE_MSG_SET_APPEAR, background, source, source, source);
+        Redwin_SendMessage(button, REDWIN_CORE_MSG_SET_CLIP_RECT, frameX, frameY - 51, 232, 44);
     }
 }
 
@@ -109,7 +127,7 @@ extern "C" int __fastcall Shell_MainDialogProc(
 
     switch (msg & 0xffffu) {
     case 1:
-        Shell_CreateMainButtonInline(window, 240, 32, 160, 24, 0xf3, "DISPLAY OPTIONS");
+        Shell_CreateDisplayButton(window);
         g_shellMainCdEnforceState = 0;
         RedWin_CreateControl(
             0x54455854,

@@ -87,7 +87,7 @@ fi
 
 BREW_PREFIX="$(brew --prefix 2>/dev/null || echo /opt/homebrew)"
 # Follow the ABI version linked by the runner's Homebrew installation.
-MINIUPNPC_PATH="$(otool -L "${RELEASE_BIN}" | awk '/\/libminiupnpc[^/]*\.dylib / {print $1}')"
+MINIUPNPC_PATH="$(otool -L "${RELEASE_BIN}" | awk '$1 ~ /libminiupnpc[.0-9]*\.dylib$/ {print $1}')"
 DYLIBS=(
     "${BREW_PREFIX}/opt/sdl3/lib/libSDL3.0.dylib"
     "${BREW_PREFIX}/opt/sdl3_net/lib/libSDL3_net.0.dylib"

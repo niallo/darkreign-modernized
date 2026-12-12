@@ -5,6 +5,7 @@
 #include <SDL3/SDL.h>
 
 #include <cassert>
+#include <initializer_list>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -50,7 +51,61 @@ void *Game_AllocateZeroed(unsigned n, unsigned s) { return std::calloc(n, s); }
 void dr_ai_campaign_on_tick(unsigned) {}
 void dr_gameplay_test_on_tick(unsigned) {}
 
-int main() {
+extern "C" int Video_Initialize(void *, int, int, int, int);
+extern "C" void Video_Shutdown(void *);
+
+// Opt in on a desktop. The default CTest run needs no display server.
+static void testDisplay() {
+    dr_sdl_video_configure(0, 0, nullptr);
+    Video_Initialize(nullptr, 640, 480, 8, 0);
+    int count = 0;
+    SDL_Window **windows = SDL_GetWindows(&count);
+    assert(windows && count == 1);
+    SDL_Window *window = windows[0];
+    SDL_free(windows);
+    auto *renderer = SDL_GetRenderer(window);
+    assert(renderer);
+    std::printf("Display %s, renderer %s, pixel density %.2f, scale %.2f\n",
+                SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer),
+                SDL_GetWindowPixelDensity(window), SDL_GetWindowDisplayScale(window));
+
+    assert(SDL_SetWindowSize(window, 960, 540));
+    assert(SDL_SyncWindow(window));
+    SDL_PumpEvents();
+    dr_sdl_video_on_window_resized();
+    int width, height;
+    assert(SDL_GetWindowSize(window, &width, &height));
+    assert(width == 960 && height == 540);
+    SDL_Event ev{};
+    ev.type = SDL_EVENT_MOUSE_MOTION;
+    ev.motion.x = width * 0.5f;
+    ev.motion.y = height * 0.5f;
+    dr_sdl_input_process_event(&ev);
+    int mx, my;
+    Mouse_SamplePollPoint(&mx, &my, nullptr);
+    assert(mx == 320 && my == 240);
+
+    ev = {};
+    ev.type = SDL_EVENT_KEY_DOWN;
+    ev.key.key = SDLK_RETURN;
+    ev.key.scancode = SDL_SCANCODE_RETURN;
+    ev.key.mod = SDL_KMOD_LALT;
+    for (int expected : {1, 0}) {
+        dr_sdl_input_process_event(&ev);
+        assert(SDL_SyncWindow(window));
+        assert(dr_sdl_video_is_fullscreen() == expected);
+        assert(!!(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) == expected);
+    }
+    Video_Shutdown(nullptr);
+    SDL_Quit();
+    std::puts("PASS: native window resize, mouse coordinates and fullscreen transitions");
+}
+
+int main(int argc, char **argv) {
+    if (argc == 2 && std::strcmp(argv[1], "--display") == 0) {
+        testDisplay();
+        return 0;
+    }
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
 
     // 1. Aspect-preserved letterbox/pillarbox window -> logical 640x480 coordinate mapping

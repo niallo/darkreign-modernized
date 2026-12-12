@@ -366,6 +366,7 @@ int dr_sdl_video_toggle_fullscreen(void) {
         if (!SDL_SetWindowFullscreen(g_vid.window, next)) {
             std::fprintf(stderr, "[sdl-video] SDL_SetWindowFullscreen(%d) failed: %s\n",
                          next ? 1 : 0, SDL_GetError());
+            return g_vid.fullscreen ? 1 : 0;
         }
     }
     g_vid.fullscreen = next;

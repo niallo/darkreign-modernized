@@ -66,7 +66,7 @@ extern "C" void __fastcall Ai_WriteSpecialForces(FILE *file) {
             fprintf(
                 file,
                 DR_STR(g_aiWriteSpecialForcesUnitIdFmt, "  %d"),
-                reinterpret_cast<dr_iptr>(List_At(&sf->unitIds, j)));
+                static_cast<int>(reinterpret_cast<dr_iptr>(List_At(&sf->unitIds, j))));
         }
 
         fprintf(file, DR_STR(g_aiWriteSpecialForcesUnitsNewline, "\n"));

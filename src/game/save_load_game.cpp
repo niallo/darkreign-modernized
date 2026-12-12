@@ -5,22 +5,7 @@
 #include "retail_strings.h"
 #include "save_type_descriptor.h"
 
-struct SaveHeaderSettings {
-    unsigned char pad00[0x0c];
-    int gameType;              // +0x0c
-    unsigned short missionFlag;// +0x10
-    unsigned char pad12[0x3a6];// +0x12 .. +0x3b7 (total 952 bytes = 0x3b8)
-};
-
-struct SaveHeader {
-    unsigned short major;      // +0x00
-    unsigned short minor;      // +0x02
-    unsigned short argument;   // +0x04
-    unsigned short expansion;  // +0x06
-    unsigned directory;        // +0x08
-    char name[16];             // +0x0c
-    SaveHeaderSettings settings; // +0x1c (952 bytes)
-};
+#include "header_settings.h"
 
 extern "C" {
 unsigned long __stdcall timeGetTime();
@@ -80,14 +65,7 @@ extern "C" int __fastcall Save_LoadGame(const char *path, int loadData) {
     g_reportLine = 1748;
     Game_Report(4, DR_STR(g_saveLoadStartMessage, "Loading saved game in progress"));
 
-    for (int i = 0; i < 154; ++i) {
-        g_saveTypeDescriptors[i].counts[0] = 0;
-        g_saveTypeDescriptors[i].counts[1] = 0;
-    }
-
-    g_saveFlags |= 2;
-    g_saveFlags &= ~4u;
-    g_saveFlags &= ~8u;
+    Save_ResetTypeCounts();
 
     void *file = provisional_sub_325a0();
     if (file) {

@@ -2,20 +2,8 @@
 // Queue provenance: provisional_sub_8fc30. Semantic name inferred from effects.
 #include <string.h>
 #include "save_type_descriptor.h"
-// Same layout as admitted src/save_load_game.cpp. Shared-header promotion
-// belongs to the parent; this lane cannot edit include/ or that owner.
-struct SaveHeaderSettings {
-    unsigned char pad00[0x0c];
-    int gameType;
-    unsigned short missionFlag;
-    unsigned char pad12[0x3a6];
-};
-struct SaveHeader {
-    unsigned short major, minor, argument, expansion;
-    unsigned directory;
-    char name[16];
-    SaveHeaderSettings settings;
-};
+#include "header_settings.h"
+static_assert(sizeof(SaveHeader) == 0x3d4);
 extern "C" {
 SaveHeader g_saveHeader = {};
 extern unsigned g_saveFlags;
@@ -30,17 +18,7 @@ unsigned __fastcall BlockChecksum(const void *data, unsigned size);
 }
 extern "C" int __fastcall Save_ReadSettings(const char *path, SaveHeaderSettings *settings) {
     int result = 1;
-    // VC4.2 i386 contiguous-subobject traversal dependency, as in the
-    // admitted adjacent Save_LoadGame. End address is not a string operand:
-    // it happens to equal the address of the following "VOID" literal.
-    for (unsigned *counts = g_saveTypeDescriptors[0].counts;
-         counts < g_saveTypeDescriptors[154].counts; counts += 4) {
-        counts[0] = 0;
-        counts[1] = 0;
-    }
-    g_saveFlags |= 2;
-    g_saveFlags &= ~4u;
-    g_saveFlags &= ~8u;
+    Save_ResetTypeCounts();
     void *file = provisional_sub_325a0();
     if (file) {
         if (CFile_OpenRead(file, path)) {

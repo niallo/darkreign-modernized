@@ -22,13 +22,7 @@ unsigned __fastcall BlockChecksum(const void *data, unsigned size); // RVA 0x153
 
 extern "C" int __fastcall Save_HasHeaderArgument(const char *path) {
     int result = 0;
-    for (int i = 0; i < 0x9a; ++i) {
-        g_saveTypeDescriptors[i].counts[0] = 0;
-        g_saveTypeDescriptors[i].counts[1] = 0;
-    }
-    g_saveFlags |= 2;
-    g_saveFlags &= ~4u;
-    g_saveFlags &= ~8u;
+    Save_ResetTypeCounts();
 
     void *file = provisional_sub_325a0();
     if (file) {

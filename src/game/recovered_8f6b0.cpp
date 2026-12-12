@@ -49,11 +49,7 @@ extern "C" int __fastcall provisional_Save_c_routine_at_0x8f6b0(const char *path
     g_reportFile = savingFile; g_reportLine = 1696;
     Game_Report(4, savingMessage);
     Debug_ValidateTrackedAllocations();
-    for (int i = 0; i < 154; ++i) {
-        g_saveTypeDescriptors[i].counts[0] = 0;
-        g_saveTypeDescriptors[i].counts[1] = 0;
-    }
-    g_saveFlags |= 2; g_saveFlags &= ~4u; g_saveFlags &= ~8u;
+    Save_ResetTypeCounts();
     void *out = provisional_sub_325a0();
     if (out) {
         if (CFile_OpenWrite(out, path, 0)) {

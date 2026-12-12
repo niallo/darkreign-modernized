@@ -65,7 +65,7 @@ void TiDesktop::Present() {
 
         sprintf(
             statusBuffer,
-            DR_STR(g_desktopMonochromeStatusFmt, "%30s %c%c %6u fps %4d,%4d %20s"),
+            DR_STR(g_desktopMonochromeStatusFmt, "%30s %c%c %6u fps %4ld,%4ld %20s"),
             controlType,
             (mouseButtons & 1) ? 'L' : ' ',
             (mouseButtons & 2) ? 'R' : ' ',

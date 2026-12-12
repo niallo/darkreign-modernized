@@ -1,3 +1,4 @@
+#include "save_type_descriptor.h"
 // Native storage for pointer-bearing tables and LP64 layout adaptations.
 
 #include <stddef.h>
@@ -295,12 +296,7 @@ Lp64GraphBitmap g_mapViewTileBitmap = { g_mapViewTileScratchPixels, 1, 24, 24 };
 
 
 // Retail RVA 0x1ed740: 154 SaveTypeDescriptor entries with LP64 64-bit name pointers.
-struct Lp64SaveTypeDescriptor {
-    const char *name;
-    unsigned size;
-    unsigned counts[2];
-};
-Lp64SaveTypeDescriptor g_saveTypeDescriptors[0x9a] = {
+SaveTypeDescriptor g_saveTypeDescriptors[0x9a] = {
     { "NONE", 0x0u, { 0u, 0u } }, // 0x00
     { "VOID", 0x0u, { 0u, 0u } }, // 0x01
     { "NULL", 0x0u, { 0u, 0u } }, // 0x02

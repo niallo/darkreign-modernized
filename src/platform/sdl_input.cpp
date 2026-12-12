@@ -132,7 +132,16 @@ static uint32_t readKeyModifiers() {
 }
 
 static void pushMousePacket(uint32_t kind) {
-    if (g_in.mouseCount >= SdlInputState::kMaxPackets) return;
+    // High polling rates can fill a frame's queue with motion. Keep the
+    // latest point and leave space for button transitions ending a drag.
+    constexpr int capacity = SdlInputState::kMaxPackets;
+    if (kind == 0x200u && g_in.mouseCount >= capacity - 6) {
+        const int last = (g_in.mouseTail + capacity - 1) % capacity;
+        if (g_in.mousePackets[last].kind != kind) return;
+        g_in.mouseTail = last;
+        --g_in.mouseCount;
+    }
+    if (g_in.mouseCount >= capacity) return;
     DrMousePollPacket pkt{};
     pkt.kind = kind;
     pkt.time = timeGetTime();
@@ -144,6 +153,12 @@ static void pushMousePacket(uint32_t kind) {
     g_in.mousePackets[g_in.mouseTail] = pkt;
     g_in.mouseTail = (g_in.mouseTail + 1) % SdlInputState::kMaxPackets;
     ++g_in.mouseCount;
+}
+
+static void releaseMouseButton(int button, uint32_t kind) {
+    if (!(g_in.buttons & button)) return;
+    g_in.buttons &= ~button;
+    pushMousePacket(kind);
 }
 
 static void pushKeyEvent(int dik, uint8_t ascii) {
@@ -375,14 +390,11 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
     case SDL_EVENT_MOUSE_BUTTON_UP:
         updateMouseLogicalPos(ev->button.x, ev->button.y);
         if (ev->button.button == SDL_BUTTON_LEFT) {
-            g_in.buttons &= ~1;
-            pushMousePacket(0x004u);
+            releaseMouseButton(1, 0x004u);
         } else if (ev->button.button == SDL_BUTTON_RIGHT) {
-            g_in.buttons &= ~2;
-            pushMousePacket(0x010u);
+            releaseMouseButton(2, 0x010u);
         } else if (ev->button.button == SDL_BUTTON_MIDDLE) {
-            g_in.buttons &= ~4;
-            pushMousePacket(0x100u);
+            releaseMouseButton(4, 0x100u);
         }
         break;
     case SDL_EVENT_KEY_DOWN: {
@@ -426,7 +438,12 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         std::memset(g_in.keyRawState, 0, sizeof(g_in.keyRawState));
-        g_in.buttons = 0;
+        // The game consumes queued releases as well as the polled mask.
+        // SDL can lose capture before the physical button is released.
+        releaseMouseButton(1, 0x004u);
+        releaseMouseButton(2, 0x010u);
+        releaseMouseButton(4, 0x100u);
+        g_in.lastLeftDownX = g_in.lastRightDownX = -100;
         break;
     default:
         break;

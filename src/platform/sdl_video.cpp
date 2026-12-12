@@ -211,6 +211,7 @@ static bool writeRgbaPng(const std::string &path, int width, int height, const u
 }
 
 static void destroySdlObjects() {
+    dr_sdl_input_set_renderer(nullptr, nullptr, g_vid.width, g_vid.height);
     if (g_vid.texture) {
         SDL_DestroyTexture(g_vid.texture);
         g_vid.texture = nullptr;
@@ -245,12 +246,7 @@ static void ensureSdlWindowAndTexture(int width, int height, bool fullscreen) {
                 SDL_DestroyTexture(g_vid.texture);
                 g_vid.texture = nullptr;
             }
-            if (!g_vid.headless) {
-        SDL_SetRenderVSync(g_vid.renderer, 1);
-    }
-
-    SDL_SetRenderLogicalPresentation(g_vid.renderer, width, height,
-                                             SDL_LOGICAL_PRESENTATION_LETTERBOX);
+            dr_sdl_video_on_window_resized();
             g_vid.texture = SDL_CreateTexture(g_vid.renderer, SDL_PIXELFORMAT_ARGB8888,
                                               SDL_TEXTUREACCESS_STREAMING, width, height);
             if (!g_vid.texture) {
@@ -381,30 +377,6 @@ void dr_sdl_video_on_window_resized(void) {
     }
 }
 
-void dr_sdl_video_map_window_to_logical(float winX, float winY,
-                                        int winW, int winH,
-                                        int logW, int logH,
-                                        int *outX, int *outY) {
-    if (logW <= 0) logW = 640;
-    if (logH <= 0) logH = 480;
-    if (winW <= 0 || winH <= 0) {
-        if (outX) *outX = std::clamp(static_cast<int>(winX), 0, logW - 1);
-        if (outY) *outY = std::clamp(static_cast<int>(winY), 0, logH - 1);
-        return;
-    }
-    float scaleX = static_cast<float>(winW) / static_cast<float>(logW);
-    float scaleY = static_cast<float>(winH) / static_cast<float>(logH);
-    float scale = (scaleX < scaleY) ? scaleX : scaleY;
-    float viewW = static_cast<float>(logW) * scale;
-    float viewH = static_cast<float>(logH) * scale;
-    float offX = (static_cast<float>(winW) - viewW) * 0.5f;
-    float offY = (static_cast<float>(winH) - viewH) * 0.5f;
-    float lx = (winX - offX) / scale;
-    float ly = (winY - offY) / scale;
-    if (outX) *outX = std::clamp(static_cast<int>(lx), 0, logW - 1);
-    if (outY) *outY = std::clamp(static_cast<int>(ly), 0, logH - 1);
-}
-
 void dr_platform_poll_events(void) {
     if (!g_vid.sdlInitialized) return;
     SDL_Event ev;
@@ -432,7 +404,9 @@ int Video_Initialize(void * /*window*/, int width, int height, int depth, int fu
     g_vid.width = width;
     g_vid.height = height;
     g_vid.depth = depth > 0 ? depth : 8;
-    g_vid.fullscreen = (fullscreen != 0) && !g_vid.headless;
+    // A mode change reuses the existing window, including the user's
+    // fullscreen choice made after startup.
+    if (!g_vid.window) g_vid.fullscreen = (fullscreen != 0) && !g_vid.headless;
     g_vid.backLocked = false;
     g_vid.preparedThisFrame = false;
 

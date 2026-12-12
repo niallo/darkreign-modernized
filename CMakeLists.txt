@@ -283,6 +283,7 @@ if(DR_BUILD_TESTS)
 
     add_executable(test_sdl_ux
         "${CMAKE_SOURCE_DIR}/tests/test_sdl_ux.cpp"
+        "${CMAKE_SOURCE_DIR}/src/game/event_dequeue.cpp"
         "${CMAKE_SOURCE_DIR}/src/platform/sdl_video.cpp"
         "${CMAKE_SOURCE_DIR}/src/platform/sdl_input.cpp"
     )

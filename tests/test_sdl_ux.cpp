@@ -1,5 +1,6 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "sdl_input.h"
+#include "pending_event.h"
 #include "sdl_video.h"
 
 #include <SDL3/SDL.h>
@@ -45,7 +46,12 @@ int Save_WriteCurrentGame(const char *) { return 0; }
 int Save_LoadGame(const char *, int) { return 0; }
 void Save_SetLastPath(const char *) {}
 int provisional_Save_c_routine_at_0x8f6b0(void) { return 0; }
-void *Event_Dequeue(void) { return nullptr; }
+void Mouse_ClearPacketQueue(void);
+void Game_FreeSlot(void *slot) {
+    auto **event = static_cast<PendingEvent **>(slot);
+    std::free(*event);
+    *event = nullptr;
+}
 void *Game_AllocateZeroed(unsigned n, unsigned s) { return std::calloc(n, s); }
 }
 
@@ -54,6 +60,88 @@ void dr_gameplay_test_on_tick(unsigned) {}
 
 extern "C" int Video_Initialize(void *, int, int, int, int);
 extern "C" void Video_Shutdown(void *);
+
+// Exercise SDL's actual letterbox viewport and game input conversion.
+static void testMapping() {
+    dr_sdl_video_configure(1, 0, nullptr);
+    Video_Initialize(nullptr, 640, 480, 8, 0);
+    int count = 0;
+    SDL_Window **windows = SDL_GetWindows(&count);
+    assert(windows && count == 1);
+    SDL_Window *window = windows[0];
+    SDL_free(windows);
+    assert(SDL_GetRenderer(window));
+    auto resize = [window](int w, int h) {
+        assert(SDL_SetWindowSize(window, w, h));
+        assert(SDL_SyncWindow(window));
+        SDL_PumpEvents();
+        dr_sdl_video_on_window_resized();
+    };
+    auto check = [](float x, float y, int expectedX, int expectedY) {
+        SDL_Event ev{};
+        ev.type = SDL_EVENT_MOUSE_MOTION;
+        ev.motion.x = x;
+        ev.motion.y = y;
+        dr_sdl_input_process_event(&ev);
+        int mx, my;
+        Mouse_SamplePollPoint(&mx, &my, nullptr);
+        assert(mx == expectedX && my == expectedY);
+    };
+    check(320, 240, 320, 240);
+    resize(1280, 960);
+    check(640, 480, 320, 240);
+    check(1279, 959, 639, 479);
+    resize(1920, 1080);
+    check(960, 540, 320, 240);
+    check(100, 540, 0, 240);
+    check(1850, 540, 639, 240);
+    check(600, 270, 160, 120);
+    resize(640, 800);
+    check(320, 400, 320, 240);
+    check(320, 50, 320, 0);
+    check(320, 750, 320, 479);
+    Video_Shutdown(nullptr);
+    SDL_Quit();
+}
+
+static void testDragRelease() {
+    Mouse_ClearPacketQueue();
+    SDL_Event down{};
+    down.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    down.button.button = SDL_BUTTON_LEFT;
+    down.button.x = 40;
+    down.button.y = 50;
+    SDL_Event up = down;
+    up.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    PendingEvent *head = nullptr, *tail = nullptr;
+    PendingEvent event{};
+    for (bool switchAway : {true, false}) {
+        dr_sdl_input_process_event(&down);
+        SDL_Event move{};
+        move.type = SDL_EVENT_MOUSE_MOTION;
+        for (int i = 0; i < 256; ++i) {
+            move.motion.x = 40 + i;
+            move.motion.y = 50 + i;
+            dr_sdl_input_process_event(&move);
+        }
+        if (switchAway) {
+            SDL_Event focus{};
+            focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+            dr_sdl_input_process_event(&focus);
+            focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+            dr_sdl_input_process_event(&focus);
+        }
+        // A late release after switching away must not end the drag twice.
+        dr_sdl_input_process_event(&up);
+        Event_CollectPending(&tail, &head);
+        assert(Event_Dequeue(&tail, &head, &event) && event.flags == 0x40);
+        do {
+            assert(Event_Dequeue(&tail, &head, &event));
+        } while (event.flags == 0x8000);
+        assert(event.flags == 0x200 && !head && !tail);
+        assert(event.x == (switchAway ? 295 : 40) && event.y == (switchAway ? 305 : 50));
+    }
+}
 
 // Opt in on a desktop. The default CTest run needs no display server.
 static void testDisplay() {
@@ -96,10 +184,29 @@ static void testDisplay() {
         assert(SDL_SyncWindow(window));
         assert(dr_sdl_video_is_fullscreen() == expected);
         assert(!!(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) == expected);
+        // Changing the game's logical resolution must not lose Alt+Enter state.
+        Video_Initialize(nullptr, expected ? 800 : 640, expected ? 600 : 480, 8, 0);
+        assert(dr_sdl_video_is_fullscreen() == expected);
+        assert(SDL_GetRenderer(window) == renderer);
     }
+    dr_platform_poll_events();
+    assert(SDL_GetKeyboardFocus() == window);
+    SDL_Event button{};
+    button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    button.button.button = SDL_BUTTON_LEFT;
+    dr_sdl_input_process_event(&button);
+    assert(SDL_HideWindow(window));
+    assert(SDL_SyncWindow(window));
+    dr_platform_poll_events();
+    int held = -1;
+    Mouse_SamplePollPoint(nullptr, nullptr, &held);
+    assert(SDL_GetKeyboardFocus() != window && !held);
+    assert(SDL_ShowWindow(window));
+    assert(SDL_SyncWindow(window));
+    dr_platform_poll_events();
     Video_Shutdown(nullptr);
     SDL_Quit();
-    std::puts("PASS: native window resize, mouse coordinates and fullscreen transitions");
+    std::puts("PASS: native resize, mouse mapping, fullscreen mode changes and focus loss");
 }
 
 int main(int argc, char **argv) {
@@ -109,34 +216,8 @@ int main(int argc, char **argv) {
     }
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
 
-    // 1. Aspect-preserved letterbox/pillarbox window -> logical 640x480 coordinate mapping
-    int lx = -1, ly = -1;
-
-    // 1x 4:3 window (640x480)
-    dr_sdl_video_map_window_to_logical(320.0f, 240.0f, 640, 480, 640, 480, &lx, &ly);
-    assert(lx == 320 && ly == 240);
-
-    // 2x Retina 4:3 window (1280x960)
-    dr_sdl_video_map_window_to_logical(640.0f, 480.0f, 1280, 960, 640, 480, &lx, &ly);
-    assert(lx == 320 && ly == 240);
-    dr_sdl_video_map_window_to_logical(1279.0f, 959.0f, 1280, 960, 640, 480, &lx, &ly);
-    assert(lx == 639 && ly == 479);
-
-    // 16:9 widescreen (1920x1080): scale = 1080/480 = 2.25, viewW = 1440, pillarbox offX = 240
-    dr_sdl_video_map_window_to_logical(960.0f, 540.0f, 1920, 1080, 640, 480, &lx, &ly);
-    assert(lx == 320 && ly == 240);
-    // Left pillarbox edge -> clamped to 0
-    dr_sdl_video_map_window_to_logical(100.0f, 540.0f, 1920, 1080, 640, 480, &lx, &ly);
-    assert(lx == 0 && ly == 240);
-    // Right pillarbox edge -> clamped to 639
-    dr_sdl_video_map_window_to_logical(1850.0f, 540.0f, 1920, 1080, 640, 480, &lx, &ly);
-    assert(lx == 639 && ly == 240);
-
-    // Tall 4:5 window (640x800): scale = 1.0, viewH = 480, letterbox offY = 160
-    dr_sdl_video_map_window_to_logical(320.0f, 400.0f, 640, 800, 640, 480, &lx, &ly);
-    assert(lx == 320 && ly == 240);
-    dr_sdl_video_map_window_to_logical(320.0f, 50.0f, 640, 800, 640, 480, &lx, &ly);
-    assert(lx == 320 && ly == 0);
+    testMapping();
+    testDragRelease();
 
     // 2. Cmd+Enter / Alt+Enter fullscreen toggle (must NOT leak Enter into game key queue)
     dr_sdl_video_configure(1, 0, nullptr);

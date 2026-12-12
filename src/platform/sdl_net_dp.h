@@ -26,6 +26,8 @@ struct DrNetStatus {
 
 // Configure whether the next dpOpen() will host (listen) or join (connect).
 void dr_net_configure_host(uint16_t port, bool enableUpnp);
+// Test hosts listen only on IPv4 loopback. Port zero requests an ephemeral port.
+void dr_net_configure_loopback(uint16_t port);
 void dr_net_configure_join(const char *host, uint16_t port);
 
 // Query current transport + UPnP status (safe to call from UI / tests on main thread).

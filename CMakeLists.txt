@@ -183,7 +183,7 @@ endif()
 
 # Socket headers need the host SDK, isolated from legacy game types.
 add_library(dr_transport OBJECT src/platform/sdl_net_dp.cpp)
-target_link_libraries(dr_transport PRIVATE dr_port_warnings ${DR_SDL3_NET_TARGET} ${DR_SDL3_TARGET} PkgConfig::MINIUPNPC)
+target_link_libraries(dr_transport PUBLIC dr_port_warnings ${DR_SDL3_NET_TARGET} ${DR_SDL3_TARGET} PkgConfig::MINIUPNPC)
 
 # Main native SDL3 executable
 add_executable(darkreign
@@ -224,6 +224,15 @@ if(DR_BUILD_TESTS)
     enable_testing()
     # Test fixtures use assert for setup as well as verification in Release.
     add_compile_options(-UNDEBUG)
+
+    add_executable(test_transport tests/test_transport.cpp)
+    target_include_directories(test_transport PRIVATE src/platform)
+    target_link_libraries(test_transport PRIVATE dr_transport dr_port_warnings)
+    if(WIN32)
+        target_link_libraries(test_transport PRIVATE ws2_32)
+    endif()
+    add_test(NAME test_transport COMMAND test_transport)
+    set_tests_properties(test_transport PROPERTIES TIMEOUT 20 FAIL_REGULAR_EXPRESSION "Leaked thread")
 
     add_executable(test_compat
         tests/test_compat.cpp

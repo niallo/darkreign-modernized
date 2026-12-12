@@ -9,6 +9,7 @@ struct DrMpCliConfig {
     uint16_t port = 26214;
     int waitPeers = 2;
     bool testOrders = false;
+    bool loopback = false;
     bool disableUpnp = false;
     std::string hostAddr = "127.0.0.1";
     std::string mapName = "2ALASKA";

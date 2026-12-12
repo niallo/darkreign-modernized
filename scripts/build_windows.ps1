@@ -21,7 +21,7 @@ try {
     if ($LASTEXITCODE) { throw 'Configuration failed' }
     $targets = @()
     if ($TestsOnly) {
-        $targets = @('--target', 'test_compat', 'test_asm_compat', 'test_vfs',
+        $targets = @('--target', 'test_transport', 'test_compat', 'test_asm_compat', 'test_vfs',
                      'dr-sdl3-smoke', 'test_sdl_audio', 'test_sdl_ux')
     }
     if ($TestsOnly -and $MediaDir) { $targets += 'test_sdl_smacker' }

@@ -25,7 +25,6 @@ namespace {
 
 constexpr int DP_RES_OK = 0;
 constexpr int DP_RES_EMPTY = 2;
-constexpr int DP_RES_FULL = 3;
 constexpr int DP_RES_BADSIZE = 4;
 constexpr int DP_RES_BAD = 5;
 constexpr int DP_RES_HOST_NOT_RESPONDING = 16;
@@ -211,6 +210,7 @@ struct DpContext {
 };
 
 struct GlobalNetConfig {
+    bool loopback = false;
     bool isHost = true;
     bool enableUpnp = true;
     uint16_t port = 26214;
@@ -1033,9 +1033,17 @@ void closeDpContext(DpContext *ctx) {
 }  // namespace
 
 void dr_net_configure_host(uint16_t port, bool enableUpnp) {
+    g_cfg.loopback = false;
     g_cfg.isHost = true;
     g_cfg.port = port ? port : 26214;
     g_cfg.enableUpnp = enableUpnp;
+}
+
+void dr_net_configure_loopback(uint16_t port) {
+    g_cfg.loopback = true;
+    g_cfg.isHost = true;
+    g_cfg.port = port;
+    g_cfg.enableUpnp = false;
 }
 
 void dr_net_configure_join(const char *host, uint16_t port) {
@@ -1232,7 +1240,7 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
     auto joinCb = reinterpret_cast<JoinCallbackFn>(callback);
 
     if (ctx->isHost) {
-        Socket lfd = ::socket(AF_INET6, SOCK_STREAM, 0);
+        Socket lfd = g_cfg.loopback ? invalidSocket : ::socket(AF_INET6, SOCK_STREAM, 0);
         if (lfd != invalidSocket) {
             int zero = 0;
             int one = 1;
@@ -1254,7 +1262,7 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
                 setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<char *>(&one), sizeof(one));
                 struct sockaddr_in addr4{};
                 addr4.sin_family = AF_INET;
-                addr4.sin_addr.s_addr = htonl(INADDR_ANY);
+                addr4.sin_addr.s_addr = htonl(g_cfg.loopback ? INADDR_LOOPBACK : INADDR_ANY);
                 addr4.sin_port = htons(ctx->port);
                 if (::bind(lfd, reinterpret_cast<struct sockaddr *>(&addr4), sizeof(addr4)) != 0) {
                     closeSocket(lfd);
@@ -1269,6 +1277,15 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
             std::fprintf(stderr, "[sdl_net_dp] %s\n", ctx->lastError.c_str());
             return DP_RES_BAD;
         }
+        if (ctx->port == 0) {
+            sockaddr_in bound{};
+            socklen_t length = sizeof(bound);
+            if (getsockname(lfd, reinterpret_cast<sockaddr *>(&bound), &length) != 0) {
+                closeSocket(lfd);
+                return DP_RES_BAD;
+            }
+            ctx->port = ntohs(bound.sin_port);
+        }
         configureTcpSocket(lfd);
         ctx->listenFd = lfd;
         ctx->open = true;
@@ -1282,7 +1299,7 @@ int dpOpen(void *dp, void *sessionDesc, void *callback, void *context) {
         std::fprintf(stderr, "[sdl_net_dp] Host listening on TCP port %u (TCP_NODELAY + IO thread)\n",
                      static_cast<unsigned>(ctx->port));
         startIoThread(ctx);
-        upnpStartAsync(ctx->upnp, ctx->port, g_cfg.enableUpnp);
+        if (!g_cfg.loopback) upnpStartAsync(ctx->upnp, ctx->port, g_cfg.enableUpnp);
 
         if (joinCb) {
             unsigned long timeout = 0;

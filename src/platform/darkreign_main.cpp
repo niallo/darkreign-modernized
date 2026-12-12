@@ -204,6 +204,8 @@ int main(int argc, char **argv) {
                 "  --screenshot-out <path>   Destination PNG path\n"
                 "  --script-input <spec>     Semicolon-separated scripted input actions\n"
                 "  --mp-host                 Host a Direct-IP multiplayer match\n"
+                "  --mp-loopback             Restrict the test host to this computer and disable UPnP\n"
+                "  --mp-no-upnp              Host without router port mapping\n"
                 "  --mp-join <HOST[:PORT]>   Join a Direct-IP multiplayer match\n"
                 "  --mp-port <PORT>          TCP port for Direct-IP multiplayer (default: 26214)\n"
                 "  --mp-map <MAP>            Multiplayer map name (default: 2ALASKA)\n"
@@ -234,6 +236,8 @@ int main(int argc, char **argv) {
             mpCli.dumpStatePath = argv[++i];
         } else if (std::strcmp(argv[i], "--mp-test-orders") == 0) {
             mpCli.testOrders = true;
+        } else if (std::strcmp(argv[i], "--mp-loopback") == 0) {
+            mpCli.loopback = true;
         } else if (std::strcmp(argv[i], "--mp-no-upnp") == 0) {
             mpCli.disableUpnp = true;
         } else if (std::strcmp(argv[i], "--data-dir") == 0 && i + 1 < argc) {

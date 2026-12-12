@@ -277,7 +277,8 @@ static int runCliMultiplayer() {
     std::snprintf(g_netSessionLocalPlayerName, 32, "%s", name.c_str());
 
     if (g_cli.isHost) {
-        dr_net_configure_host(g_cli.port, !g_cli.disableUpnp);
+        if (g_cli.loopback) dr_net_configure_loopback(g_cli.port);
+        else dr_net_configure_host(g_cli.port, !g_cli.disableUpnp);
     } else {
         dr_net_configure_join(g_cli.hostAddr.c_str(), g_cli.port);
     }
@@ -598,7 +599,10 @@ void dr_mp_on_tick(void) {
 static void writeMpStateDump() {
     if (g_cli.dumpStatePath.empty()) return;
     FILE *f = std::fopen(g_cli.dumpStatePath.c_str(), "w");
-    if (!f) return;
+    if (!f) {
+        std::perror(g_cli.dumpStatePath.c_str());
+        return;
+    }
     std::fprintf(f, "{\n");
     std::fprintf(f, "  \"gameTick\": %u,\n", g_gameTick);
     std::fprintf(f, "  \"viewTeam\": %d,\n", g_viewTeam);

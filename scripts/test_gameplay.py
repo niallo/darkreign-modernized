@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -18,6 +19,8 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("data", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--compare-saves", type=Path, metavar="OTHER_RUN",
+                        help="Compare and load both saves from another native test run")
     parser.add_argument("--multiplayer", action="store_true")
     parser.add_argument("--port", type=int, default=29674)
     args = parser.parse_args()
@@ -27,9 +30,11 @@ def main():
             "--data-dir", str(args.data.resolve(strict=True))]
     failures = []
 
-    def run(name, flags, checks):
+    def run(name, flags, checks, imported=None):
         profile = output / name
         profile.mkdir()
+        if imported:
+            shutil.copyfile(imported, profile / "imported.sav")
         command = [*base, "--turbo", "--user-dir", str(profile), *flags]
         log = profile / "output.log"
         with log.open("wb") as stream:
@@ -47,15 +52,24 @@ def main():
         return text
 
     burn = ["-launch=single", "-map=Burn"]
+    restored = r"restored tick=100 .*units=([1-9]\d*)/\1 buildings=([1-9]\d*)/\2"
     for edition in ("original", "expansion"):
         flags = ["--original"] if edition == "original" else []
         name = f"save-{edition}"
         log = run(name, [*flags, *burn, "--max-ticks", "600", "--script-input",
                          "tick:100:save:quick.sav;tick:200:load:quick.sav"],
-                  [f"edition={edition}", "saved tick=100", "restored tick=100", "g_gameTick=600"])
+                  [f"edition={edition}", "saved tick=100", restored, "g_gameTick=600"])
         crcs = re.findall(r"crc=(0x\w+)", log)
         if len(crcs) != 2 or crcs[0] != crcs[1] or not (output / name / "quick.sav").is_file():
             failures.append(f"{name} checksum or file")
+            continue
+        if args.compare_saves:
+            other = args.compare_saves / name / "quick.sav"
+            if other.read_bytes() != (output / name / "quick.sav").read_bytes():
+                failures.append(f"{name} differs from {other}")
+            run(f"import-{edition}", [*flags, *burn, "--max-ticks", "600", "--script-input",
+                                      "tick:200:load:imported.sav"],
+                [f"edition={edition}", restored + f" crc={crcs[0]}", "g_gameTick=600"], other)
 
     for mode in ("buildings", "abilities"):
         run(mode, [*burn, "--max-ticks", "15000", "--gameplay-test", mode],
@@ -103,7 +117,7 @@ def loopback(base, output, port):
             profile.mkdir()
             state = profile / "state.json"
             states.append(state)
-            flags = (["--mp-host", "--mp-wait-peers", "2"] if role == "host"
+            flags = (["--mp-host", "--mp-loopback", "--mp-wait-peers", "2"] if role == "host"
                      else ["--mp-join", f"127.0.0.1:{port}"])
             with (profile / "output.log").open("wb") as stream:
                 processes.append(subprocess.Popen(
@@ -114,6 +128,10 @@ def loopback(base, output, port):
                 time.sleep(1)
         for process in processes:
             require(process.wait(timeout=90) == 0, "Multiplayer process failed")
+        for path in states:
+            log = path.with_name("output.log").read_text(errors="replace")
+            require("Leaked thread" not in log and "Tactics_Run returned cleanly" in log,
+                    f"Unclean network shutdown in {path.parent}")
         host, client = [json.loads(path.read_text()) for path in states]
         for team, state in enumerate((host, client)):
             require(state["viewTeam"] == team and state["gameTick"] == 350 and

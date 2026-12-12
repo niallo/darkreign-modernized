@@ -2,22 +2,26 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <random>
 
 namespace fs = std::filesystem;
 
-static bool containsFile(const fs::path &dir, const char *name) {
+static fs::path findChild(const fs::path &dir, const char *name) {
     std::error_code ec;
-    if (fs::is_regular_file(dir / name, ec)) return true;
+    if (fs::exists(dir / name, ec)) return dir / name;
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
         std::string leaf = it->path().filename().string();
         for (char &c : leaf) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        if (leaf == name && it->is_regular_file(ec)) return true;
+        if (leaf == name) return it->path();
     }
-    return false;
+    return {};
 }
 
 static bool isGameRoot(const fs::path &root) {
-    return containsFile(root, "tactics.cfg") && containsFile(root / "dark", "packman.cfg");
+    std::error_code ec;
+    if (!fs::is_regular_file(findChild(root, "tactics.cfg"), ec)) return false;
+    const auto dark = findChild(root, "dark");
+    return !dark.empty() && fs::is_regular_file(findChild(dark, "packman.cfg"), ec);
 }
 
 // Check ancestors before creating the profile or writing the remembered path.
@@ -39,13 +43,10 @@ bool isInsideGameData(const fs::path &candidate) {
 std::string resolveValidGameDataDir(const fs::path &candidate) {
     if (candidate.empty()) return {};
     std::error_code ec;
-    for (const auto &root : {candidate, candidate / "app"}) {
-        if (isGameRoot(root)) {
-            auto path = fs::canonical(root, ec);
-            if (!ec) return path.string();
-        }
-    }
-    return {};
+    const auto root = isGameRoot(candidate) ? candidate : findChild(candidate, "app");
+    if (root.empty() || (root != candidate && !isGameRoot(root))) return {};
+    auto path = fs::canonical(root, ec);
+    return ec ? std::string{} : path.string();
 }
 
 std::string loadSavedDataDir(const std::string &userDir) {
@@ -60,9 +61,25 @@ std::string loadSavedDataDir(const std::string &userDir) {
 }
 
 bool saveDataDir(const std::string &userDir, const std::string &dataDir) {
-    if (userDir.empty() || dataDir.empty()) return false;
+    if (userDir.empty() || isInsideGameData(userDir)) return false;
+    const auto resolved = resolveValidGameDataDir(dataDir);
+    if (resolved.empty() || resolved.find_first_of("\r\n") != std::string::npos) return false;
+
+    // Never truncate the last working selection on a failed write. Stage the
+    // replacement on the same filesystem, then atomically rename it.
+    const fs::path profile(userDir);
     std::error_code ec;
-    std::filesystem::create_directories(userDir, ec);
-    std::ofstream out(std::filesystem::path(userDir) / "data_dir.txt", std::ios::trunc);
-    return static_cast<bool>(out << dataDir << "\n" << std::flush);
+    fs::create_directories(profile, ec);
+    if (ec) return false;
+    const auto staging = profile / (".selection-" + std::to_string(std::random_device{}()));
+    if (!fs::create_directory(staging, ec)) return false;
+    const auto temp = staging / "data_dir.txt";
+    std::ofstream out(temp);
+    out << resolved << "\n";
+    out.close();
+    if (out) fs::rename(temp, profile / "data_dir.txt", ec);
+    const bool saved = out && !ec;
+    if (!saved) fs::remove(temp, ec);
+    fs::remove(staging, ec);
+    return saved;
 }

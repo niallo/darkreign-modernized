@@ -66,11 +66,22 @@ int main() {
     assert(!isInsideGameData(user_root));
     assert(saveDataDir(user_root, data_root));
     assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(data_root));
-    const auto nested = user_root + "/app";
+    assert(!saveDataDir(user_root, user_root + "/missing"));
+    assert(!saveDataDir(data_root + "/profile", data_root));
+    assert(!std::filesystem::exists(data_root + "/profile"));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(data_root));
+    const auto nested = user_root + "/APP";
     write_text(nested + "/tactics.cfg", "fixture");
     assert(resolveValidGameDataDir(user_root).empty());
-    write_text(nested + "/dark/PackMan.cfg", "fixture");
+    write_text(nested + "/DARK/PackMan.cfg", "fixture");
     assert(resolveValidGameDataDir(user_root) == resolveValidGameDataDir(nested));
+
+    assert(saveDataDir(user_root, user_root));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(nested));
+    std::filesystem::rename(nested, user_root + "/moved");
+    assert(loadSavedDataDir(user_root).empty());
+    assert(saveDataDir(user_root, user_root + "/moved"));
+    assert(loadSavedDataDir(user_root) == resolveValidGameDataDir(user_root + "/moved"));
 
     /* 3. Case-insensitive + backslash lookup against data root */
     std::string r1 = dr_vfs_resolve_read("DARK\\packman.cfg");
@@ -108,8 +119,8 @@ int main() {
     assert(save_read.find(user_root) == 0);
     assert(read_text(save_read) == "save_payload");
 
-    dr_vfs_set_data_root(nested);
-    assert(dr_vfs_resolve_write("app/tactics.cfg").empty());
+    dr_vfs_set_data_root(user_root + "/moved");
+    assert(dr_vfs_resolve_write("moved/tactics.cfg").empty());
     assert(!dr_vfs_resolve_write("save/test.sav").empty());
 
     printf("test_vfs: ALL PASSED\n");

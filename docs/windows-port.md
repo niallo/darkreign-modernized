@@ -5,7 +5,7 @@ This branch builds native Windows x64 packages for local testing. Windows, macOS
 ## Install and play
 
 1. Run `DarkReign-Modernized-Windows-x64-Setup.exe` or extract the entire ZIP to a new directory and run `darkreign.exe`. Setup installs per user under `%LOCALAPPDATA%\Programs\Dark Reign Modernized` by default.
-2. Supply an installed copy of the game. Confirm the detected GOG folder with **Use this folder**, or choose **Select Game Folder...** and select the directory containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. A parent with an `app` child works too. Keep the selected installation available. Neither package contains retail game files.
+2. Supply an installed copy of the game. Confirm the detected GOG folder with **Use this folder**, or choose **Browse...** and select the directory containing `TACTICS.CFG` and `dark\PACKMAN.CFG`. A parent with an `app` child works too. Keep the selected installation available. Neither package contains retail game files.
 3. Combined installations start Rise of the Shadowhand. Use **Original Game** in Start or pass `--original` to play the base game. **Alt+Enter** toggles fullscreen.
 4. Use **Change Game Folder** or `--choose-data-dir` to replace a remembered location. The ZIP and Setup share `%LOCALAPPDATA%\DarkReignModernized` for saves, settings, logs and `data_dir.txt`. Uninstall preserves this folder. Back it up before testing a different build. A separate `--user-dir` creates an isolated profile.
 
@@ -46,7 +46,7 @@ Use `-Compiler` to specify a different ISCC.exe path or `-ZipOnly` to omit Setup
 
 ### Repeat the install test
 
-On a test account with no existing Modernized installation, run the following from the source checkout after packaging. The script runs local installers silently with shortcuts disabled. It extracts the ZIP, installs into a unique directory under `build`, upgrades, restores a save in a separate Unicode profile, uninstalls the test application and compares the game data inventory. It seeds `data_dir.txt` to exercise relaunch without the picker. Test the picker separately.
+On a test account with no existing Modernized installation, run the following from the source checkout after packaging. The script runs local installers silently and checks creation and removal of the Start menu shortcuts. It extracts the ZIP, installs into a unique directory under `build`, upgrades, restores a save in a separate Unicode profile, uninstalls the test application and compares the game data inventory. It uses `--data-dir <path> --remember-data-dir` to persist a validated location, checks that an invalid selection leaves it intact and verifies the installer rejects a synthetic game directory. Test the picker separately.
 
 ```powershell
 python scripts/test_windows_package.py $game --previous build/previous-setup.exe
@@ -78,6 +78,7 @@ For a mixed match, start each executable with its own data and profile plus `--h
 - [x] Windows host/client loopback with orders from both teams, matching team dumps and zero reported desyncs at tick 350.
 - [x] Native Direct3D 11 window resize, logical mouse mapping and fullscreen round trip at 100% scaling. Synthetic checks cover pillarboxing, letterboxing and double resolution.
 - [x] GOG registry suggestion shown, profile separation and Unicode save paths. ZIP run with only Windows directories on PATH. Silent per-user Setup upgrade from 0.1.0 to 0.1.1, installed payload compared byte-for-byte with the ZIP, saved location read on relaunch, save restored and preserved after uninstall. Verified 1,491 GOG files by hash, size and modification time.
-- [ ] Interactively check folder selection, cancellation, invalid and moved installations, shortcut launch and remembered selection on a clean standard-user PC without developer tools. Verify sound by ear, mouse capture, task switching and mixed-DPI monitors.
+- [x] On the development PC, opened the native picker, cancelled and retried, rejected an invalid subfolder and selected GOG data. Verified Alt+Enter, FMV audio, music and a unit voice during Instant Action.
+- [ ] Repeat on a clean standard-user PC without developer tools. Check moved installations, shortcut launch, remembered selection, mouse capture, task switching and mixed-DPI monitors.
 - [ ] Run hosted CI, compare macOS performance, exchange saves with Apple Silicon and test Windows-to-Mac play. Verify optional router mapping on an authorized network.
 - [ ] Review release licensing, sign with release credentials and repeat the package checks on the signed artifacts before publication.

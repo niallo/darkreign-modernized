@@ -55,11 +55,12 @@ def main():
     env = dict(os.environ, PATH=os.pathsep.join(map(str, [system / "System32", system])))
     env.pop("DARKREIGN_DATA_DIR", None)
 
-    def run(label, exe, flags):
+    def run(label, exe, flags, expected=0):
         log = work / (label + ".log")
         with log.open("wb") as stream:
-            subprocess.run([exe, *flags], cwd=work, env=env, stdout=stream,
-                           stderr=stream, check=True, timeout=90)
+            result = subprocess.run([exe, *flags], cwd=work, env=env, stdout=stream,
+                                    stderr=stream, timeout=90)
+            require(result.returncode == expected, f"{label}: exit {result.returncode}, see {log}")
         return log.read_text(encoding="utf-8", errors="replace")
 
     retail_hashes = {record[2] for record in before.values()}
@@ -70,19 +71,38 @@ def main():
         archive.extractall(portable)
 
     quiet = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
-    install = [*quiet, "/NOICONS", "/DIR=" + str(installed)]
+    fixture = work / "Mock retail"
+    (fixture / "dark").mkdir(parents=True)
+    (fixture / "TACTICS.CFG").touch()
+    (fixture / "dark" / "PACKMAN.CFG").touch()
+    original = inventory(fixture)
+    guard_log = work / "guard.log"
+    run("guard-setup", setup, [*quiet, "/NOICONS", "/LOG=" + str(guard_log),
+                               "/DIR=" + str(fixture / "dark" / "nested")], expected=7)
+    require("Choose a separate installation folder" in guard_log.read_text(errors="replace")
+            and original == inventory(fixture), "Retail destination guard failed")
+    group = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs" / "Dark Reign Modernized"
+    require(not group.exists(), "Test shortcut group already exists")
+    install = [*quiet, "/DIR=" + str(installed)]
     play = ["--headless", "--user-dir", profile, "--turbo", "--max-ticks", "300",
             "-launch=single", "-map=Burn"]
     save = profile / "test.sav"
     try:
         log = run("portable", portable / "darkreign.exe",
-                  [*play, "--data-dir", data, "--original", "--script-input", "tick:100:save:test.sav"])
+                  [*play, "--data-dir", data, "--remember-data-dir", "--original", "--script-input", "tick:100:save:test.sav"])
         require("edition=original" in log and "saved tick=100" in log, log)
         saved = save.read_bytes()
-        (profile / "data_dir.txt").write_text(str(data) + "\n", encoding="utf-8")
+        selection = profile / "data_dir.txt"
+        require(Path(selection.read_text(encoding="utf-8").strip()).samefile(data), "Wrong data root")
+        remembered = selection.read_bytes()
+        run("invalid", portable / "darkreign.exe",
+            [*play, "--data-dir", work, "--remember-data-dir"], expected=2)
+        require(selection.read_bytes() == remembered, "Invalid folder replaced the last selection")
         run("install", previous, install)
         require(save.read_bytes() == saved, "Save changed on install")
-        run("upgrade", setup, install)
+        run("upgrade", setup, [*install, "/LOG=" + str(work / "upgrade-detail.log")])
+        for shortcut in ("Dark Reign Modernized", "Original Game", "Change Game Folder"):
+            require((group / (shortcut + ".lnk")).is_file(), f"Missing shortcut: {shortcut}")
         for file in portable.rglob("*"):
             if file.is_file():
                 require(file.read_bytes() == (installed / file.relative_to(portable)).read_bytes(),
@@ -97,8 +117,10 @@ def main():
         if uninstaller.is_file():
             run("uninstall", uninstaller, quiet)
         require(before == inventory(data), "Retail installation changed")
+    require(not group.exists(), "Start menu group still installed")
     require(not (installed / "darkreign.exe").exists(), "Executable still installed")
     require(save.read_bytes() == saved, "Save changed after upgrade/uninstall")
+    require(selection.read_bytes() == remembered, "Selection changed after uninstall")
     check_account()
     print(f"PASS ZIP, upgrade, restore, uninstall and {len(before)} unchanged retail files")
 

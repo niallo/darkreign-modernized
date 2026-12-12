@@ -57,11 +57,14 @@ extern int g_tacticsPostInitFlag;
 struct FolderDialogState {
     std::atomic<bool> done{false};
     std::string selected;
+    std::string error;
 };
 
 static void SDLCALL onFolderSelected(void *userdata, const char *const *filelist, int /*filter*/) {
     auto *state = static_cast<FolderDialogState *>(userdata);
-    if (filelist && filelist[0] && filelist[0][0]) {
+    if (!filelist) {
+        state->error = SDL_GetError();
+    } else if (filelist[0] && filelist[0][0]) {
         state->selected = filelist[0];
     }
     state->done.store(true, std::memory_order_release);
@@ -75,13 +78,14 @@ static std::string promptForGameDataDir(const std::string &userDir) {
     }
 
     const auto detected = detectedGameDir();
-    std::string defaultLoc = detected.empty() ? userDir : detected;
+    std::string defaultLoc = loadSavedDataDir(userDir);
+    if (defaultLoc.empty()) defaultLoc = detected.empty() ? userDir : detected;
 
     for (;;) {
         SDL_MessageBoxButtonData buttons[3] = {};
         buttons[0].flags = SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT;
         buttons[0].buttonID = 1;
-        buttons[0].text = "Select Game Folder...";
+        buttons[0].text = "Browse...";
         buttons[1].flags = SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT;
         buttons[1].buttonID = 0;
         buttons[1].text = "Quit";
@@ -97,8 +101,8 @@ static std::string promptForGameDataDir(const std::string &userDir) {
         box.title = "Dark Reign — Game Data Required";
         std::string message = detected.empty()
             ? "Choose your installed GOG or CD folder containing TACTICS.CFG and dark/PACKMAN.CFG."
-            : "Found Dark Reign from GOG in:\n\n" + detected;
-        message += "\n\nGame files stay in place. Saves and logs go to:\n" + userDir;
+            : "Use the game files from this GOG installation?\n\n" + detected;
+        message += "\n\nYour original files stay in place. Saves and settings go to:\n" + userDir;
         box.message = message.c_str();
         box.numbuttons = detected.empty() ? 2 : 3;
         box.buttons = buttons;
@@ -114,6 +118,10 @@ static std::string promptForGameDataDir(const std::string &userDir) {
             while (!state.done.load(std::memory_order_acquire)) {
                 SDL_Event ev;
                 SDL_WaitEventTimeout(&ev, 25);
+            }
+            if (!state.error.empty()) {
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Cannot open folder picker",
+                                         state.error.c_str(), nullptr);
             }
             if (state.selected.empty()) continue;
         }
@@ -187,6 +195,7 @@ int main(int argc, char **argv) {
     bool aiCampaign = false;
     bool originalMode = false;
     bool chooseData = false;
+    bool rememberData = false;
     DrMpCliConfig mpCli{};
 
     for (int i = 1; i < argc; ++i) {
@@ -195,6 +204,7 @@ int main(int argc, char **argv) {
                 "Usage: darkreign [options] [game-flags...]\n"
                 "  --data-dir <path>         Dark Reign data directory (containing dark/ and music/)\n"
                 "  --user-dir <path>         Writable directory for saves/logs\n"
+                "  --remember-data-dir       Save a validated --data-dir for future launches\n"
                 "  --choose-data-dir         Change the remembered game folder\n"
                 "  --original                Run in original Dark Reign mode (disable Rise of the Shadowhand expansion)\n"
                 "  --fullscreen              Start in fullscreen mode (toggle anytime with Cmd+Enter or Alt+Enter)\n"
@@ -268,6 +278,8 @@ int main(int argc, char **argv) {
             headless = true;
         } else if (std::strcmp(argv[i], "--choose-data-dir") == 0) {
             chooseData = true;
+        } else if (std::strcmp(argv[i], "--remember-data-dir") == 0) {
+            rememberData = true;
         } else if (std::strcmp(argv[i], "--original") == 0) {
             originalMode = true;
         } else if (std::strcmp(argv[i], "--fullscreen") == 0) {
@@ -312,6 +324,10 @@ int main(int argc, char **argv) {
     if (ec || userDir.empty()) return 2;
 
     const bool explicitData = !dataDir.empty();
+    if (rememberData && !explicitData) {
+        std::fprintf(stderr, "--remember-data-dir requires --data-dir.\n");
+        return 2;
+    }
     if (explicitData) {
         dataDir = resolveValidGameDataDir(dataDir);
     } else if (!chooseData) {
@@ -341,6 +357,10 @@ int main(int argc, char **argv) {
             return 2;
         }
         *path = fs::absolute(*path).string();
+    }
+    if (rememberData && !saveDataDir(userDir, dataDir)) {
+        std::fprintf(stderr, "Cannot remember the game folder in %s.\n", userDir.c_str());
+        return 2;
     }
     dr_vfs_set_data_root(dataDir);
     dr_vfs_set_user_root(userDir);

@@ -1,0 +1,40 @@
+# Build outputs (never commit)
+/build/
+build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+build.ninja
+.ninja_deps
+.ninja_log
+
+# Retail game files and user data (never commit copyrighted assets or binaries)
+*.exe
+*.EXE
+*.dll
+*.DLL
+*.pe
+*.FTG
+*.ftg
+*.MAP
+*.map
+*.SMK
+*.smk
+*.OGG
+*.ogg
+*.WAV
+*.wav
+*.icns
+*.ico
+dark/
+music/
+save/
+tactics.log
+
+# OS / editor artifacts
+.DS_Store
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,6 @@
+#ifndef DR_PORT_WIN32_SHIM_MMSYSTEM_H
+#define DR_PORT_WIN32_SHIM_MMSYSTEM_H
+
+#include "windows.h"
+
+#endif /* DR_PORT_WIN32_SHIM_MMSYSTEM_H */

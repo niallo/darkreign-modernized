@@ -1,0 +1,59 @@
+// Legacy widget constructors store the address of a class identifier.
+// Native code calls methods directly, including destruction of config nodes.
+// Keep each identity distinct even for controls that share a base class.
+extern "C" {
+const void *editPrimaryTable[] = {"Edit"};
+const void *editSecondaryTable[] = {"EditBounds"};
+const void *g_editBaseRectVtable[] = {"editBaseRect"};
+const void *g_editBaseVtable[] = {"editBase"};
+const void *g_incrementPanelRectVtable[] = {"incrementPanelRect"};
+const void *g_incrementPanelVtable[] = {"incrementPanel"};
+const void *g_meBrushEventVtable[] = {"meBrushEvent"};
+const void *g_menuButtonBaseBoundsVtable[] = {"menuButtonBaseBounds"};
+const void *g_menuButtonBaseVtable[] = {"menuButtonBase"};
+const void *g_menuButtonBoundsVtable[] = {"menuButtonBounds"};
+const void *g_menuButtonVtable[] = {"menuButton"};
+const void *g_panelLinkVtable[] = {"panelLink"};
+const void *g_panelRectVtable[] = {"panelRect"};
+const void *g_panelVtable[] = {"panel"};
+const void *g_scenarioItemBoundsVtable[] = {"scenarioItemBounds"};
+const void *g_scenarioItemVtable[] = {"scenarioItem"};
+const void *g_tiBitmapListBoxBoundsVtable[] = {"tiBitmapListBoxBounds"};
+const void *g_tiBitmapListBoxVtable[] = {"tiBitmapListBox"};
+const void *g_tiDesktopVtable[] = {"tiDesktop"};
+const void *g_tiDynamicTextBoundsVtable[] = {"tiDynamicTextBounds"};
+const void *g_tiDynamicTextVtable[] = {"tiDynamicText"};
+const void *g_tiPanelBoundsVtable[] = {"tiPanelBounds"};
+const void *g_tiPanelVtable[] = {"tiPanel"};
+const void *g_tiScrollBarBoundsVtable[] = {"tiScrollBarBounds"};
+const void *g_tiScrollBarVtable[] = {"tiScrollBar"};
+const void *g_tiStaticBoundsVtable[] = {"tiStaticBounds"};
+const void *g_tiStaticVtable[] = {"tiStatic"};
+const void *g_tiWindowBaseVtable[] = {"tiWindowBase"};
+const void *g_tiWindowVtable[] = {"tiWindow"};
+const void *g_uiBitmapListItemBoundsVtable[] = {"uiBitmapListItemBounds"};
+const void *g_uiBitmapListItemVtable[] = {"uiBitmapListItem"};
+const void *g_uiBitmapVtable[] = {"uiBitmap"};
+const void *g_uiCheckBoxPrimaryVtable[] = {"uiCheckBoxPrimary"};
+const void *g_uiCheckBoxSecondaryVtable[] = {"uiCheckBoxSecondary"};
+const void *g_uiConfigNodeVtable[] = {"uiConfigNode"};
+const void *g_uiDropdownBoundsVtable[] = {"uiDropdownBounds"};
+const void *g_uiDropdownVtable[] = {"uiDropdown"};
+const void *g_uiHoldButtonPrimaryVtable[] = {"uiHoldButtonPrimary"};
+const void *g_uiHoldButtonSecondaryVtable[] = {"uiHoldButtonSecondary"};
+const void *g_uiListBoxRectVtable[] = {"uiListBoxRect"};
+const void *g_uiListBoxVtable[] = {"uiListBox"};
+const void *g_uiListNodeVtable[] = {"uiListNode"};
+const void *g_uiMenuWidgetBoundsVtable[] = {"uiMenuWidgetBounds"};
+const void *g_uiMenuWidgetVtable[] = {"uiMenuWidget"};
+const void *g_uiPopupWindowBoundsVtable[] = {"uiPopupWindowBounds"};
+const void *g_uiPopupWindowVtable[] = {"uiPopupWindow"};
+const void *g_uiStatusDialogBoundsVtable[] = {"uiStatusDialogBounds"};
+const void *g_uiStatusDialogVtable[] = {"uiStatusDialog"};
+const void *g_uiStepButtonPrimaryVtable[] = {"uiStepButtonPrimary"};
+const void *g_uiStepButtonSecondaryVtable[] = {"uiStepButtonSecondary"};
+const void *g_uiToggleButtonPrimaryVtable[] = {"uiToggleButtonPrimary"};
+const void *g_uiToggleButtonSecondaryVtable[] = {"uiToggleButtonSecondary"};
+const void *pointDispatch[] = {"UiPoint"};
+const void *rectMethods[] = {"UiRect"};
+}

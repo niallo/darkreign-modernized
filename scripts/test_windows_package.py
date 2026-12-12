@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import winreg
@@ -32,21 +33,90 @@ def inventory(root):
             for p in root.rglob("*") if p.is_file()}
 
 
+def exercise_shortcuts(powershell, env, group, data, work):
+    """Open the installed shell links with an isolated profile and no developer PATH."""
+    profile = work / "Shortcut profile"
+    selection = profile / "data_dir.txt"
+    game_log = profile / "darkreign.log"
+    launch = """
+        $ErrorActionPreference = 'Stop'
+        $game = Start-Process -FilePath $env:TEST_LINK -ArgumentList $env:TEST_ARGS `
+                              -WindowStyle Hidden -PassThru -Wait
+        if ($null -eq $game.ExitCode) { throw 'No game process exit code' }
+        exit $game.ExitCode
+    """
+
+    def open_link(label, name, *extra, expected=0):
+        flags = ["--headless", "--user-dir", str(profile), "--turbo", "--max-ticks", "300",
+                 "-launch=single", "-map=Burn", *extra]
+        result = subprocess.run(
+            [powershell, "-NoProfile", "-NonInteractive", "-Command", launch], cwd=work,
+            env=dict(env, TEST_LINK=str(group / (name + ".lnk")), TEST_ARGS=subprocess.list2cmdline(flags)),
+            timeout=90)
+        require(result.returncode == expected, f"Shortcut {name} exited with {result.returncode}")
+        if expected == 0:
+            destination = work / f"shortcut-{label}.log"
+            game_log.rename(destination)
+            log = destination.read_text(encoding="utf-8")
+            require("Tactics_Run returned cleanly" in log, log)
+            return log
+
+    default = "Dark Reign Modernized"
+    # Copy only data. Never rename the user's installation or link its writable files.
+    with tempfile.TemporaryDirectory(dir=work) as temp:
+        root = Path(temp) / "Game files"
+        root.mkdir()
+        shutil.copyfile(data / "TACTICS.CFG", root / "TACTICS.CFG")
+        for name in ("dark", "music"):
+            shutil.copytree(data / name, root / name, copy_function=shutil.copyfile)
+        before = inventory(root)
+        log = open_link("original", "Original Game", "--data-dir", str(root), "--remember-data-dir",
+                        "--script-input", "tick:100:save:link.sav")
+        require("edition=original" in log and "saved tick=100" in log, log)
+        saved = (profile / "link.sav").read_bytes()
+        require(Path(selection.read_text(encoding="utf-8").strip()).samefile(root), "Initial selection")
+        old = selection.read_bytes()
+        moved = Path(temp) / "Relocated \u65e5\u672c"
+        moved.mkdir()
+        root.rename(moved / "app")
+        open_link("missing", default, expected=2)
+        require(selection.read_bytes() == old, "Missing data cleared the remembered location")
+        log = open_link("expansion", default, "--data-dir", str(moved), "--remember-data-dir")
+        require("edition=expansion" in log, log)
+        require(Path(selection.read_text(encoding="utf-8").strip()).samefile(moved / "app"),
+                "Moved data folder was not remembered")
+        # With the picker disabled in headless mode the change link must bypass
+        # the valid saved location and report that it needs a new selection.
+        open_link("change", "Change Game Folder", expected=2)
+        log = open_link("restore", "Original Game", "--script-input", "tick:180:load:link.sav")
+        require("edition=original" in log and "restored tick=100" in log, log)
+        require((profile / "link.sav").read_bytes() == saved, "Shortcut save changed after move")
+        require(before == inventory(moved / "app"), "Shortcut launch modified the data copy")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("data", type=Path, help="Combined GOG installation")
+    parser.add_argument("data", type=Path, nargs="?", help="Combined GOG installation")
+    parser.add_argument("--zip-only", action="store_true", help="Test startup without retail data or Setup")
     parser.add_argument("--previous", type=Path, help="Previous locally built installer for upgrade testing")
     parser.add_argument("--display", action="store_true", help="Exercise menu save and load in visible windows")
     args = parser.parse_args()
-    check_account()
-    data = args.data.resolve(strict=True)
+    if args.zip_only:
+        if args.data or args.previous or args.display:
+            parser.error("--zip-only takes no data or installer options")
+    elif not args.data:
+        parser.error("Supply a combined GOG installation or use --zip-only")
     build = Path(__file__).resolve().parents[1] / "build"
-    require(data != build and data not in build.parents, "Build outside the retail installation")
     stem = "DarkReign-Modernized-Windows-x64"
-    setup = (build / "dist" / (stem + "-Setup.exe")).resolve(strict=True)
-    previous = args.previous.resolve(strict=True) if args.previous else setup
-    before = inventory(data)
-    require(before, "Empty game directory")
+    before = {}
+    if not args.zip_only:
+        check_account()
+        data = args.data.resolve(strict=True)
+        require(data != build and data not in build.parents, "Build outside the retail installation")
+        setup = (build / "dist" / (stem + "-Setup.exe")).resolve(strict=True)
+        previous = args.previous.resolve(strict=True) if args.previous else setup
+        before = inventory(data)
+        require(before, "Empty game directory")
     work = Path(tempfile.mkdtemp(prefix="install test ", dir=build))
     print(f"Logs in {work}", flush=True)
     installed, portable = work / "Application", work / "Portable"
@@ -70,6 +140,17 @@ def main():
             require(hashlib.sha256(archive.read(name)).digest() not in retail_hashes,
                     f"Retail file in package: {name}")
         archive.extractall(portable)
+
+    # Exercise Windows' loader from an extracted ZIP, outside the build and
+    # toolchain directories. These checks need no local retail installation.
+    exe = portable / "darkreign.exe"
+    help_text = run("help", exe, ["--help"])
+    require("--choose-data-dir" in help_text and "--original" in help_text, help_text)
+    missing = run("no-data", exe, ["--headless", "--user-dir", profile], expected=2)
+    require("Pass --data-dir" in missing and not (profile / "data_dir.txt").exists(), missing)
+    if args.zip_only:
+        print("PASS extracted ZIP startup without game data or developer PATH")
+        return
 
     quiet = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
     fixture = work / "Mock retail"
@@ -140,6 +221,7 @@ def main():
         subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", check_links],
                        env=dict(env, TEST_GROUP=str(group), TEST_EXE=str(installed / "darkreign.exe")),
                        timeout=30, check=True)
+        exercise_shortcuts(powershell, env, group, data, work)
         for file in portable.rglob("*"):
             if file.is_file():
                 require(file.read_bytes() == (installed / file.relative_to(portable)).read_bytes(),
@@ -177,7 +259,7 @@ def main():
     require(old_slot.read_bytes() == previous_bytes, "Previous version save changed after uninstall")
     require(selection.read_bytes() == remembered, "Selection changed after uninstall")
     check_account()
-    print(f"PASS ZIP, upgrade, restore, uninstall and {len(before)} unchanged retail files")
+    print(f"PASS ZIP, upgrade, shortcuts, relocation, restore, uninstall and {len(before)} unchanged retail files")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Windows x64 port
 
-The Windows x64 preview runs natively and shares the simulation, saves and SDL3 runtime with [macOS](setup.md#macos-apple-silicon) and [Linux x64](linux.md). The installer and ZIP are unsigned. Windows ARM64 remains untested.
+The Windows x64 (`x86_64`) preview runs natively with SDL3 and Direct3D 11, and shares the simulation, saves, and SDL3 runtime with [macOS (Apple Silicon)](setup.md#macos-apple-silicon) and [Linux x64](linux.md). The installer and portable ZIP are unsigned. Windows ARM64 remains untested.
 
 ## Install and play
 
@@ -22,7 +22,7 @@ Version 3 records changes to the local production queue, including pause, resume
 Install [MSYS2](https://www.msys2.org/) and update it with `pacman -Syu`, reopening the shell if prompted. In **CLANG64** run
 
 ```sh
-pacman -S --needed mingw-w64-clang-x86_64-{clang,cmake,ninja,pkgconf,sdl3,sdl3-net,libvorbis,miniupnpc}
+pacman -S --needed mingw-w64-clang-x86_64-{clang,llvm,cmake,ninja,pkgconf,sdl3,sdl3-net,libvorbis,miniupnpc}
 ```
 
 Use PowerShell from the checkout root. The wrapper temporarily adds the native toolchain to PATH. Supply `-Prefix` for a location other than `C:\msys64\clang64`.

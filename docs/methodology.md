@@ -33,28 +33,28 @@ Because over three-quarters of the recovered functions compile back to the exact
 
 ---
 
-## 3. Porting to 64-bit platforms and SDL3
+## 3. Porting to 64-bit Platforms and SDL3
 
-The original Windows i386 engine used 32-bit integers, longs and pointers (ILP32). Apple Silicon and Linux x64 use LP64, where longs and pointers are 64 bits. Windows x64 uses LLP64, where pointers widen and `long` stays 32 bits. All three targets build the same simulation with Clang and C++20.
+The original Windows i386 engine used 32-bit integers, longs, and pointers (ILP32). macOS (Apple Silicon) and Linux x64 use LP64, where both `long` and pointers are 64 bits. Windows x64 uses LLP64, where pointers widen to 64 bits while `long` stays 32 bits. All three targets build the same simulation with Clang and C++20.
 
-### 3.1 Pointer width and data layout
+### 3.1 Pointer Width and Data Layout
 
-The historical `DR_PORT_LP64` switch enables the wide-pointer layouts on all three targets. Address-sized values use `dr_iptr` and `dr_uptr`. Fixed-width fields keep serialized values consistent across platforms. [Windows and Linux validation](windows-port.md) includes byte comparisons of scripted saves, cross-loading and multiplayer state checks.
+The historical `DR_PORT_LP64` switch enables the wide-pointer layouts on all three targets. Address-sized values use `dr_iptr` and `dr_uptr`. Fixed-width fields keep serialized values consistent across platforms. [Windows and Linux validation](windows-port.md#validation-checklist) includes byte-for-byte comparisons of scripted saves, cross-loading, and multiplayer state checks.
 
 - **Zero pointer truncation:** Compiled with `-Werror=pointer-to-int-cast` and `-Werror=int-to-pointer-cast` for the game translation units.
-- **Struct layout & pointer-width adaptation:** Structs containing pointers or `long` fields that widen on LP64 were audited across translation units to eliminate cross-TU layout divergences, detached interior global offsets, and 32-bit stride assumptions.
-- **Sanitizer hardening:** The port is built and tested under Clang's **AddressSanitizer (ASan)** and **UndefinedBehaviorSanitizer (UBSan)** (`./scripts/build_macos.sh --debug --test`) to catch out-of-bounds accesses, uninitialized reads, and alignment issues.
+- **Struct layout & pointer-width adaptation:** Structs containing pointers or `long` fields were audited across translation units for both LP64 (macOS, Linux) and LLP64 (Windows x64) to eliminate cross-TU layout divergences, detached interior global offsets, and 32-bit stride assumptions.
+- **Sanitizer & Debug hardening:** Debug builds are tested with Clang's **AddressSanitizer (ASan)** and **UndefinedBehaviorSanitizer (UBSan)** on macOS (`./scripts/build_macos.sh --debug --test`), alongside Windows Debug builds (`./scripts/build_windows.ps1 -Configuration Debug -Test`, with ASan input-test coverage) and headless Linux x64 CI checks to catch out-of-bounds accesses, uninitialized reads, and alignment issues.
 
 ### 3.2 Portable C++ & SDL3 Platform Layer (`src/platform/`)
 - **x86 Assembly Replacement (`asm_compat/`):** All 25 x86 `.s` rasterization and monochrome routines used by the game were replaced with portable C++ implementations verified by unit tests (`tests/test_asm_compat.cpp`).
-- **Video (`sdl_video.cpp`):** Replaces DirectDraw with an SDL3 8-bit palettized framebuffer presented on GPU (Metal on macOS) with aspect-preserved 4:3 HiDPI scaling.
+- **Video (`sdl_video.cpp`):** Replaces DirectDraw with an SDL3 8-bit palettized framebuffer presented on GPU (Metal on macOS, Direct3D 11 on Windows; SDL dummy driver for headless Linux testing) with aspect-preserved 4:3 HiDPI scaling.
 - **Input (`sdl_input.cpp`):** Replaces DirectInput/Win32 window messages with SDL3 mouse/keyboard translation and software cursor compositing.
 - **Audio (`sdl_audio.cpp`):** Replaces Miles Sound System (`MSS32.DLL`) and WinMM Redbook CD audio with a real-time SDL3 software mixer and `libvorbisfile` OGG streaming.
 - **Video Playback (`sdl_smacker.cpp` + `third_party/libsmacker/`):** Replaces `SMACKW32.DLL` with a standalone vendored C `libsmacker` decoder (zero FFmpeg dependency).
 - **Networking (`sdl_net_dp.cpp`, `mp_menu.cpp`):** Replaces legacy DirectPlay/ANet with Direct-IP TCP lockstep networking via `SDL3_net` and optional UPnP (`miniupnpc`).
-- **Case-Insensitive VFS (`vfs.cpp`):** Maps original Windows backslash/case-insensitive paths onto POSIX filesystems cleanly, separating read-only game assets from writable user saves and logs.
+- **Case-Insensitive VFS (`vfs.cpp`):** Maps original Windows backslash and case-insensitive paths cleanly across macOS, Windows, and case-sensitive Linux filesystems, separating read-only game assets from writable per-platform user profiles.
 
-### 3.3 Native engine data
+### 3.3 Native Engine Data
 
 The build uses ordinary C++ definitions. Shared literals and constants live in `src/game/native_strings.cpp` and `native_constants.cpp`. Subsystems own records whose sizes depend on native pointer widths. The shell, building and network code share views of contiguous storage, with size and offset checks in `native_state.cpp`. Call sites now use canonical function names directly.
 
@@ -75,9 +75,9 @@ During development of the port, automated test harnesses verified:
 
 ### Human Verification & Iterative Improvement
 Automated tests alone cannot catch everything a player notices. Every major area of *Dark Reign Modernized* has been directly playtested, inspected, and improved by a human:
-- Playing through campaign missions, Instant Action skirmishes, and custom mods (including `--original` base-game mode) to spot subtle LP64 gameplay regressions, UI layout glitches, or audio/video pacing bugs.
-- Refining macOS desktop UX: HiDPI 4:3 letterboxing, live window resize, fullscreen toggling (`Cmd+Enter` / `Alt+Enter`), clean `Cmd+Q` exit, and `.app` bundle integration.
+- Playing through campaign missions, Instant Action skirmishes, and custom mods (including `--original` base-game mode) to spot subtle 64-bit (LP64/LLP64) gameplay regressions, UI layout glitches, or audio/video pacing bugs.
+- Refining desktop UX across macOS and Windows: HiDPI 4:3 letterboxing, live window resize, fullscreen toggling (`Alt+Enter`, plus `Cmd+Enter` on macOS), `Pause/Break` handling, clean `Cmd+Q` exit on macOS, GOG folder auto-detection and native folder pickers, macOS `.app`/`.dmg` bundling, and Windows Setup/ZIP packaging.
 - Improving multiplayer usability: TCP `NODELAY`, background I/O threading, live RTT auto-interval tuning, slowdown recovery, and clean disconnect handling.
 
 ### Ongoing Improvements & Contributions
-This repository is intended as a clean, maintainable home for ongoing human-guided improvements and bug fixes across macOS, Windows and Linux. If you find a gameplay discrepancy compared to the retail GOG release, please open an issue with the mission/map name, reproduction steps, and `tactics.log`.
+This repository is intended as a clean, maintainable home for ongoing human-guided improvements and bug fixes across macOS, Windows, and Linux. If you find a gameplay discrepancy compared to the retail GOG release, please open an issue with the mission/map name, reproduction steps, and `tactics.log`.

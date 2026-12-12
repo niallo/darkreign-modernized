@@ -1,22 +1,34 @@
-# Building and playing Dark Reign Modernized
+# Setup & Retail Data Guide
 
-| Platform | Getting started | Default saves, settings and logs |
-| --- | --- | --- |
-| Windows x64 preview | [Install Setup or extract the ZIP](windows-port.md#install-and-play) or [build with MSYS2 CLANG64](windows-port.md#build-from-source) | `%LOCALAPPDATA%\DarkReignModernized` |
-| macOS Apple Silicon | [Build with Homebrew](#build-from-source) | `~/Library/Application Support/DarkReign` |
-| Linux x64 | [Build and test headlessly](linux.md) | `$XDG_DATA_HOME/darkreign` or `~/.local/share/darkreign` |
+| Platform | Status | Getting Started | Default Profile (Saves, Settings, Logs) |
+| --- | --- | --- | --- |
+| **macOS** (Apple Silicon / `arm64`) | **Supported** | [Build with Homebrew](#macos-apple-silicon) | `~/Library/Application Support/DarkReign` |
+| **Windows** (`x86_64` / x64) | **Preview** | [Install Setup / ZIP](windows-port.md#install-and-play) or [build with MSYS2 CLANG64](windows-port.md#build-from-source) | `%LOCALAPPDATA%\DarkReignModernized` |
+| **Linux** (`x86_64` / x64) | **Headless testing** | [Build and test headlessly](linux.md) | `$XDG_DATA_HOME/darkreign` or `~/.local/share/darkreign` |
 
-## Choose game data
+## Choosing Game Data
 
-All three builds read the same [retail data layout](#runtime-layout). Select the folder containing both `TACTICS.CFG` and `dark/PACKMAN.CFG`, or its parent if that folder is named `app`. Keep your writable profile outside the retail installation. The game stores its remembered path in the profile's `data_dir.txt`.
+All three platforms read the same [retail data layout](#runtime-layout). Point the game at the folder containing both `TACTICS.CFG` and `dark/PACKMAN.CFG` (or its parent if that folder is named `app`). Keep your writable profile outside the retail installation. Remembered data locations are stored in the profile's `data_dir.txt`.
 
-On Windows, Setup creates **Original Game** and **Change Game Folder** shortcuts. The ZIP uses the same profile. To select a new install with the ZIP, run `.\darkreign.exe --choose-data-dir` in PowerShell from the extracted directory. To use the base game, run `.\darkreign.exe --original`.
+Data directory lookup follows this priority order on every platform:
 
-On any platform, pass `--data-dir <path>` for one launch or add `--remember-data-dir` to save that choice. For a separate test profile, pass `--user-dir <path>`. Headless launches require a valid data location and cannot open the folder picker.
+1. Explicit `--data-dir <path>` command-line flag
+2. `DARKREIGN_DATA_DIR` environment variable
+3. Remembered selection in `<profile>/data_dir.txt`
+4. `<profile>/data` (default destination for `setup_gog.sh` on macOS)
+5. Bundled resources (when present) or the current working directory
+
+On any platform:
+- Pass `--data-dir <path>` for a single launch, or add `--remember-data-dir` to persist a validated selection.
+- Pass `--choose-data-dir` to open the native folder picker and replace the remembered location.
+- Pass `--user-dir <path>` to use a separate profile directory for testing or isolated saves.
+- Headless launches (`--headless`) require a valid data location and cannot open the folder picker.
+
+The engine automatically selects the *Rise of the Shadowhand* expansion when both `dark/PackmnEx.cfg` and `dark/deftxtEx/` are present. Pass `--original` (or use the Windows **Original Game** Start menu shortcut) to play the base game on a combined installation.
 
 ## macOS Apple Silicon
 
-### Build from source
+### Build from Source
 
 Install Xcode Command Line Tools and the Homebrew dependencies. The build and unit tests run without any game files.
 
@@ -27,9 +39,9 @@ brew install cmake ninja pkg-config sdl3 sdl3_net libvorbis miniupnpc
 ./scripts/build_macos.sh --debug --test
 ```
 
-Release and sanitizer builds go into `build/release/` and `build/debug/` respectively.
+Release and sanitizer (ASan + UBSan) Debug builds go into `build/release/` and `build/debug/` respectively.
 
-### Install game assets
+### Install Game Assets
 
 Use a directory from your GOG installation or from an installed copy of the original CDs. Choose the directory containing `dark/` and `TACTICS.CFG`. The setup script also recognizes an `app/` subdirectory.
 
@@ -37,7 +49,7 @@ Use a directory from your GOG installation or from an installed copy of the orig
 ./scripts/setup_gog.sh --game-dir "/path/to/Dark Reign"
 ```
 
-You can also extract a GOG offline installer directly.
+You can also extract a GOG offline installer directly:
 
 ```sh
 brew install innoextract
@@ -60,8 +72,6 @@ You can also skip copying and pass the installation directory directly:
 ./build/release/darkreign --data-dir "/path/to/Dark Reign" --user-dir "/path/to/saves-and-logs"
 ```
 
-The launcher selects the expansion when both `dark/PackmnEx.cfg` and `dark/deftxtEx/` are present. Use `--original` to select the base game with a combined installation. An explicit `--data-dir` takes priority over `DARKREIGN_DATA_DIR`, the saved folder picker path, the default installation, and bundled assets.
-
 ### Packaging: `.app` Bundle & Redistributable `.dmg`
 
 **Local `/Applications/Dark Reign.app` install:**
@@ -82,9 +92,24 @@ This bundles the Release binary and required Homebrew dylibs into `/Applications
 
 This creates `build/dist/DarkReign-Modernized-macOS-arm64.dmg` containing a clean `Dark Reign.app` (no retail binaries, assets, or icons; includes `libsmacker` LGPLv2.1 notice), an `Applications` symlink, and `README-Install.txt`. End users drag `Dark Reign.app` to Applications and select their own GOG or CD game data folder on first launch.
 
+## Windows x64 (Preview)
+
+Windows x64 runs natively with SDL3 and Direct3D 11, using `%LOCALAPPDATA%\DarkReignModernized` for saves, settings, logs, and `data_dir.txt`.
+
+- **End users:** Run `DarkReign-Modernized-Windows-x64-Setup.exe` (which creates Start menu shortcuts including **Original Game** and **Change Game Folder**) or extract the portable ZIP and launch `darkreign.exe`. On first launch, confirm the auto-detected GOG folder or browse to your installation.
+- **From source:** Build and test with MSYS2 **CLANG64** (`./scripts/build_windows.ps1 -Test`) and package the portable ZIP or Inno Setup installer (`./scripts/package_windows.ps1`).
+
+See the [Windows x64 guide](windows-port.md) for full installation, build, testing, and packaging instructions.
+
+## Linux x64 (Headless)
+
+Linux x64 builds the shared SDL3 engine with Clang and CMake/Ninja and is validated headlessly using `SDL_VIDEODRIVER=dummy` and `SDL_AUDIODRIVER=dummy` on case-sensitive storage. Its default writable profile is `$XDG_DATA_HOME/darkreign` (or `~/.local/share/darkreign`). Desktop rendering (Wayland/X11), hardware audio, and Linux ARM64 still need validation.
+
+See the [Linux x64 guide](linux.md) for dependencies, build commands, and gameplay test instructions.
+
 ---
 
-## Runtime layout
+## Runtime Layout
 
 ```text
 <data-dir>/

@@ -3,11 +3,14 @@
 // Source file clue: D:\Dev\Projects\DarkReign\Tactics.c (lines 410, 414, 415, 2186).
 
 #include "game_error.h"
+#include "header_settings.h"
 #include "game_report.h"
 #include "retail_strings.h"
 #include <string.h>
 
 extern "C" {
+extern SaveHeader g_saveHeader;
+void dr_restore_skirmish(const SaveHeader *header);
 
 // Existing claimed callees (reusing canonical names from config/claims.json).
 int __fastcall provisional_sub_d040();                        // RVA 0xd040 (Media_DetectCdLogged)
@@ -25,7 +28,7 @@ void __fastcall Path_JoinParts(char *destination, const char *root, const char *
                                const char *second, const char *name, const char *extension); // RVA 0x3f730
 unsigned __fastcall Pcx_ShowFullscreen(const char *root, const char *name); // RVA 0x71d10
 unsigned __fastcall Mouse_SetCursorVisible(unsigned visible); // RVA 0x86db0
-void __fastcall Save_LoadGame(const char *path, int flags);   // RVA 0x8f960
+int __fastcall Save_LoadGame(const char *path, int flags);   // RVA 0x8f960
 int __fastcall Save_GetHeaderDirectory();                     // RVA 0x90170
 const char *__fastcall Save_GetHeaderName();                  // RVA 0x90180
 int __fastcall Save_GetDeferredLoadMask();                    // RVA 0x90190
@@ -193,8 +196,13 @@ int __cdecl Tactics_Run() {
             g_runFlag = 1;
             Tactics_InitCommonGameSystems();
             if (!Save_GetDeferredLoadMask()) {
-                Save_LoadGame(Save_GetLastPath(), 0);
+                if (Save_LoadGame(Save_GetLastPath(), 0) != 2) {
+                    Tactics_ShutdownGame();
+                    g_runMode = 0;
+                    break;
+                }
             }
+            dr_restore_skirmish(&g_saveHeader);
             setScenarioDirectoryKindInline(Save_GetHeaderDirectory());
             setScenarioPathsInline(Save_GetHeaderName());
             provisional_sub_efe0();

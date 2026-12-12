@@ -34,6 +34,7 @@ struct ProvisionalHeader {
     char settings[952];
 };
 extern "C" int __fastcall provisional_Save_c_routine_at_0x8f6b0(const char *path, int argument) {
+    if (strlen(g_scenarioBaseName) >= sizeof(ProvisionalHeader::name)) return 0;
     unsigned long start = timeGetTime();
     int success = 0;
     {

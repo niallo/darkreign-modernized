@@ -48,7 +48,7 @@ def main():
             print(f"FAIL {name} exit={status} missing={missing} see {log}", flush=True)
             failures.append(name)
         else:
-            print(f"PASS {name}", flush=True)
+            print(f"PASS {name} {log.stem}", flush=True)
         return text
 
     burn = ["-launch=single", "-map=Burn"]
@@ -98,17 +98,19 @@ def main():
                     clicks([(flip+170, 380, 296)]))
         return panel + clicks([(flip+100, 364, 108), (flip+140, 380, 272)])
 
-    start = clicks([(980, 320, 200), (1350, 322, 423)])
+    start = clicks([(980, 320, 200), (1130, 541, 245), (1180, 538, 297), (1350, 322, 423)])
+    load_screen = clicks([(980, 320, 100), (1380, 320, 252), (1620, 65, 132), (1740, 239, 426)])
+    settings = r"Configured Instant Action: map=2ALASKA .*credits=15000 rigs=0 fog=0"
     move = clicks([(1480, 292, 202), (1510, 319, 245)])
     ui_flags = ["--max-ticks", "11000", "--script-input"]
     saved = run("menu", [*ui_flags, menu(start + move, 5850, True) +
                          "tick:10100:save:continuous.sav;flip:7990:quit"],
-                [r"saved tick=9240", "saved tick=10100"])
+                [settings, r"saved tick=9240", "saved tick=10100"])
     if not (output / "menu" / "save" / "darkx.sav").is_file():
         failures.append("menu filename")
-    loaded = run("menu", [*ui_flags, menu(start, 1650, False) +
+    loaded = run("menu", [*ui_flags, load_screen +
                           "tick:10100:save:resumed.sav;flip:7990:quit"],
-                 [r"replayed 9240 ticks \([1-9]", restored.replace("100", "9240"), "saved tick=10100"])
+                 [settings, r"replayed 9240 ticks \([1-9]", restored.replace("100", "9240"), "saved tick=10100"])
     if re.findall(r"saved tick=9240.*crc=(0x\w+)", saved) != re.findall(
             r"restored tick=9240.*crc=(0x\w+)", loaded):
         failures.append("menu checksum")

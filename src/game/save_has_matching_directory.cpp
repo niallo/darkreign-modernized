@@ -56,7 +56,9 @@ extern "C" int __fastcall Save_HasMatchingDirectory(const char *path, unsigned d
             }
             matches = headerError;
             if (matches == 0) {
-                if (g_saveHeader.directory == directory)
+                if (g_saveHeader.directory == directory ||
+                    (directory == 0 && g_saveHeader.directory == 2 &&
+                     g_saveHeader.settings.gameType == 0xee && !g_saveHeader.argument))
                     matches = 1;
             } else {
                 matches = 0;

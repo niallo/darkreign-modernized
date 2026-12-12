@@ -42,7 +42,10 @@ void __fastcall provisional_sub_32610(void *file);
 }
 
 static inline int validateHeader(void *file) {
-    CFile_ReadData(file, &g_saveHeader, sizeof(g_saveHeader));
+    if (!CFile_ReadData(file, &g_saveHeader, sizeof(g_saveHeader)) ||
+        g_saveHeader.directory >= 4 || !memchr(g_saveHeader.name, 0, sizeof(g_saveHeader.name)) ||
+        strpbrk(g_saveHeader.name, "\\/:") || !strcmp(g_saveHeader.name, ".."))
+        return 1;
     unsigned checksum = ReadWord(file);
     if (BlockChecksum(&g_saveHeader, sizeof(g_saveHeader)) != checksum)
         return 1;

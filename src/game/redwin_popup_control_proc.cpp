@@ -46,7 +46,7 @@ int __fastcall Redwin_PopupControlProc(void *controlInstance,
         {
             control->resourceSlot = Redwin_LoadResource((const char *)param1, 0x2e464c54, 0);
             RedwinPopupImageChunk *chunk = (RedwinPopupImageChunk *)Redwin_FindChunk(control->resourceSlot, 0x5049584c);
-            control->base.fontHandle = (unsigned long)(dr_uptr)chunk;
+            control->base.fontHandle = (dr_uptr)chunk;
             if (chunk != 0) {
                 int width = chunk->width;
                 int height = chunk->height;

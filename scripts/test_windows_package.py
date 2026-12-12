@@ -118,8 +118,28 @@ def main():
         previous_bytes = old_slot.read_bytes()
         require(save.read_bytes() == saved, "Save changed on install")
         run("upgrade", setup, [*install, "/LOG=" + str(work / "upgrade-detail.log")])
-        for shortcut in ("Dark Reign Modernized", "Original Game", "Change Game Folder"):
-            require((group / (shortcut + ".lnk")).is_file(), f"Missing shortcut: {shortcut}")
+        # Resolve the actual shell links, including edition/picker switches.
+        powershell = system / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        check_links = """
+            $ErrorActionPreference = 'Stop'
+            $shell = New-Object -ComObject WScript.Shell
+            $expected = @{
+                'Dark Reign Modernized' = ''
+                'Original Game' = '--original'
+                'Change Game Folder' = '--choose-data-dir'
+            }
+            foreach ($name in $expected.Keys) {
+                $path = Join-Path $env:TEST_GROUP ($name + '.lnk')
+                if (!(Test-Path -LiteralPath $path)) { throw "Missing shortcut $name" }
+                $link = $shell.CreateShortcut($path)
+                if ($link.TargetPath -ne $env:TEST_EXE -or $link.Arguments -cne $expected[$name]) {
+                    throw "Incorrect shortcut $name"
+                }
+            }
+        """
+        subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", check_links],
+                       env=dict(env, TEST_GROUP=str(group), TEST_EXE=str(installed / "darkreign.exe")),
+                       timeout=30, check=True)
         for file in portable.rglob("*"):
             if file.is_file():
                 require(file.read_bytes() == (installed / file.relative_to(portable)).read_bytes(),

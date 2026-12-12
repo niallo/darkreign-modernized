@@ -13,6 +13,8 @@ This branch builds native Windows x64 packages for local testing. Windows, macOS
 
 During a match, open **Menu > Load/Save Game**. Click the name field, edit it, press Enter and click **Save**. To resume later, start the same edition and choose **Single Player > Load Saved Game**. This includes Instant Action saves. Use matching builds and game data. Keep backups before switching versions.
 
+The engine stages writes beside the destination and replaces the slot only after writing and closing the file successfully. The menu and loader share header and snapshot checks. A damaged slot may be absent from the list. Keep the original file if you need to recover it.
+
 Version 2 adds timed single-player orders to the shared snapshot. A normal load recreates the map, roster, AI and production queues by advancing the simulation to the saved tick, then applies the snapshot. Unit selections are stored by ID. Load time grows with the length of the match. The reader accepts version 1 snapshots with their original limitations, including missing units built after the start. Older builds cannot read version 2. Retail saves and multiplayer match resumption are unsupported. Saves are limited to 16 MiB of snapshot data and two million replay ticks.
 
 ## Build from source
@@ -82,11 +84,13 @@ For a mixed match, start each executable with its own data and profile plus `--h
 - [x] Headless Linux x64 build on case-sensitive storage with XDG profile handling. All nine CTests passed. Windows and Linux produced identical saves and loaded each other's saves for both editions.
 - [x] Typed a save name through the game UI and confirmed overwriting a test file. Tested real menu saves and loads in both campaigns. Verified 108 installed maps in Instant Action, switched to 2AMAZON and restored a custom match with 47 units and 18 buildings. Windows and Linux emitted identical campaign and skirmish saves for the scripted cases.
 - [x] Passed all 15 installed-data checks with Windows Debug, staged Windows Release and Linux x64, including corrupt-save rejection and exchanging custom Instant Action saves. After upgrading, the installed Windows application saved and restored 62 units and 81 buildings in separate visible processes with a Unicode profile.
+- [x] Rejected six corrupted or incomplete snapshots. Skipped a truncated slot placed first in the load menu. A read-only overwrite failed cleanly and the original save remained playable. Created a save in 0.1.0 and restored it after upgrading to 0.1.1.
+- [x] Verified the installed target and arguments of all three Start menu links. Windows Release CI builds the portable ZIP and checks runtime imports without retail assets. The hosted job still needs to run.
 - [x] Replayed a longer skirmish at tick 41,240 with 88 units and 21 buildings. The next save at tick 42,100 matched uninterrupted play byte for byte.
 - [ ] Test longer sessions with varied player orders and mission objectives, including replay performance and compatibility across engine revisions.
 - [x] Three Linux-hosted matches with a Windows client. State dumps agreed after removing the local viewpoint at tick 350, with zero reported desyncs. The transport test passed 20 consecutive runs on each OS, including reconnect, host loss and reinitialization. This covers reconnecting to the transport before play, not resuming a dropped match.
 - [x] Windows host/client loopback with orders from both teams, matching team dumps and zero reported desyncs at tick 350.
-- [x] Native Direct3D 11 window resize, logical mouse mapping and fullscreen round trip at 100% scaling. Synthetic checks cover pillarboxing, letterboxing and double resolution.
+- [x] Native Direct3D 11 window resize, logical mouse mapping and fullscreen round trip at 100% scaling. Synthetic checks cover pillarboxing, letterboxing and double resolution. Injected SDL focus loss and regain while holding Shift and the left mouse button, then verified that neither remained pressed.
 - [x] GOG registry suggestion shown, profile separation and Unicode save paths. ZIP run with only Windows directories on PATH. Silent per-user Setup upgrade from 0.1.0 to 0.1.1, installed payload compared byte-for-byte with the ZIP, saved location read on relaunch, save restored and preserved after uninstall. Verified 1,491 GOG files by hash, size and modification time.
 - [x] On the development PC, opened the native picker, cancelled and retried, rejected an invalid subfolder and selected GOG data. Verified Alt+Enter, FMV audio, music and a unit voice during Instant Action.
 - [ ] Repeat on a clean standard-user PC without developer tools. Check moved installations, shortcut launch, remembered selection, mouse capture, task switching and mixed-DPI monitors.

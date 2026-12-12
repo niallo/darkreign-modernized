@@ -38,6 +38,7 @@ int g_runMode = 0;
 unsigned timeGetTime(void) { return 1000; }
 int Key_PeekEvent(void *outEvent);
 void Key_ClearEvents(void);
+int Key_GetModifiers(void);
 void Mouse_SamplePollPoint(int *outX, int *outY, int *outButtons);
 void Mouse_SetPosition(int x, int y);
 int Save_WriteCurrentGame(const char *) { return 0; }
@@ -178,6 +179,29 @@ int main(int argc, char **argv) {
     int mx = 0, my = 0;
     Mouse_SamplePollPoint(&mx, &my, nullptr);
     assert(mx == 410 && my == 290);
+
+    // Switching away mid-drag can swallow both release events.
+    SDL_Event shift{};
+    shift.type = SDL_EVENT_KEY_DOWN;
+    shift.key.key = SDLK_LSHIFT;
+    shift.key.scancode = SDL_SCANCODE_LSHIFT;
+    shift.key.mod = SDL_KMOD_LSHIFT;
+    dr_sdl_input_process_event(&shift);
+    SDL_Event button{};
+    button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    button.button.button = SDL_BUTTON_LEFT;
+    dr_sdl_input_process_event(&button);
+    int held = 0;
+    Mouse_SamplePollPoint(nullptr, nullptr, &held);
+    assert(held == 1 && Key_GetModifiers() == 2);
+    SDL_Event focus{};
+    focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    dr_sdl_input_process_event(&focus);
+    focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+    dr_sdl_input_process_event(&focus);
+    Mouse_SamplePollPoint(nullptr, nullptr, &held);
+    assert(!held && !Key_GetModifiers());
+    Key_ClearEvents();
 
     // 4. Cmd+Q clean shutdown (must NOT leak 'Q' into game key queue)
     assert(dr_platform_should_quit() == 0);

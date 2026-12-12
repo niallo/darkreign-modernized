@@ -77,6 +77,7 @@ Optionally package a local macOS app bundle at `/Applications/Dark Reign.app` or
 
 | Flag | Description |
 | --- | --- |
+| `--remember-data-dir` | Remember a validated `--data-dir` selection for future launches |
 | `--choose-data-dir` | Prompt for the installation and remember the selected folder |
 | `--data-dir <path>` | Installed game folder with `dark/` and `TACTICS.CFG`. Overrides `DARKREIGN_DATA_DIR` and saved selection |
 | `--user-dir <path>` | Writable profile. Defaults to `%LOCALAPPDATA%\DarkReignModernized` on Windows and `~/Library/Application Support/DarkReign` on macOS |

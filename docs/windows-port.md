@@ -9,6 +9,12 @@ This branch builds native Windows x64 packages for local testing. Windows, macOS
 3. Combined installations start Rise of the Shadowhand. Use **Original Game** in Start or pass `--original` to play the base game. **Alt+Enter** toggles fullscreen.
 4. Use **Change Game Folder** or `--choose-data-dir` to replace a remembered location. The ZIP and Setup share `%LOCALAPPDATA%\DarkReignModernized` for saves, settings, logs and `data_dir.txt`. Uninstall preserves this folder. Back it up before testing a different build. A separate `--user-dir` creates an isolated profile.
 
+### Save and resume
+
+During a match, open **Menu > Load/Save Game**. Click the name field, edit it, press Enter and click **Save**. To resume later, start the same edition and choose **Single Player > Load Saved Game**. This includes Instant Action saves. Use matching builds and game data. Keep backups before switching versions.
+
+Version 2 adds timed single-player orders to the shared snapshot. A normal load recreates the map, roster, AI and production queues by advancing the simulation to the saved tick, then applies the snapshot. Unit selections are stored by ID. Load time grows with the length of the match. The reader accepts version 1 snapshots with their original limitations, including missing units built after the start. Older builds cannot read version 2. Retail saves and multiplayer match resumption are unsupported. Saves are limited to 16 MiB of snapshot data and two million replay ticks.
+
 ## Build from source
 
 Install [MSYS2](https://www.msys2.org/) and update it with `pacman -Syu`, reopening the shell if prompted. In **CLANG64** run
@@ -56,7 +62,7 @@ Supply your own earlier locally built Setup path or omit `--previous` to reinsta
 
 ### Compare two native builds
 
-Run the gameplay script once on each platform with the same combined game data. Copy the two `save-*/quick.sav` files privately, preserving their directory names. Add `--compare-saves <other-run-directory>` on each side. This checks exact bytes at tick 100, loads the other platform's save into a fresh run and checks the checksum, restored unit and building counts, and continued simulation to tick 600. The version 1 snapshot records selected fields on matching scenario entities. This test does not establish complete late-game state restoration.
+Run the gameplay script once on each platform with the same combined game data. Copy the two `save-*/quick.sav` files and `menu/save/darkx.sav` privately, preserving their directory names. Add `--compare-saves <other-run-directory>` on each side. This checks exact bytes at tick 100, loads the other platform's save into a fresh run and checks the checksum, restored unit and building counts, and continued simulation to tick 600. The second comparison uses a player move, 15,000 starting credits and disabled fog. It reloads the other build's tick 9,240 save from the main menu and compares the resulting tick 10,100 save byte for byte with uninterrupted play. A separate test damages a copy and checks that the game rejects it without leaving the match.
 
 For a mixed match, start each executable with its own data and profile plus `--headless --max-ticks 350 --mp-test-orders --mp-no-upnp --mp-port 29777`. On the host add `--mp-host --mp-wait-peers 2 --mp-dump-state host.json`. On the client add `--mp-join <host-address>:29777 --mp-dump-state client.json`. Compare the resulting JSON after removing only `viewTeam` (0 for host and 1 for client). Require tick 350, order mask 7, zero reported desyncs and matching teams. Check both logs for clean exit and resolver thread warnings.
 
@@ -73,7 +79,9 @@ For a mixed match, start each executable with its own data and profile plus `--h
 - [x] Windows CLANG64 Debug and Release builds. Seven synthetic tests plus optional Smacker and Redbook tests in each configuration.
 - [x] Base-only fixture with no expansion manifest, definitions or soundtrack. Unicode installation under an `app` child. Headless detection of moved data and recovery via `DARKREIGN_DATA_DIR`. Rejected nested profile and dump paths before creating files.
 - [x] Original and expansion save/load with matching checksums. Campaign menu navigation, briefing playback and mission screenshots in both editions. Building, ability and Instant Action AI checks.
-- [x] Headless Linux x64 build on case-sensitive storage with XDG profile handling. All nine CTests and ten installed-data checks passed. Windows and Linux produced identical saves and loaded each other's saves for both editions.
+- [x] Headless Linux x64 build on case-sensitive storage with XDG profile handling. All nine CTests passed. Windows and Linux produced identical saves and loaded each other's saves for both editions.
+- [x] Typed a save name through the game UI and confirmed overwriting a test file. Tested real menu saves and loads in both campaigns. Verified 108 installed maps in Instant Action, switched to 2AMAZON and restored a custom match with 47 units and 18 buildings. Windows and Linux emitted identical campaign and skirmish saves for the scripted cases.
+- [ ] Test longer sessions with varied player orders and mission objectives, including replay performance and compatibility across engine revisions.
 - [x] Two Linux-hosted matches with a Windows client. State dumps agreed after removing the local viewpoint at tick 350, with zero reported desyncs. The transport test passed 20 consecutive runs on each OS, including reconnect, host loss and reinitialization. This covers reconnecting to the transport before play, not resuming a dropped match.
 - [x] Windows host/client loopback with orders from both teams, matching team dumps and zero reported desyncs at tick 350.
 - [x] Native Direct3D 11 window resize, logical mouse mapping and fullscreen round trip at 100% scaling. Synthetic checks cover pillarboxing, letterboxing and double resolution.

@@ -26,9 +26,6 @@ struct OverlayEffect {
 };
 
 extern "C" {
-OverlayType *g_ovlCraterDefinitions[150] = {};     // RVA 0x32735c
-extern const char g_ovlCraterSourcePath[];           // RVA 0x1e8588
-extern const char g_ovlCraterMissingFormat[];        // RVA 0x1e85a8
 extern const char g_ovlCraterEffectsSourcePath[];    // RVA 0x1e85c8
 extern const char g_ovlCraterEffectsMissingFormat[]; // RVA 0x1e85e8
 extern const char ovl_condition_71[];                // RVA 0x1e815c
@@ -38,12 +35,7 @@ extern const char ovl_file_72[];                     // RVA 0x1e8190
 
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
 void __fastcall Game_FreeSlot(void *slot);
-unsigned __fastcall Part_AllocateId(void);
-Overlay *__fastcall Ovl_CreateAtPixels(int typeIndex, unsigned id, int palette,
-    unsigned level, unsigned image, unsigned first, unsigned second,
-    int pixelX, int pixelY);
 OverlayEffect *__fastcall provisional_overlay_lookup_at_16510(const char *key);
-int __fastcall Ovl_ApplyEffects(const char *key, int x, int y);
 void __fastcall Ovl_RemoveOverlayEffect(const char *key, int x, int y);
 void __fastcall SortDisplay_RemoveAndFree(SortDisplayElement *element);
 Sprite *__fastcall SortDisplay_GetSprite(SortDisplayElement *element);
@@ -57,36 +49,6 @@ HealthExplosion *__fastcall HealthExplosions_FirstCrossed(
     int oldPct, int newPct, HealthExplosion *listHead);
 HealthExplosion *__fastcall HealthExplosions_NextCrossed(
     int oldPct, int newPct, HealthExplosion *current);
-}
-
-static inline void Ovl_CreateCraterInline(int tileX, int tileY, int size) {
-    if (size < 0 || size >= 150) {
-        return;
-    }
-    OverlayType *type = g_ovlCraterDefinitions[size];
-    if (!type) {
-        g_errorFile = DR_STR(g_ovlCraterSourcePath, "D:\\Dev\\Projects\\DarkReign\\Ovl.c");
-        g_errorLine = 1004;
-        Game_Error(4, DR_STR(g_ovlCraterMissingFormat, "No crater defined for size [%d]"), size);
-    }
-    unsigned second = type->unknown168[1];
-    unsigned first = type->unknown168[0];
-    unsigned image = type->unknown154[2];
-    unsigned level = type->unknown168[2];
-    unsigned id = Part_AllocateId();
-    Overlay *overlay = Ovl_CreateAtPixels(type->index, id, -1, level, image,
-        first, second, tileX * 24, tileY * 24);
-    OverlayEffect *effect = provisional_overlay_lookup_at_16510(
-        reinterpret_cast<const char *>(&g_overlayTypes[overlay->typeIndex]));
-    if (!effect) {
-        g_errorFile = DR_STR(g_ovlCraterEffectsSourcePath, "D:\\Dev\\Projects\\DarkReign\\Ovl.c");
-        g_errorLine = 1049;
-        Game_Error(4, DR_STR(g_ovlCraterEffectsMissingFormat, "No effects for %s"),
-            reinterpret_cast<const char *>(&g_overlayTypes[overlay->typeIndex]));
-    }
-    int x = overlay->tileX - (short)(effect->width / 2);
-    int y = overlay->tileY - (short)(effect->height / 2);
-    Ovl_ApplyEffects(reinterpret_cast<const char *>(type), x, y);
 }
 
 static inline void Ovl_DeleteInline(Overlay *overlay) {
@@ -168,7 +130,7 @@ extern "C" void __fastcall Ovl_Damage(Overlay *overlay, int damage) {
     if (craterBits != 0) {
         int tileY = overlay->tileY;
         int tileX = overlay->tileX;
-        Ovl_CreateCraterInline(tileX, tileY, (int)(craterBits >> 3));
+        Ovl_CreateCrater(tileX, tileY, (int)(craterBits >> 3));
     }
 
     OverlayEffect *effect = provisional_overlay_lookup_at_16510(

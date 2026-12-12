@@ -1,24 +1,9 @@
 // LP64 override for src/ovl_create_crater.cpp (Ovl_CreateCrater).
 // Uses g_overlayCraterBySize (real crater table), canonical LP64 Overlay layout
 // (+32B before typeIndex/tileX/tileY), and 64-bit Sprite* for Ovl_CreateAtPixels.
-#include "overlay_type.h"
+#include "overlay.h"
 #include "game_error.h"
 #include "retail_strings.h"
-
-struct SortDisplayElement;
-struct Sprite;
-
-struct Overlay {
-    unsigned partId;
-    SortDisplayElement *display;
-    SortDisplayElement *secondaryDisplay;
-    unsigned animationState[16];
-    unsigned char _dr_lp64_align_76_0[32];
-    int typeIndex;
-    int palette;
-    int tileX;
-    int tileY;
-};
 
 struct OverlayEffect {
     char *name;

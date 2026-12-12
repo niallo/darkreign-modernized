@@ -49,6 +49,7 @@ extern int g_overlayTypeCount;               // RVA 0x1e8154
 extern OverlayType g_overlayTypes[];         // RVA 0x319260 (stride 0x180)
 extern OverlayType *g_overlayCraterBySize[]; // RVA 0x327360 (150 entries)
 
+int __fastcall Ovl_CreateCrater(int tileX, int tileY, int size);
 void __fastcall Ovl_Shutdown(void);
 void __fastcall Ovl_Remove(Overlay *overlay);
 void __fastcall Mapgrid_UnlinkOverlay(Overlay *overlay);

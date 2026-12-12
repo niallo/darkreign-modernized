@@ -4,6 +4,7 @@
 // at lines 106-107 zeroes all 64 bits instead of leaving a corrupted upper half.
 
 #include "igizone.h"
+#include "slist.h"
 
 struct MinimapBounds {
     unsigned short x;
@@ -38,7 +39,7 @@ extern int minimapOffsetX;                      // RVA 0x347134 (_minimapOffsetX
 extern int minimapOffsetY;                      // RVA 0x347138 (_minimapOffsetY)
 MinimapBounds minimapBounds = {};             // RVA 0x34713c (_minimapBounds)
 extern int g_igiActiveBuildTab;                 // RVA 0x347144 (_g_igiActiveBuildTab)
-extern void *g_igiBuildListBoxes[4];            // RVA 0x34714c (_g_igiBuildListBoxes)
+extern Slist *g_igiBuildListBoxes[4];            // RVA 0x34714c (_g_igiBuildListBoxes)
 
 extern int g_mapViewX;                            // RVA 0x1d3df0 (_d_1d3df0)
 extern int g_mapViewY;                            // RVA 0x1d3df4 (_d_1d3df4)
@@ -52,7 +53,6 @@ void __fastcall IgiBuild_SetActiveTab(int tab);                   // RVA 0xae100
 void __fastcall Mouse_SamplePollPoint(int *x, int *y, int *buttons); // RVA 0x860d0
 int __fastcall Key_GetModifiers(void);                          // RVA 0x25260
 int __fastcall IgiZone_FindAtPoint(int x, int y);               // RVA 0x66910
-int __fastcall Slist_GetItemAtPoint(void *list, int x, int y, int arg3, void **outEntry, int arg5); // RVA 0x35a40
 void __fastcall IgiDisp_RefreshDirtyPanels(void);               // RVA 0x31220
 void __fastcall IgiZone_NotifyActiveReverse(int arg);           // RVA 0x669e0
 void __fastcall IgiDisp_DrawActiveZoneTooltip(int zoneId);      // RVA 0x2d7c0

@@ -1,3 +1,4 @@
+#include "font_draw.h"
 // Target: GOG 2.1.0.46 DKREIGN.EXE [0x2d7c0, 0x2e2c1) (2817 bytes)
 // Provisional symbol: sub_2d7c0 -> IgiDisp_DrawActiveZoneTooltip
 // Module: Igidisp.c (called from main HUD update loop at 0x31a84 when
@@ -64,10 +65,6 @@ extern int g_igiWaterTooltipAmount;             // 0x346f98: max water amount sh
 // Existing bound/claimed callees
 void __fastcall IgiDisp_DrawZoneTooltip(int zoneIndex, const unsigned char *text);
 int __fastcall Font_MeasureText(const unsigned char *text, int fontIndex);
-void __fastcall provisional_sub_5a900(int x, int y, const unsigned char *text,
-                              int maxWidth, int fontIndex,
-                              unsigned char *paletteRemap, int flag1,
-                              int flag2);
 int __fastcall Font_GetHeight(int fontIndex);
 void __fastcall IgiZone_MarkAllActiveDirty(void);
 void __fastcall Graph_FillBitmapRect(GraphBitmap *bitmap,

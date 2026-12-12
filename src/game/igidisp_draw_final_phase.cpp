@@ -1,3 +1,4 @@
+#include "font_draw.h"
 // LP64 override for src/igidisp_draw_final_phase.cpp (RVA 0x30030).
 // Uses canonical LP64 SquadMember (unit.h), Building/BuildingType
 // (building_full.h), and TeamData (team_data_full.h) so unit hover detection,
@@ -41,7 +42,6 @@ int __fastcall provisional_sub_56630(void *trail, int a2, int a3, int a4, int a5
 void __fastcall Igidisp_DrawWaypoint(void *waypoint, int mode);
 const char *__fastcall provisional_sub_23d0(int team);
 int __fastcall Font_GetHeight(int fontId);
-void __fastcall provisional_sub_5a900(int x, int y, const char *text, int maxWidth, int fontId, void *remap, void *clip, int flags);
 int __fastcall Endcond_GetRemainingTime(int team);
 void __fastcall Font_DrawDigits(int x, int y, const char *text);
 
@@ -54,7 +54,7 @@ extern int g_mapViewX;                         // RVA 0x1d3df0
 extern int g_mapViewY;                         // RVA 0x1d3df4
 extern int g_igiMouseX;                        // RVA 0x346f58
 extern int g_igiMouseY;                        // RVA 0x346f5c
-extern void *g_graphWorldClip;                 // RVA 0x1f4440
+extern GraphClipRect *g_graphWorldClip;                 // RVA 0x1f4440
 extern unsigned char g_igiSelectedUnits[4];    // RVA 0x343cfc
 extern Building *g_igiSelectedBuilding;        // RVA 0x343d84
 extern int g_igiActiveZone;                    // RVA 0x346f7c

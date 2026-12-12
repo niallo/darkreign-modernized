@@ -1,3 +1,4 @@
+#include "font_draw.h"
 #include "graph.h"
 #include "game_error.h"
 

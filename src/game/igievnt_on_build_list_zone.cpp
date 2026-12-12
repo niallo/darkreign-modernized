@@ -13,13 +13,7 @@
 #include "igizone.h"
 #include "retail_strings.h"
 
-struct Slist {
-    unsigned char unknown00[0x38];
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_56_0[4];
-#endif
-    int scrollY;
-};
+#include "slist.h"
 
 struct IgiBuildUnitType {
     int index;                             // +0x00
@@ -213,12 +207,6 @@ void __fastcall Game_Assert(int line, const char *file, const char *expr); // RV
 void __fastcall IgiDisp_MarkPanelsDirty(void);                      // RVA 0x287e0
 void __fastcall IgiZone_Invalidate(int zoneId);                     // RVA 0x28e80
 void __fastcall Igidisp_DrawZone(int zoneId);                       // RVA 0x2cb50
-void __fastcall Slist_AddItem(Slist *list, int key, const char *text,
-                              void *userData, int itemIndex, int width); // RVA 0x34d30
-void __fastcall Slist_Clear(Slist *list);                           // RVA 0x34f60
-int __fastcall Slist_Scroll(Slist *list, int dx, int dy);           // RVA 0x35510
-int __fastcall Slist_GetItemAtPoint(Slist *list, int x, int y,
-                                    int unused1, int unused2, int *outIndex); // RVA 0x35a40
 void __fastcall Ap_GetUnitQueueStatus(IgiBuilding *building, int unitTypeIndex,
                                       int *outQueued, int *outPaused); // RVA 0x368a0
 void __fastcall Ap_UpdateBuildingQueue(IgiBuilding *building, int unitTypeIndex); // RVA 0x36b70

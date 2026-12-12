@@ -1,3 +1,4 @@
+#include "font_draw.h"
 // Clean-room recovery of GOG 2.1.0.46 DKREIGN.EXE [0x2b7c0, 0x2b85b) (155 B)
 // Queue symbol: provisional_sub_2b7c0
 // Draws a crosshair marker and team display name at a map tile coordinate.
@@ -7,13 +8,10 @@ void *__fastcall Graph_GetDrawBitmap(void);
 void __fastcall Graph_DrawLine(void *bitmap, void *clip, void *dirtyGrid,
                                int x1, int y1, int x2, int y2, int color);
 const char *__fastcall provisional_sub_23d0(int team);
-void __fastcall provisional_sub_5a900(int x, int y, const char *text, int flags,
-                              int fontIndex, void *paletteRemaps, void *clip,
-                              int reserved);
 
 extern int g_mapViewX;
 extern int g_mapViewY;
-extern void *g_graphWorldClip;
+extern GraphClipRect *g_graphWorldClip;
 extern unsigned char g_paletteRemaps[];
 }
 

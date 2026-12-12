@@ -786,7 +786,6 @@ static int __fastcall MpEntryDialogProc(DrShellDialogWindow *window, dr_uptr msg
 
         createNativeText(window, 384, 150, 148, 18, "DIRECT TCP/IP", 0xa0, 0);
         createNativeText(window, 384, 178, 148, 18, "PORT 26214", 0xa0, 0);
-        createNativeText(window, 384, 206, 148, 18, "LAN / TAILSCALE", 0xa0, 0);
 
         createNativeButton(window, 316, 426, 200, 30, ID_ENTRY_BACK_BTN, "BACK");
         refreshEntryFields();

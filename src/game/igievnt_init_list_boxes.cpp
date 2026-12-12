@@ -4,6 +4,7 @@
 // save-game list box (zone 0x9), secondary list box (zone 0x12), and—when
 // single-byte text mode is disabled—the messages.txt text list box (zone 0x4).
 #include "retail_strings.h"
+#include "graph_draw.h"
 
 struct ZoneRect {
     unsigned short x1;
@@ -57,7 +58,7 @@ void __fastcall Path_JoinParts(char *destination, const char *root, const char *
 void *__fastcall Igievnt_CreateTextFileList(int zoneId, const char *path,
                                                    const char *fallbackTitle);
 
-void __fastcall IgiDisp_DrawListTextItem(int, int, int, int, void *, int, int, int);
+void __fastcall IgiDisp_DrawListTextItem(int, int, int, char *, void *, int, int, const GraphClipRect *);
 void __fastcall IgiDisp_DrawBuildIcon(int, int, int, int, void *, int, int, int);
 void __fastcall IgiDisp_DrawBuildButton(int, int, int, int, void *, int, int, int);
 }

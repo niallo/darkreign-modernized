@@ -92,7 +92,7 @@ void *__fastcall RedWin_CreateControl(
 void *__fastcall RedSmk_CreateAnimControl(
     void *parent, int flags, int x, int y,
     int w, int h, const char *path,
-    int p1, int p2, int p3);
+    dr_iptr p1, dr_iptr p2, dr_iptr p3);
 
 // Existing bound globals
 extern int data_20c170;                 // RVA 0x20c170 (_data_20c170)

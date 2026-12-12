@@ -1,3 +1,4 @@
+#include "trail.h"
 #include "font_draw.h"
 // LP64 override for src/igidisp_draw_final_phase.cpp (RVA 0x30030).
 // Uses canonical LP64 SquadMember (unit.h), Building/BuildingType
@@ -38,7 +39,6 @@ unsigned int __fastcall Timer_ReadMilliseconds();
 int __fastcall ListBox_GetSelectedItem(void *listBox, int arg2, int arg3, int *outIndex);
 int __fastcall Igievnt_HasSingleSelectedUnit();
 void __fastcall Igidisp_DrawWaypoints(void *trail, int mode);
-int __fastcall provisional_sub_56630(void *trail, int a2, int a3, int a4, int a5);
 void __fastcall Igidisp_DrawWaypoint(void *waypoint, int mode);
 const char *__fastcall provisional_sub_23d0(int team);
 int __fastcall Font_GetHeight(int fontId);
@@ -62,7 +62,7 @@ extern int g_igiActionMode;                    // RVA 0x343ce4
 extern int g_igiOrderMode;                   // RVA 0x343ce0
 extern unsigned short g_igiMouseTileX;         // RVA 0x346f68
 extern unsigned short g_igiMouseTileY;         // RVA 0x346f6a
-extern unsigned char g_igiPendingTrail[4];     // RVA 0x347284
+extern TrailList g_igiPendingTrail;     // RVA 0x347284
 extern void *g_igiMode3HoverTarget;            // RVA 0x346f78
 extern int g_mapWidth;                         // RVA 0x1e5a7c
 extern int g_mapHeight;                        // RVA 0x1e5a80
@@ -124,7 +124,7 @@ void __fastcall Igidisp_DrawFinalPhase()
         }
         if (g_igiOrderMode == 3) {
             g_igiMode3HoverTarget = provisional_Trail_c_routine_at_0x56f40(
-                g_igiPendingTrail, g_igiMouseTileX, g_igiMouseTileY);
+                &g_igiPendingTrail, g_igiMouseTileX, g_igiMouseTileY);
         } else {
             g_igiMode3HoverTarget = 0;
         }
@@ -224,15 +224,15 @@ void __fastcall Igidisp_DrawFinalPhase()
         if (g_igiSelectedTrail != 0) {
             Igidisp_DrawWaypoints(g_igiSelectedTrail, 1);
         }
-        if (provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0) != 0) {
-            Igidisp_DrawWaypoints(g_igiPendingTrail, 2);
+        if (provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0) != 0) {
+            Igidisp_DrawWaypoints(&g_igiPendingTrail, 2);
         }
         if (g_igiSelectedWaypoint != 0) {
             Igidisp_DrawWaypoint(g_igiSelectedWaypoint, 2);
         }
 
         if (g_igiActiveZone == 0x25 && Mouse_IsCursorVisible()) {
-            if (provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0) == 0 && g_igiSelectedTrail != 0) {
+            if (provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0) == 0 && g_igiSelectedTrail != 0) {
                 g_igiMode3HoverTarget = provisional_Trail_c_routine_at_0x56f40(
                     g_igiSelectedTrail, g_igiMouseTileX, g_igiMouseTileY);
             }

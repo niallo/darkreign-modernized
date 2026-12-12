@@ -1,3 +1,4 @@
+#include "igi_list_draw.h"
 // Reconstructed from GOG 2.1.0.46 DKREIGN.EXE [0x2a3c0, 0x2a4de) (286 bytes).
 // Decoded image SHA-256: c4f5c28eca952293c149648393bd97b74aee98b7ff65f929866e06742fed8f90.
 // Symbol: @Igidisp_DrawTextListItem@32 (config/bindings.json).
@@ -41,14 +42,14 @@ void __fastcall provisional_sub_5a900(
     void *dest); // RVA 0x5a900 (@Font_DrawText@32)
 
 void __fastcall Igidisp_DrawTextListItem(
-    void *unusedContext,
+    int unusedIndex,
     int x,
     int y,
-    const char *text,
-    int unusedArg5,
+    char *text,
+    void *unusedArg5,
     int unusedArg6,
     int isSelected,
-    const void *clip)
+    const GraphClipRect *clip)
 {
     int baseX;
     int charWidth;
@@ -57,7 +58,7 @@ void __fastcall Igidisp_DrawTextListItem(
     char *cursor;
     char *segment;
 
-    (void)unusedContext;
+    (void)unusedIndex;
     (void)unusedArg5;
     (void)unusedArg6;
 

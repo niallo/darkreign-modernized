@@ -1,3 +1,4 @@
+#include "igi_list_draw.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xbf3c0, 0xbf5ec) (556 bytes).
 // Igievnt.c scrollable list-box initialization routine (provisional_sub_bf3c0).
 // Creates the four build-panel list boxes (zone 0x2c), trail list box (zone 0x42),
@@ -59,8 +60,6 @@ void *__fastcall Igievnt_CreateTextFileList(int zoneId, const char *path,
                                                    const char *fallbackTitle);
 
 void __fastcall IgiDisp_DrawListTextItem(int, int, int, char *, void *, int, int, const GraphClipRect *);
-void __fastcall IgiDisp_DrawBuildIcon(int, int, int, int, void *, int, int, int);
-void __fastcall IgiDisp_DrawBuildButton(int, int, int, int, void *, int, int, int);
 }
 
 extern "C" void __fastcall IgiEvnt_InitListBoxes(void)

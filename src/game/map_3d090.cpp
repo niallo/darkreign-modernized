@@ -116,7 +116,7 @@ void __fastcall provisional_sub_1d290();
 // Unbound callees (recorded in result.json missing_bindings)
 void __fastcall PathSearch_Reset();
 void __fastcall provisional_sub_bb70(int x, int y, int width, int height,
-                                     int a5, int a6, int a7, int a8);
+                                     int *outX, int *outY, int *outWidth, int *outHeight);
 void __fastcall provisional_sub_caa0(int width, int height);
 int __fastcall Tile_GetHvaRate();
 int __fastcall Tile_GetHvaActiveCount();

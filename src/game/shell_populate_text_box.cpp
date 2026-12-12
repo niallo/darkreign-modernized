@@ -14,8 +14,8 @@ const char *__fastcall Shell_WrapBriefingLine(char *outLine, const char *text,
     int flags, int maxWidth, int maxLen);
 
 // RVA 0x188f80 (@provisional_sub_188f80@24): send message to UI control (0x60 = add line)
-int __fastcall Redwin_SendMessage(void *window, unsigned int msg,
-    int p1, int p2, int p3, int p4);
+int __fastcall Redwin_SendMessage(void *window, dr_uptr msg,
+    dr_uptr p1, dr_uptr p2, dr_uptr p3, dr_uptr p4);
 }
 
 static inline int isNotEndOfSection(const unsigned char *p) {

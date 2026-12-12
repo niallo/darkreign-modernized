@@ -1,3 +1,4 @@
+#include "trail.h"
 #include <stdlib.h>
 
 #include "igizone.h"
@@ -63,8 +64,6 @@ int __fastcall Sound_PlayRecord(IgiSoundRecord *record, unsigned long unitId);  
 void __fastcall MapView_SetPosition(int x, int y);                                       // RVA 0x3dca0
 void __fastcall UnitList_Reset(IgiUnitList *list);                                       // RVA 0x540d0
 IgiUnit *__fastcall UnitList_GetFirst(IgiUnitList *list);                                // RVA 0x54250
-void *__fastcall provisional_sub_56630(void *trail, int a, int b, int c, int d);                 // RVA 0x56630
-void *__fastcall provisional_Trail_GetTail(void *trail, int a, int b, int c, int d);                 // RVA 0x566a0
 void *__fastcall Trail_InsertWaypoint(void *trail, void *afterNode, int mode,
                                       int tileX, int tileY, int flags);                  // RVA 0x567f0
 void __fastcall Trail_AppendCopy(void *dstTrail, void *srcTrail);                        // RVA 0x56c80
@@ -116,7 +115,7 @@ extern int minimapOffsetX;                      // RVA 0x347134
 extern int minimapOffsetY;                      // RVA 0x347138
 extern MinimapBounds minimapBounds;             // RVA 0x34713c (width +4, height +6)
 extern void *g_igiSelectedWaypoint;             // RVA 0x347278
-extern unsigned char g_igiPendingTrail[16];     // RVA 0x347284
+extern TrailList g_igiPendingTrail;     // RVA 0x347284
 extern void *g_igiSelectedTrail;                // RVA 0x34728c
 extern unsigned char g_igiTrailCreateFlag;      // RVA 0x347294
 extern int g_viewTeam;                          // RVA 0x34d664
@@ -280,13 +279,13 @@ void __fastcall IgiEvnt_OnMinimapZone(int event)
                             unsigned short tileX = igi_346fd8;
                             unsigned short tileY = igi_346fda;
                             if (!g_igiTrailCreateFlag && g_igiSelectedTrail &&
-                                !provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0)) {
-                                Trail_AppendCopy(g_igiPendingTrail, g_igiSelectedTrail);
-                                g_igiSelectedWaypoint = provisional_Trail_GetTail(g_igiPendingTrail, 0, 0, 0, 0);
+                                !provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0)) {
+                                Trail_AppendCopy(&g_igiPendingTrail, g_igiSelectedTrail);
+                                g_igiSelectedWaypoint = provisional_Trail_GetTail(&g_igiPendingTrail, 0, 0, 0, 0);
                             }
-                            if (!provisional_Trail_c_routine_at_0x56f40(g_igiPendingTrail, tileX, tileY)) {
+                            if (!provisional_Trail_c_routine_at_0x56f40(&g_igiPendingTrail, tileX, tileY)) {
                                 g_igiSelectedWaypoint = Trail_InsertWaypoint(
-                                    g_igiPendingTrail, g_igiSelectedWaypoint, 0, tileX, tileY, 0);
+                                    &g_igiPendingTrail, g_igiSelectedWaypoint, 0, tileX, tileY, 0);
                             }
                         }
                         break;
@@ -296,14 +295,14 @@ void __fastcall IgiEvnt_OnMinimapZone(int event)
                             unsigned short tileX = igi_346fd8;
                             unsigned short tileY = igi_346fda;
                             if (g_igiSelectedTrail &&
-                                !provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0)) {
-                                Trail_AppendCopy(g_igiPendingTrail, g_igiSelectedTrail);
-                                g_igiSelectedWaypoint = provisional_Trail_GetTail(g_igiPendingTrail, 0, 0, 0, 0);
+                                !provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0)) {
+                                Trail_AppendCopy(&g_igiPendingTrail, g_igiSelectedTrail);
+                                g_igiSelectedWaypoint = provisional_Trail_GetTail(&g_igiPendingTrail, 0, 0, 0, 0);
                             }
-                            if (provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0) &&
-                                !provisional_Trail_c_routine_at_0x56f40(g_igiPendingTrail, tileX, tileY)) {
+                            if (provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0) &&
+                                !provisional_Trail_c_routine_at_0x56f40(&g_igiPendingTrail, tileX, tileY)) {
                                 g_igiSelectedWaypoint = Trail_InsertWaypoint(
-                                    g_igiPendingTrail, g_igiSelectedWaypoint, 1, tileX, tileY, 0);
+                                    &g_igiPendingTrail, g_igiSelectedWaypoint, 1, tileX, tileY, 0);
                             }
                         }
                         break;

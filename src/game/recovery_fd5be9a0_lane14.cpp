@@ -2,7 +2,7 @@
 
 extern "C" {
 extern void *g_shellArchiveControls[20];
-int __fastcall Redwin_SendMessage(void *, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long);
+int __fastcall Redwin_SendMessage(void *, dr_uptr, dr_uptr, dr_uptr, dr_uptr, dr_uptr);
 void *__fastcall Game_Allocate(unsigned int bytes);
 int __fastcall Engine_PumpMessages();
 

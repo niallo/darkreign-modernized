@@ -1,3 +1,4 @@
+#include "igi_list_draw.h"
 // Reconstruction for GOG 2.1.0.46 DKREIGN.EXE RVA [0x2a690, 0x2a821) (401 bytes).
 // Source unit: Igidisp.c (queue/binding symbol: @IgiDisp_OpenBriefingFile@8).
 // Opens a mission briefing file (and multiplayer RULES section when a network
@@ -55,8 +56,6 @@ int __fastcall Font_GetHeight(int fontIndex);                               // R
 void __fastcall IgiZone_SetStatus(int zoneId, int status);                  // RVA 0x66ad0 (@IgiZone_SetStatus@8)
 int __fastcall Briefing_CountRules(void);                                   // RVA 0x74e80 (@Briefing_CountRules@0)
 int __fastcall NetSession_IsActive(void);                                   // RVA 0x18d400 (@NetSession_IsActive@0)
-void __fastcall Igidisp_DrawTextListItem(int a0, int a1, int a2, int a3,
-                                         int a4, int a5, int a6, int a7);   // RVA 0x2a3c0 (@Igidisp_DrawTextListItem@32)
 
 // Unbound or semantic-alias routines (recorded in missing_bindings):
 unsigned char __fastcall provisional_Igizone_066b80(int zoneId); // RVA 0x66b80 (semantic alias for claimed @provisional_Igizone_066b80@4)

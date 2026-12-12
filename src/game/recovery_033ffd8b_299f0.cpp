@@ -1,3 +1,4 @@
+#include "igi_list_draw.h"
 // GOG 2.1.0.46 DKREIGN.EXE decoded RVA [0x299f0, 0x29e3c) (1100 bytes), Igidisp.c.
 // Semantic symbol: IgiDisp_DrawBuildIcon (@IgiDisp_DrawBuildIcon@32).
 // Renders a build-panel unit icon cell: draws the unit sprite with prereq/production
@@ -149,8 +150,9 @@ extern const char g_igiBuildTagFmt[];
 }
 
 extern "C" void __fastcall IgiDisp_DrawBuildIcon(
-    int unused, int x, int y, int a, IgiUnitType *entry, int b, int c,
+    int unused, int x, int y, char *, void *data, int b, int c,
     const GraphClipRect *clip) {
+    auto *entry = static_cast<IgiUnitType *>(data);
     char text[256];
 
     if (entry) {

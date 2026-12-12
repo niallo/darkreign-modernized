@@ -1,3 +1,4 @@
+#include "trail.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xbb9a0, 0xbda54) (8372 bytes).
 // Source unit: Igievnt.c (anchored by Game_Assert/Game_Report/Game_Error source
 // path strings at 0x1f8554, 0x1f8598, 0x1f85e0, 0x1f8630, 0x1f8658, 0x1f878c,
@@ -185,8 +186,6 @@ IgiUnitListNode *__fastcall UnitList_FindById(IgiUnitList *list, unsigned long i
 void __fastcall UnitList_Reset(IgiUnitList *list);                                         // RVA 0x0540d0
 IgiUnit *__fastcall UnitList_GetFirst(IgiUnitList *list);                                            // RVA 0x054250
 int __fastcall provisional_sub_55ec0(int *outX, int *outY);                                // RVA 0x055ec0 (Radar_GetLastEventTile)
-void __fastcall provisional_sub_56590(void *trail);                                                  // RVA 0x056590
-int __fastcall provisional_sub_56630(void *trail, void *a, void *b, void *c, void *d);             // RVA 0x056630
 void __cdecl Game_Report(int level, const char *fmt, ...);                                 // RVA 0x061c90
 void *__fastcall provisional_sub_638b0(const char *name);                                  // RVA 0x0638b0 (Effect_FindByName)
 void __fastcall Gamemsg_Play(void *msgHandle);                                               // RVA 0x063940
@@ -297,7 +296,7 @@ extern char g_igiTrailNameBuf[256];                   // RVA 0x347170
 extern void *g_igiSelectedWaypoint;                              // RVA 0x347278 (selected waypoint ptr)
 extern int g_igiSelectedGlobalTrailNum;               // RVA 0x34727c
 extern int g_igiSelectedTrailIndex;                   // RVA 0x347280
-extern unsigned char g_igiPendingTrail[16];           // RVA 0x347284
+extern TrailList g_igiPendingTrail;           // RVA 0x347284
 extern unsigned char g_igiTrailsTab;                  // RVA 0x347293
 extern unsigned char g_igiTrailCreateFlag;            // RVA 0x347294
 extern unsigned char igi_3475ff;                      // RVA 0x3475ff (quit pending flag)
@@ -800,9 +799,9 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
                     }
                     IgiZone_Invalidate(0x42);
                     Orders_QueueTrail(g_viewTeam, &g_igiSelectedUnits, 0);
-                    if (provisional_sub_56630(g_igiPendingTrail, 0, 0, 0, 0)) {
+                    if (provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0)) {
                         g_igiSelectedWaypoint = 0;
-                        provisional_sub_56590(g_igiPendingTrail);
+                        provisional_sub_56590(&g_igiPendingTrail);
                     }
                     IgiEvnt_SetMode(6);
                 }

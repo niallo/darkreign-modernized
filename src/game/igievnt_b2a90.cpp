@@ -70,7 +70,7 @@ void __fastcall Ap_AssignPrimaryBuilding(BuildingView *bldg, int a2, int a3);
 void __fastcall MapView_MovePosition(int dx, int dy);
 int __fastcall Map_IsInteriorTile(int x, int y);
 UnitView *__fastcall UnitList_GetFirst(void *list);
-int __fastcall provisional_sub_56630(TrailView *trail, int a2, int a3, int a4, int a5);
+void *__fastcall provisional_sub_56630(TrailView *trail, int *, int *, int *, int *);
 void __fastcall Trail_AppendCopy(TrailView *dst, TrailView *src);
 TrailWaypointView *__fastcall provisional_Trail_c_routine_at_0x56f40(TrailView *trail, int x, int y);
 void __fastcall Effect_PlayAt(void *effect, int x, int y);

@@ -1,3 +1,4 @@
+#include "player_path.h"
 // GOG 2.1.0.46 decoded DKREIGN.EXE RVA 0x99a0.
 // Independent scoped candidate; external storage remains owned by its existing TU.
 #include "unit.h"
@@ -86,6 +87,12 @@ extern "C" unsigned char __fastcall Unit_QueuePath(SquadMember *u) {
         *reinterpret_cast<TilePosition *>(&u->moveDestinationX);
     PathSearchQueue *queue = queueFor(u);
     cancelRequest(u);
+    PlayerPath::cancel(u);
+    if (PlayerPath::enqueue(u)) {
+        u->motionState = 3;
+        u->unknown1e8[0] = 0;
+        return 0;
+    }
     if (queue->count == 1000) {
         g_reportFile = g_pathSearchFullFile;
         g_reportLine = 1192;

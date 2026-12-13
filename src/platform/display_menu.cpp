@@ -1,5 +1,6 @@
 #include "display_menu.h"
 #include "display.h"
+#include "player_path.h"
 #include "redwin_ui.h"
 #include "pending_event.h"
 #include "font_draw.h"
@@ -14,9 +15,9 @@ namespace {
 using namespace display;
 using namespace redwin;
 
-enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, Defaults, Cancel, Ok, Count };
+enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, Pathfinding, Defaults, Cancel, Ok, Count };
 constexpr const char *labels[] = {"Scaling",    "CRT",   "Scanlines", "Curvature", "Bloom",
-                                  "Fullscreen", "VSync", "Defaults",  "Cancel",    "OK"};
+                                  "Fullscreen", "VSync", "Pathfinding", "Defaults",  "Cancel",    "OK"};
 void change(int item) {
     Settings s = current();
     auto step = [](float v) { return float((int(std::round(v * 20)) + 1) % 21) / 20; };
@@ -42,8 +43,13 @@ void change(int item) {
     case Vsync:
         s.vsync = !s.vsync;
         break;
+    case Pathfinding:
+        if (PlayerPath::locked()) return;
+        s.enhancedPaths = !s.enhancedPaths;
+        break;
     case Defaults:
         s = {};
+        if (PlayerPath::locked()) s.enhancedPaths = current().enhancedPaths;
         break;
     default:
         return;
@@ -60,6 +66,9 @@ const char *value(int item) {
         return crtNames[int(s.crt)];
     case Fullscreen:
         return s.fullscreen ? "On" : "Off";
+    case Pathfinding:
+        if (PlayerPath::locked()) return "Classic (locked)";
+        return s.enhancedPaths ? "Enhanced" : "Classic";
     case Vsync:
         return s.vsync ? "On" : "Off";
     default:
@@ -93,11 +102,13 @@ constexpr int baseId = 400;
 int __fastcall dialog(DrShellDialogWindow *win, dr_uptr msg, dr_iptr a, dr_iptr b, dr_iptr c, dr_iptr d) {
     switch (msg & 0xffffffffUL) {
     case DR_RW_MSG_CREATE:
-        createNativeText(win, 60, 28, 520, 28, "DISPLAY OPTIONS", 0xa3, 3);
+        createNativeText(win, 60, 28, 520, 28, "GAME OPTIONS", 0xa3, 3);
         info = createNativeText(win, 76, 114, 456, 24, "", 0xa3, 2);
         for (int i = 0; i < Defaults; ++i) {
-            bool left = i < Fullscreen;
-            createNativeButton(win, left ? 80 : 380, left ? 151 + 36 * i : 151 + 36 * (i - Fullscreen),
+            // Keep the right column clear of the circular panel artwork.
+            bool left = i < Fullscreen || i == Pathfinding;
+            int index = i == Pathfinding ? 5 : left ? i : i - Fullscreen;
+            createNativeButton(win, left ? 80 : 380, 147 + 32 * index,
                                left ? 262 : 152, 28, baseId + i, "", &controls[i]);
         }
         createNativeButton(win, 62, 344, 144, 30, baseId + Defaults, "DEFAULTS");
@@ -147,15 +158,19 @@ struct Box {
 constexpr Box launch{534, 72, 100, 20};
 Box row(int i) {
     if (i >= Defaults) return {65 + 106 * (i - Defaults), 330, 100, 26};
-    return {65, 120 + i * 29, 310, 26};
+    return {65, 116 + i * 26, 310, 25};
 }
 void text(int x, int y, const char *str, int font = 1) {
     provisional_sub_5a900(x, y, str, 0, 1, g_paletteRemaps + (font == 2 ? 512 : 0), nullptr, nullptr);
 }
+void finishOptions(bool accept) {
+    endPreview(accept);
+    if (accept && !PlayerPath::locked()) PlayerPath::setEnhanced(current().enhancedPaths);
+}
 void closeMatch(bool accept) {
     matchOpen = false;
     pressed = -1;
-    endPreview(accept);
+    finishOptions(accept);
 }
 } // namespace
 
@@ -170,7 +185,7 @@ int dr_display_shell() {
         result = Redwin_RunModalLoop(root);
         Redwin_SendMessage(root, DR_RW_MSG_DESTROY, 0, 0, 0, 0);
     }
-    endPreview(result == 1);
+    finishOptions(result == 1);
     return result == 0xff ? 0xff : 3;
 }
 
@@ -179,10 +194,10 @@ void dr_display_draw() {
         if (matchOpen) closeMatch(false);
         return;
     }
-    text(launch.x, launch.y + 5, "[ Display ]", launch.hit(g_igiMouseX, g_igiMouseY) ? 1 : 2);
+    text(launch.x, launch.y + 5, "[ Game Options ]", launch.hit(g_igiMouseX, g_igiMouseY) ? 1 : 2);
     if (!matchOpen) return;
     Igidisp_DrawPanelFrame(40, 48, 400, 384, 3);
-    text(66, 66, "DISPLAY OPTIONS", 2);
+    text(66, 66, "GAME OPTIONS", 2);
     char line[120];
     describe(line, sizeof(line));
     text(66, 91, line);
@@ -191,7 +206,8 @@ void dr_display_draw() {
         int font = box.hit(g_igiMouseX, g_igiMouseY) ? 2 : 1;
         text(box.x, box.y + 5, labels[i], font);
         if (i < Defaults) {
-            std::snprintf(line, sizeof(line), "%s   >", value(i));
+            bool locked = i == Pathfinding && PlayerPath::locked();
+            std::snprintf(line, sizeof(line), "%s%s", value(i), locked ? "" : "   >");
             text(204, box.y + 5, line, font);
         }
     }

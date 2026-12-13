@@ -1,3 +1,4 @@
+#include "player_path.h"
 #include "path_search_state.h"
 // Contains reviewed behavioral reconstructions; see config/match-evidence.json
 // and docs/drive/behavioral-backlog-admission.md. These are complete, not byte-exact.
@@ -34,7 +35,7 @@ LocalStep g_localPathOffsets[2][8] = {
 }
 
 extern "C" int __fastcall PathSearch_IsIdle() {
-    return g_activeSearchUnit.unit == 0;
+    return g_activeSearchUnit.unit == 0 && !PlayerPath::busy();
 }
 
 static inline int tryLocalPath(SquadMember *unit, int attempts) {
@@ -150,6 +151,7 @@ extern "C" void __fastcall provisional_PathSearchCancel7120(SquadMember *unit) {
     if (unit->teamIndex >= 9)
         Game_Assert(1233, g_pathSearchCancelTeamFile, g_pathSearchCancelTeamCondition);
     PathSearchQueue7120 *queue = &g_pathSearchQueues[unit->teamIndex];
+    PlayerPath::release(unit);
     removeSearchRequest7120(queue, unit);
     if (g_activeSearchUnit.unit == unit)
         g_activeSearchUnit.unit = 0;

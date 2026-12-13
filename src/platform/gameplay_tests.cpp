@@ -12,9 +12,11 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <set>
 
 extern "C" {
 extern int g_viewTeam;
+void __fastcall Unit_MoveTo(SquadMember *, int, int);
 extern int g_runMode;
 extern UnitList g_igiSelectedUnits;
 extern SquadMember *g_igiSelectedUnit;
@@ -317,6 +319,8 @@ struct GameplayTestState {
     int savedBldgs = 0;
     std::string savePath;
 
+    std::vector<int> pathUnits;
+    std::set<int> moving;
     int passedChecks = 0;
 };
 
@@ -850,6 +854,58 @@ static SquadMember *spawnNear(const char *typeName, int team, int cx, int cy) {
 static void makeSingleUnitList(UnitList *list, SquadMember *u) {
     std::memset(list, 0, sizeof(*list));
     UnitList_Append(list, reinterpret_cast<dr_uptr>(u), static_cast<unsigned>(u->id));
+}
+
+// Exercise the actual selection and move records on Burn. Measure the last
+// unit to leave the path queue separately from turning and tile congestion.
+static void tickPlayerPaths(unsigned tick) {
+    if (tick < 10) return;
+    auto &ids = g_gt.pathUnits;
+    if (ids.empty()) {
+        Building *hq = findBuildingByName(g_viewTeam, "fh1");
+        if (!hq) return failTest("PLAYER_PATHS", "missing Burn HQ");
+        for (int i = 0; i < 12; ++i) {
+            auto *unit = spawnNear("FGMediumTank", g_viewTeam, hq->tileX - 4, hq->tileY - 4);
+            if (!unit) return failTest("PLAYER_PATHS", "tank spawn failed");
+            ids.push_back(unit->id);
+        }
+        g_gt.phaseStartTick = tick;
+    }
+    unsigned elapsed = tick - g_gt.phaseStartTick;
+    bool replace = g_gt.mode == "redirect";
+    if (!elapsed || (replace && elapsed == 2)) {
+        UnitList list{};
+        for (int id : ids) {
+            auto *u = findUnitById(g_viewTeam, id);
+            if (!u) return failTest("PLAYER_PATHS", "tank missing");
+            if (g_gt.mode == "automatic") {
+                // Same owner, but movement initiated by the simulation.
+                Unit_MoveTo(u, 80, 100);
+            } else {
+                UnitList_Append(&list, reinterpret_cast<dr_uptr>(u), id);
+            }
+        }
+        if (g_gt.mode == "automatic") return;
+        provisional_Orders_c_routine_at_0xd2270(g_viewTeam, &list, elapsed ? 15 : 80,
+                                               elapsed ? 20 : 100, 0);
+        UnitList_Clear(&list);
+        return;
+    }
+    for (int id : ids) {
+        auto *u = findUnitById(g_viewTeam, id);
+        if (!u) return failTest("PLAYER_PATHS", "tank missing");
+        if (u->motionState == 1 && std::abs(u->moveDestinationX - (replace ? 15 : 80)) <= 2 &&
+            std::abs(u->moveDestinationY - (replace ? 20 : 100)) <= 2)
+            g_gt.moving.insert(id);
+    }
+    if (g_gt.moving.size() != ids.size()) {
+        if (elapsed > 150) failTest("PLAYER_PATHS", "group never started moving");
+        return;
+    }
+    std::printf("[gameplay-test] group ready in %u ticks\n", elapsed);
+    passCheck("PLAYER_PATHS", "all 12 tanks started toward the commanded destination");
+    g_gt.finished = true;
+    g_runMode = 6;
 }
 
 static void tickAbilitiesTest(unsigned tick) {
@@ -1653,6 +1709,8 @@ void dr_gameplay_test_on_tick(unsigned tick) {
     g_gt.lastTick = tick;
     if (g_gt.mode == "buildings") {
         tickBuildingsTest(tick);
+    } else if (g_gt.mode == "paths" || g_gt.mode == "redirect" || g_gt.mode == "automatic") {
+        tickPlayerPaths(tick);
     } else if (g_gt.mode == "abilities") {
         tickAbilitiesTest(tick);
     } else if (g_gt.mode == "ai_harvesters") {

@@ -35,7 +35,7 @@ void __fastcall Target_InitFromEntity(
     ProjectileTarget *target, int mode, SquadMember *unit, Building *building,
     int x, int y);
 void __fastcall provisional_sub_a0e40(SquadMember *unit);
-void __fastcall UnitAct_OrderAttack(
+void __fastcall UnitAct_OrderPlayerAttack(
     SquadMember *unit, ProjectileTarget *target,
     int originX, int originY, int guardX, int guardY);
 
@@ -79,7 +79,7 @@ void __fastcall Orders_ApplyAttackBuilding(const FileRecord *command)
             *reinterpret_cast<int *>(unit->unknownc8) = 2;
         }
 
-        UnitAct_OrderAttack(unit, target, unit->x, unit->y, -1, -1);
+        UnitAct_OrderPlayerAttack(unit, target, unit->x, unit->y, -1, -1);
     }
 }
 

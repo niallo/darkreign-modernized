@@ -1,3 +1,4 @@
+#include "player_path.h"
 // LP64 override for src/path_search_storage_free.cpp (provisional_sub_6f50).
 // Clears g_pathSearchTraceState.revPath at its LP64 offset (+96) instead of the
 // i386 data-alias retail_360f60 (+88).
@@ -48,6 +49,7 @@ extern int g_reportLine;
 
 void __fastcall provisional_sub_6f50()
 {
+    PlayerPath::reset();
     if (g_searchOpenHeap) {
         void *first = g_searchOpenHeap;
         Game_FreeSlot((char *)first + 8);

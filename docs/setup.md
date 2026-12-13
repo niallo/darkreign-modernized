@@ -6,7 +6,7 @@
 | **Windows** (`x86_64` / x64) | **Preview** | [Install Setup / ZIP](windows-port.md#install-and-play) or [build with MSYS2 CLANG64](windows-port.md#build-from-source) | `%LOCALAPPDATA%\DarkReignModernized` |
 | **Linux** (`x86_64` / x64) | **Headless testing** | [Build and test headlessly](linux.md) | `$XDG_DATA_HOME/darkreign` or `~/.local/share/darkreign` |
 
-See [Display Options](display.md) to choose scaling and CRT effects. The game stores `modernized.ini` and `display.png` in the profile above.
+See [Game Options](display.md) to choose pathfinding, scaling and CRT effects. The game stores `modernized.ini` and `display.png` in the profile above.
 
 ## Choosing Game Data
 

@@ -1,4 +1,5 @@
 #include "save_orders.h"
+#include "player_path.h"
 #include "orders_payload_views.h"
 #include "unit_id_handle.h"
 #include <cstring>
@@ -38,8 +39,13 @@ struct Command {
 };
 static_assert(sizeof(Command) == 8);
 std::vector<unsigned char> history;
+// Keep the existing save format until the first enhanced order.
+uint32_t historyVersion = 3;
 
 constexpr uint8_t kProductionEdit = 72;
+// This local marker applies only to commands dispatched on its tick.
+// Unmarked ticks (including all pre-option saves) use the retail scheduler.
+constexpr uint8_t kEnhancedOrders = 73;
 struct QueueChange {
     int32_t buildingId;
     uint16_t type;
@@ -50,6 +56,7 @@ static_assert(sizeof(QueueChange) == 8);
 std::vector<QueueChange> pending;
 
 bool valid(Command cmd, const unsigned char *data) {
+    if (cmd.kind == kEnhancedOrders) return !cmd.size && !cmd.team;
     if (cmd.kind == kProductionEdit) {
         if (cmd.size != sizeof(QueueChange) || cmd.team) return false;
         QueueChange edit;
@@ -132,7 +139,10 @@ void editProduction(ProductionEdit edit, int unitType, int buildingId) {
         pending.push_back(change);
 }
 
+uint32_t orderVersion() { return historyVersion; }
+
 void resetOrders() {
+    historyVersion = 3;
     history.clear();
     pending.clear();
 }
@@ -146,6 +156,7 @@ void captureOrders() {
         memcpy(history.data() + pos + sizeof(cmd), &edit, sizeof(edit));
     }
     pending.clear();
+    bool marked = false;
     for (auto *r = g_fileRecordChain1.head; r; r = r->next) {
         Command cmd{g_gameTick, r->payloadSize, r->kind, r->flags};
         const auto &list = ORDERS_PAYLOAD(UnitList, r);
@@ -153,7 +164,17 @@ void captureOrders() {
             if (list.count > UINT16_MAX / 4) continue;
             cmd.size = static_cast<uint16_t>(list.count * 4);
         }
-        if (cmd.kind == kProductionEdit || !valid(cmd, r->payload)) continue;
+        if (cmd.kind >= kProductionEdit || !valid(cmd, r->payload)) continue;
+        if (!marked && PlayerPath::enhanced() &&
+            (cmd.kind == 3 || cmd.kind == 5 || cmd.kind == 6 || cmd.kind == 7 ||
+             cmd.kind == 33 || cmd.kind == 50)) {
+            Command marker{g_gameTick, 0, kEnhancedOrders, 0};
+            const auto start = history.size();
+            history.resize(start + sizeof(marker));
+            memcpy(history.data() + start, &marker, sizeof(marker));
+            historyVersion = 4;
+            marked = true;
+        }
         const auto pos = history.size();
         history.resize(pos + sizeof(cmd) + cmd.size);
         memcpy(history.data() + pos, &cmd, sizeof(cmd));
@@ -185,7 +206,7 @@ bool validateOrders(std::span<const unsigned char> data, uint32_t tick, uint32_t
         if (data.size() - pos < sizeof(cmd)) return false;
         memcpy(&cmd, data.data() + pos, sizeof(cmd));
         pos += sizeof(cmd);
-        if ((version < 3 && cmd.kind == kProductionEdit) ||
+        if ((version < 4 && cmd.kind == kEnhancedOrders) || (version < 3 && cmd.kind == kProductionEdit) ||
             cmd.size > data.size() - pos || cmd.tick >= tick || cmd.tick < previous ||
             !valid(cmd, data.data() + pos)) return false;
         pos += cmd.size;
@@ -194,7 +215,8 @@ bool validateOrders(std::span<const unsigned char> data, uint32_t tick, uint32_t
     return true;
 }
 
-void restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simulate) {
+void restoreOrders(std::span<const unsigned char> data, uint32_t tick, uint32_t version, bool simulate) {
+    historyVersion = version < 3 ? 3 : version;
     pending.clear();
     history.assign(data.begin(), data.end());
     if (!simulate) return;
@@ -202,17 +224,23 @@ void restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simu
     // Regenerate AI, paths, production queues and dynamic entities before
     // applying the snapshot. Keep input polling and rendering out of replay.
     size_t pos = 0;
+    const bool preference = PlayerPath::enhanced();
     while (g_gameTick < tick) {
+        PlayerPath::setEnhanced(false);
         while (pos < history.size()) {
             Command cmd;
             memcpy(&cmd, history.data() + pos, sizeof(cmd));
             if (cmd.tick != g_gameTick) break;
             pos += sizeof(cmd);
-            enqueue(cmd, history.data() + pos);
+            if (cmd.kind == kEnhancedOrders)
+                PlayerPath::setEnhanced(true);
+            else
+                enqueue(cmd, history.data() + pos);
             pos += cmd.size;
         }
         Tactics_RunSinglePlayerTick();
     }
+    PlayerPath::setEnhanced(preference);
     fprintf(stderr, "[save] replayed %u ticks (%zu order bytes)\n", tick, pos);
 }
 } // namespace NativeSave

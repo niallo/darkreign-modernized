@@ -108,7 +108,7 @@ int __fastcall Save_LoadBody(void *in, bool validateOnly) {
     // A deferred load starts from tick zero. Direct diagnostic loads patch
     // the running scenario without simulating the same ticks a second time.
     const bool replay = hdr.version >= 2 && !g_gameTick;
-    restoreOrders(orders, hdr.gameTick, replay);
+    restoreOrders(orders, hdr.gameTick, hdr.version, replay);
 
     // Restore core simulation state
     g_gameTick = hdr.gameTick;

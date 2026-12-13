@@ -53,7 +53,7 @@ int __fastcall provisional_SaveBody_8ee60(void *out, WriteResult *result) {
     SavedCoreHeader hdr;
     memset(&hdr, 0, sizeof(hdr));
     hdr.magic = kLp64SaveMagic;
-    hdr.version = kLp64SaveVersion;
+    hdr.version = orderVersion();
     hdr.gameTick = g_gameTick;
     hdr.viewTeam = g_viewTeam;
     hdr.mapViewX = g_mapViewX;

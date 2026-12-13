@@ -73,13 +73,13 @@ static void testSettings() {
     std::ofstream fixture{std::filesystem::path(file)};
     fixture << "[Other]\nValue=3\n[Display]\nScalingMode=invalid\nFullscreen=4\n"
             << "CRTScanlineIntensity=0.35\nCRTMode=strong\nCRTCurvature=nan\n"
-            << "CRTBloom=-1\nVSync=0\n";
+            << "CRTBloom=-1\nVSync=0\n[Game]\nPathfinding=classic\nOtherOption=1\n";
     fixture.close();
     assert(fixture && std::filesystem::file_size(file) > 0);
     auto s = display::read(file);
     assert(s.crt == CRT::Strong);
     assert(s.scan == .35f);
-    assert(!s.vsync);
+    assert(!s.vsync && !s.enhancedPaths);
     assert(s.bloom == .16f);
     assert(s.scale == Scale::Auto && !s.fullscreen && s.curve == 0);
     s.scale = Scale::Sharp;
@@ -99,11 +99,16 @@ static void testSettings() {
     shortcut(true);
     assert(current().crt == CRT::Off && display::read(file) == s);
     endPreview(false);
-    assert(current().crt == s.crt);
+    assert(current().crt == s.crt && !current().enhancedPaths);
     beginPreview();
     apply(Settings{});
     endPreview(true);
     assert(display::read(file) == Settings{});
+    std::ifstream updated{std::filesystem::path(file)};
+    std::string contents((std::istreambuf_iterator<char>(updated)), {});
+    assert(contents.find("OtherOption=1") != std::string::npos);
+    assert(contents.find("Pathfinding=enhanced") != std::string::npos);
+    assert(contents.find("Pathfinding=classic") == std::string::npos);
     assert(resolve(Scale::Auto, 640, 480, 1920, 1080) == Scale::Sharp);
     assert(resolve(Scale::Auto, 640, 480, 2560, 1440) == Scale::Integer);
     assert(resolve(Scale::Auto, 640, 480, 3840, 2160) == Scale::Sharp);

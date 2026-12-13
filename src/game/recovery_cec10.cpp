@@ -42,7 +42,7 @@ struct ScatterUnit {
 extern "C" {
 int __fastcall Random_NextLevelSeeded(int range);
 int __fastcall Map_IsInteriorTile(int tileX, int tileY);
-void __fastcall Unit_MoveTo(ScatterUnit *unit, int tileX, int tileY);
+void __fastcall Unit_PlayerMoveTo(ScatterUnit *unit, int tileX, int tileY);
 }
 
 extern "C" void __fastcall Order_ScatterUnit(ScatterUnit *unit)
@@ -70,6 +70,6 @@ extern "C" void __fastcall Order_ScatterUnit(ScatterUnit *unit)
     targetY = unit->tileY + dy;
 
     if (Map_IsInteriorTile(targetX, targetY)) {
-        Unit_MoveTo(unit, targetX, targetY);
+        Unit_PlayerMoveTo(unit, targetX, targetY);
     }
 }

@@ -26,18 +26,21 @@ static std::string trim(const std::string &s) {
 Settings read(const std::string &path) {
     Settings result;
     std::ifstream in{std::filesystem::path(path)};
-    bool section = false;
+    std::string section;
     float scan = -1, bloom = -1;
     for (std::string line; std::getline(in, line);) {
         line = trim(line);
         if (line.empty() || line.front() == ';' || line.front() == '#') continue;
         if (line.front() == '[') {
-            section = line == "[Display]";
+            section = line;
             continue;
         }
         auto eq = line.find('=');
-        if (!section || eq == line.npos) continue;
+        if (eq == line.npos) continue;
         auto key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
+        if (section == "[Game]" && key == "Pathfinding" && (value == "classic" || value == "enhanced"))
+            result.enhancedPaths = value == "enhanced";
+        if (section != "[Display]") continue;
         for (int i = 0; i < 4; ++i) {
             if (key == "ScalingMode" && value == scaleKeys[i]) result.scale = Scale(i);
             if (key == "CRTMode" && value == crtKeys[i]) result.preset(CRT(i));
@@ -65,13 +68,22 @@ bool write(const std::string &path, const Settings &s) {
         out.imbue(std::locale::classic());
         // Keep unrelated sections if another feature shares this profile.
         std::ifstream old{std::filesystem::path(path)};
-        bool skip = false;
+        bool skip = false, game = false, wroteGame = false;
         for (std::string line; std::getline(old, line);) {
             auto t = trim(line);
-            if (!t.empty() && t.front() == '[') skip = t == "[Display]";
-            if (!skip) out << line << '\n';
+            if (!t.empty() && t.front() == '[') {
+                skip = t == "[Display]";
+                game = t == "[Game]";
+            }
+            if (skip || (game && trim(t.substr(0, t.find('='))) == "Pathfinding")) continue;
+            out << line << '\n';
+            if (t == "[Game]") {
+                out << "Pathfinding=" << (s.enhancedPaths ? "enhanced" : "classic") << '\n';
+                wroteGame = true;
+            }
         }
         old.close();
+        if (!wroteGame) out << "[Game]\nPathfinding=" << (s.enhancedPaths ? "enhanced" : "classic") << '\n';
         out << "[Display]\nScalingMode=" << scaleKeys[int(s.scale)] << "\nFullscreen=" << s.fullscreen
             << "\nVSync=" << s.vsync << "\nCRTMode=" << crtKeys[int(s.crt)]
             << "\nCRTScanlineIntensity=" << s.scan << "\nCRTCurvature=" << s.curve << "\nCRTBloom=" << s.bloom

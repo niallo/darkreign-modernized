@@ -1,3 +1,4 @@
+#include "player_path.h"
 // LP64 override for src/unitact_a5b70.cpp (provisional_Unitact_c_routine_at_0xa5b70).
 // Uses canonical LP64 SquadMember (unit.h), UnitType (unit_type.h), and 32-byte TargetRecord.
 #include <stdlib.h>
@@ -131,6 +132,7 @@ extern "C" void __fastcall provisional_Unitact_c_routine_at_0xa5b70(SquadMember 
 
     int motionState = unit->motionState;
     if (motionState == 0) {
+        const bool direct = PlayerPath::takeAttack(unit);
         if (!UnitAct_CanEngageTarget(unit, target)) {
             FINISH_ATTACK_INLINED(unit, ord);
         }
@@ -197,6 +199,7 @@ extern "C" void __fastcall provisional_Unitact_c_routine_at_0xa5b70(SquadMember 
             if (destY >= maxY)
                 destY = maxY;
             unsigned int req = PathRequest_NextId();
+            if (direct) PlayerPath::markApproach(unit, req);
             Unit_RequestMove(unit, destX, destY, req);
             return;
         }
@@ -228,6 +231,7 @@ extern "C" void __fastcall provisional_Unitact_c_routine_at_0xa5b70(SquadMember 
             if (destY >= maxY)
                 destY = maxY;
             unsigned int req = PathRequest_NextId();
+            if (direct) PlayerPath::markApproach(unit, req);
             Unit_RequestMove(unit, destX, destY, req);
             return;
         }

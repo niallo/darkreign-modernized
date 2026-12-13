@@ -103,8 +103,8 @@ static __inline void *Shell_CreateMainButtonInline(
     return button;
 }
 
-static void Shell_CreateDisplayButton(void *window) {
-    void *button = Shell_CreateMainButtonInline(window, 240, 35, 160, 30, 0xf3, "DISPLAY OPTIONS");
+static void Shell_CreateGameOptionsButton(void *window) {
+    void *button = Shell_CreateMainButtonInline(window, 240, 35, 160, 30, 0xf3, "GAME OPTIONS");
     // The menu artwork contains the empty button frames. Borrow the Single Player
     // frame for all three button states, one row above its original position.
     const dr_uptr background = static_cast<RedwinControlBase *>(window)->fontHandle;
@@ -127,7 +127,7 @@ extern "C" int __fastcall Shell_MainDialogProc(
 
     switch (msg & 0xffffu) {
     case 1:
-        Shell_CreateDisplayButton(window);
+        Shell_CreateGameOptionsButton(window);
         g_shellMainCdEnforceState = 0;
         RedWin_CreateControl(
             0x54455854,

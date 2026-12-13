@@ -6,7 +6,6 @@
 #include "unit.h"
 #include "unit_type.h"
 #include "path.h"
-#include "unit_id_handle.h"
 #include "game_report.h"
 
 struct PathSearchDirection {
@@ -18,14 +17,6 @@ struct SearchTile {
     unsigned char generation;
     unsigned char marks[2];
     unsigned char unknown03[3];
-};
-
-struct PathSearchQueue7120 {
-    UnitId entries[1000];
-    int tail;
-    int head;
-    int count;
-    int unknown1f4c;
 };
 
 struct MapElement {
@@ -44,14 +35,10 @@ extern "C" {
 extern SearchTile **g_pathSearchRows;
 extern unsigned char *g_searchDebugGenerations;
 extern PathSearchDirection g_pathSearchDirections[8];
-extern PathSearchQueue7120 g_pathSearchQueues[9];
 extern int g_mapWidth;
 extern int g_mapHeight;
 
-extern unsigned int retail_34f52c;
 extern unsigned int retail_34f530;
-
-extern int g_pathSearchTeam;
 
 extern const char retail_source_path_001c3990[];
 extern const char g_traceAssertUnitCondition[];
@@ -157,7 +144,7 @@ static inline void waitForDebugSpacebar() {
     }
 }
 
-extern "C" int __fastcall provisional_sub_8f30() {
+extern "C" int __fastcall provisional_sub_8f30(unsigned traceLimit) {
     SquadMember *unit = g_activeSearchUnit.unit;
     if (!unit)
         Game_Assert(1963, retail_source_path_001c46f8, g_traceAssertUnitCondition);
@@ -245,13 +232,12 @@ extern "C" int __fastcall provisional_sub_8f30() {
         }
 
         ++g_activeSearchUnit.iterThisTick;
-        ++g_pathSearchQueues[g_pathSearchTeam].unknown1f4c;
         ++g_activeSearchUnit.iterTotal;
 
         if (status == 0) {
             if (g_pathSearchTraceState.arms[0].active != 0 && g_pathSearchTraceState.arms[1].active != 0) {
                 status = 6;
-            } else if (g_activeSearchUnit.iterThisTick >= retail_34f52c * 2) {
+            } else if (g_activeSearchUnit.iterThisTick >= traceLimit) {
                 status = 1;
             } else if (g_activeSearchUnit.iterTotal >= retail_34f530 * 2) {
                 status = 4;

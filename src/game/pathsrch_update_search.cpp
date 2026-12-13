@@ -1,3 +1,9 @@
+#include "player_path.h"
+#include "team_data.h"
+#include <algorithm>
+#include <deque>
+#include <unordered_map>
+#include <vector>
 #include "path_search_state.h"
 // Reconstruction for GOG 2.1.0.46 DKREIGN.EXE
 // RVA [0x7220, 0x7744) (1316 bytes), Pathsrch.c: Path_UpdateSearch (@Path_UpdateSearch@0)
@@ -84,63 +90,185 @@ int __fastcall provisional_sub_61f0(SquadMember *unit, int fromX, int fromY,
                                     int toX, int toY, float stepCost);
 unsigned __fastcall provisional_sub_6670(SquadMember *unit, int sx, int sy, int dx, int dy);
 int __fastcall PathSearch_Push(PathPQ *pq, unsigned packed);
-int __fastcall provisional_sub_7d90(void);
-int __fastcall provisional_sub_8f30(void);
+int __fastcall provisional_sub_7d90(unsigned limit, unsigned traceLimit);
+int __fastcall provisional_sub_8f30(unsigned traceLimit);
 SquadMember *__fastcall UnitId_GetUnit(UnitId *uid);
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
 void __fastcall Unit_StopMotion(SquadMember *unit);
 
-void __fastcall Path_UpdateSearch(void) {
+int __fastcall NetSession_IsActive();
+}
+
+namespace {
+constexpr unsigned playerStepBudget = 2000;
+bool forcedClassic = false;
+bool enhancedPaths = true;
+std::deque<UnitId> pending;
+// Zero denotes a direct attack awaiting its first range check.
+std::unordered_map<SquadMember *, unsigned> requests;
+
+bool human(SquadMember *unit) {
+    return unit->teamIndex < 9 && g_teamData[unit->teamIndex].type == 1 &&
+           !NetSession_IsActive();
+}
+
+// The reconstructed search helpers access these globals directly. Exchange
+// only their working storage, leaving the team cursor and queues untouched.
+struct PlayerSearch {
+    PathSearchState active{};
+    TraceState trace{};
+    int type = 0;
+    std::vector<SearchCell> cells;
+    std::vector<SearchCell *> rows;
+    std::vector<unsigned char> generations;
+    std::vector<unsigned> items;
+    PathPQ heap{};
+    SearchCell **grid = nullptr;
+    unsigned char *marks = nullptr;
+    PathPQ *open = nullptr;
+
+    void swapInOut() {
+        if (!grid) {
+            cells.resize(size_t(g_mapWidth) * g_mapHeight);
+            rows.resize(g_mapHeight);
+            generations.resize(g_mapHeight);
+            for (int y = 0; y < g_mapHeight; ++y) {
+                rows[y] = cells.data() + y * g_mapWidth;
+                generations[y] = 1 + y % 255;
+            }
+            items.resize(g_searchOpenHeap->maxSize + 1);
+            heap = {0, g_searchOpenHeap->maxSize, items.data()};
+            grid = rows.data();
+            marks = generations.data();
+            open = &heap;
+        }
+        std::swap(active, g_activeSearchUnit);
+        std::swap(trace, g_pathSearchTraceState);
+        std::swap(type, g_searchDebugType);
+        std::swap(grid, g_pathSearchRows);
+        std::swap(marks, g_searchDebugGenerations);
+        std::swap(open, g_searchOpenHeap);
+    }
+} playerSearch;
+}
+
+namespace PlayerPath {
+void forceClassic() { forcedClassic = true; }
+bool locked() { return forcedClassic || NetSession_IsActive(); }
+bool enhanced() { return enhancedPaths; }
+void setEnhanced(bool value) { enhancedPaths = value; }
+
+void markMove(SquadMember *unit, unsigned request) {
+    if (enhancedPaths && human(unit)) requests[unit] = request;
+}
+
+void setAttack(SquadMember *unit, bool direct) {
+    if (direct && enhancedPaths && human(unit)) requests[unit] = 0;
+    else requests.erase(unit);
+}
+
+bool takeAttack(SquadMember *unit) {
+    auto it = requests.find(unit);
+    if (it == requests.end() || it->second != 0) return false;
+    requests.erase(it);
+    return true;
+}
+
+// An attack may start moving long after the player selected the target.
+// Preserve the mode at dispatch, even if the option has changed since.
+void markApproach(SquadMember *unit, unsigned request) {
+    requests[unit] = request;
+}
+
+bool enqueue(SquadMember *unit) {
+    auto it = requests.find(unit);
+    if (it == requests.end() || !it->second || it->second != unit->activeMoveRequest)
+        return false;
+    requests.erase(it);
+    if (!human(unit)) return false;
+    pending.push_back({unit, unit->id});
+    return true;
+}
+
+bool busy() { return playerSearch.active.unit || !pending.empty(); }
+
+bool contains(SquadMember *unit) {
+    return playerSearch.active.unit == unit ||
+           std::any_of(pending.begin(), pending.end(), [unit](const UnitId &id) {
+               return id.unit == unit && id.id == unit->id;
+           });
+}
+
+void cancel(SquadMember *unit) {
+    if (playerSearch.active.unit == unit) playerSearch.active.unit = nullptr;
+    if (pending.empty()) return;
+    std::erase_if(pending, [unit](const UnitId &id) { return id.unit == unit; });
+}
+
+void release(SquadMember *unit) {
+    cancel(unit);
+    requests.erase(unit);
+}
+
+void reset() {
+    requests.clear();
+    pending.clear();
+    Path_Clear(&playerSearch.trace.revPath);
+    playerSearch = {};
+}
+}
+
+static SquadMember *nextClassic(int &teamsChecked) {
+    PathSearchQueue *queue = &g_pathSearchQueues[g_pathSearchTeam];
+    if (queue->searchSteps >= retail_34f528 || queue->count == 0) {
+        if (queue->searchSteps >= retail_34f528) {
+            queue->searchSteps -= retail_34f528;
+        } else {
+            queue->searchSteps = 0;
+        }
+        do {
+            if (teamsChecked >= 9) {
+                return nullptr;
+            }
+            if (g_pathSearchTeam == 8) {
+                g_pathSearchTeam = 0;
+            } else {
+                g_pathSearchTeam++;
+            }
+            teamsChecked++;
+        } while (g_pathSearchQueues[g_pathSearchTeam].count == 0);
+        if (teamsChecked >= 9) {
+            return nullptr;
+        }
+    }
+
+    queue = &g_pathSearchQueues[g_pathSearchTeam];
+    while (queue->count > 0) {
+        SquadMember *unit = UnitId_GetUnit(&queue->entries[queue->head]);
+        queue->head = (queue->head + 1) % 1000;
+        --queue->count;
+        if (unit) return unit;
+    }
+    return nullptr;
+}
+
+static void updateSearch(bool player) {
+    const unsigned limit = player ? playerStepBudget : retail_34f52c;
+    const unsigned traceLimit = player ? limit : limit * 2;
     int teamsChecked = 0;
     g_activeSearchUnit.iterThisTick = 0;
 
-    while (g_activeSearchUnit.iterThisTick < retail_34f52c - 100 && teamsChecked < 9) {
+    while (g_activeSearchUnit.iterThisTick < limit - 100 && teamsChecked < 9) {
         SquadMember *unit = g_activeSearchUnit.unit;
-        if (unit == 0) {
-            PathSearchQueue *queue = &g_pathSearchQueues[g_pathSearchTeam];
-            if (queue->searchSteps >= retail_34f528 || queue->count == 0) {
-                if (queue->searchSteps >= retail_34f528) {
-                    queue->searchSteps -= retail_34f528;
-                } else {
-                    queue->searchSteps = 0;
-                }
-                do {
-                    if (teamsChecked >= 9) {
-                        return;
-                    }
-                    if (g_pathSearchTeam == 8) {
-                        g_pathSearchTeam = 0;
-                    } else {
-                        g_pathSearchTeam++;
-                    }
-                    teamsChecked++;
-                } while (g_pathSearchQueues[g_pathSearchTeam].count == 0);
-                if (teamsChecked >= 9) {
-                    return;
-                }
+        if (!unit) {
+            if (player) {
+                if (pending.empty()) return;
+                unit = UnitId_GetUnit(&pending.front());
+                pending.pop_front();
+            } else {
+                unit = nextClassic(teamsChecked);
             }
-
-            queue = &g_pathSearchQueues[g_pathSearchTeam];
-            unit = 0;
-            while (queue->count > 0) {
-                unit = UnitId_GetUnit(&queue->entries[queue->head]);
-                if (queue->head == 999) {
-                    queue->head = 0;
-                } else {
-                    queue->head++;
-                }
-                queue->count--;
-                if (unit != 0) {
-                    break;
-                }
-            }
-
-            if (unit == 0) {
-                continue;
-            }
-            if (unit->motionState != 3) {
-                continue;
-            }
+            if (!unit || unit->motionState != 3) continue;
             if (unit->type->effects != g_pathSearchTraceState.effects) {
                 g_pathSearchTraceState.effects = 0;
             }
@@ -225,13 +353,14 @@ void __fastcall Path_UpdateSearch(void) {
             g_activeSearchUnit.goalRadius = provisional_sub_6670(unit, sx, sy, dx, dy);
         }
 
+        const unsigned before = g_activeSearchUnit.iterThisTick;
         int searchResult;
         switch (g_searchDebugType) {
         case 0:
-            searchResult = provisional_sub_7d90();
+            searchResult = provisional_sub_7d90(limit, traceLimit);
             break;
         case 1:
-            searchResult = provisional_sub_8f30();
+            searchResult = provisional_sub_8f30(traceLimit);
             break;
         default:
             g_errorFile = DR_STR(retail_source_path_001c4a80, "D:\\Dev\\Projects\\DarkReign\\Pathsrch.c");
@@ -241,6 +370,10 @@ void __fastcall Path_UpdateSearch(void) {
             break;
         }
 
+        // Charge both A* and any fallback trace to the original team only
+        // when serving the classic queue.
+        if (!player)
+            g_pathSearchQueues[g_pathSearchTeam].searchSteps += g_activeSearchUnit.iterThisTick - before;
         if (searchResult == 0) {
             Unit_StopMotion(unit);
         } else if (searchResult >= 3 && searchResult <= 4) {
@@ -248,4 +381,15 @@ void __fastcall Path_UpdateSearch(void) {
         }
     }
 }
+
+extern "C" void __fastcall Path_UpdateSearch() {
+    updateSearch(false);
+    if (!PlayerPath::busy()) return;
+    // A replacement order or an immediate engagement can supersede a
+    // partially completed search before the next simulation tick.
+    if (playerSearch.active.unit && playerSearch.active.unit->motionState != 3)
+        playerSearch.active.unit = nullptr;
+    playerSearch.swapInOut();
+    updateSearch(true);
+    playerSearch.swapInOut();
 }

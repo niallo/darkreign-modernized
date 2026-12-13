@@ -11,6 +11,7 @@ struct Settings {
     Scale scale = Scale::Auto;
     CRT crt = CRT::Off;
     bool fullscreen = false, vsync = true;
+    bool enhancedPaths = true;
     float scan = .25f, curve = 0, bloom = .10f;
     void preset(CRT value);
     bool operator==(const Settings &) const = default;

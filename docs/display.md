@@ -1,8 +1,12 @@
-# Display options
+# Game Options
 
-Choose **Display Options** above **Single Player** on the main menu. During a match, open **Menu** at the top right and click **Display** beside **Options**. You can use this panel while paused. Opening the panel leaves the simulation running, so press **Pause/Break** first if you want to stop a single-player match.
+Choose **Game Options** above **Single Player** on the main menu. During a match, open **Menu** at the top right and click **Game Options** beside **Options**. You can use this panel while paused. Opening the panel leaves the simulation running, so press **Pause/Break** first if you want to stop a single-player match.
 
 Click a setting to cycle through its values. The first number pair above the controls gives the output size in physical pixels. The second gives the game resolution. The remaining text shows the effective scale and mode. Select **OK** to keep your changes, **Cancel** to undo the preview, or **Defaults** to preview the initial settings. Enter accepts and Escape cancels.
+
+## Pathfinding
+
+Choose **Enhanced** (default) to speed up responses to direct movement, scatter and attack orders in single player. Choose **Classic** for the original timing. Click **OK** to apply the change to new orders. Orders already in progress keep their timing. Multiplayer and the `--classic-pathfinding` launch flag lock the control to Classic without changing your saved preference.
 
 ## Scaling
 
@@ -37,6 +41,9 @@ On keyboards that use function keys for media controls, hold Fn as well. Shortcu
 The game saves `modernized.ini` in the [platform profile folder](setup.md). Use `--user-dir` to select a separate profile. A launch with `--fullscreen` can override a saved windowed preference without permanently changing it.
 
 ```ini
+[Game]
+Pathfinding=enhanced
+
 [Display]
 ScalingMode=auto
 Fullscreen=0

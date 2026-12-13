@@ -1,3 +1,4 @@
+#include "player_path.h"
 // LP64 override for src/unit_check_motion_range.cpp (UnitAct_OrderAttack).
 // Uses canonical LP64 SquadMember (unit.h), UnitType (unit_type.h), and 32-byte TargetRecord.
 #include "unit.h"
@@ -43,13 +44,13 @@ void __fastcall Team_AlertIdleUnitsToTarget(int teamIndex, void *target);
 int __fastcall Random_NextLevelSeeded(int limit);
 void __fastcall provisional_sub_a0d50(SquadMember *unit);
 
-void __fastcall UnitAct_OrderAttack(
+static void orderAttack(
     SquadMember *unit,
     void *target,
     int originX,
     int originY,
     int guardX,
-    int guardY)
+    int guardY, bool direct)
 {
     ActOrderView *ord = unitOrderView(unit);
 
@@ -65,6 +66,8 @@ void __fastcall UnitAct_OrderAttack(
     }
 
     if (!Unit_CheckShotCandidateDefault(unit, target)) {
+        // Already in range. A later chase is autonomous.
+        direct = false;
         Unit_EngageTarget(unit, target);
     } else if (unitActiveTenacity(unit) == 0) {
         Unit_StopMotion(unit);
@@ -74,6 +77,7 @@ void __fastcall UnitAct_OrderAttack(
         Unit_StopMotion(unit);
     }
 
+    PlayerPath::setAttack(unit, direct);
     ord->type = 1;
     memset(&ord->target, 0, sizeof(ActTarget32));
     {
@@ -93,5 +97,15 @@ void __fastcall UnitAct_OrderAttack(
         ord->attackDelay = 0;
     ord->attackRetries = 0;
     Team_AlertIdleUnitsToTarget(unit->teamIndex, target);
+}
+
+void __fastcall UnitAct_OrderAttack(SquadMember *unit, void *target,
+                                    int x, int y, int gx, int gy) {
+    orderAttack(unit, target, x, y, gx, gy, false);
+}
+
+void __fastcall UnitAct_OrderPlayerAttack(SquadMember *unit, void *target,
+                                          int x, int y, int gx, int gy) {
+    orderAttack(unit, target, x, y, gx, gy, true);
 }
 }

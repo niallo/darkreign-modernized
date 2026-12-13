@@ -1,3 +1,4 @@
+#include "player_path.h"
 #include "unit.h"
 #include "unit_part.h"
 
@@ -22,7 +23,7 @@ extern const char g_moveMaxYCondition[] = "desty < mapsizey";
 extern const char g_moveMaxYFile[] = "D:\\Dev\\Projects\\DarkReign\\Unitact.c";
 }
 
-extern "C" void __fastcall Unit_MoveTo(SquadMember *unit, int x, int y) {
+static void moveTo(SquadMember *unit, int x, int y, bool direct) {
     if (!unit)
         Game_Assert(491, g_moveUnitFile, g_moveUnitCondition);
     if (x <= 0)
@@ -37,6 +38,7 @@ extern "C" void __fastcall Unit_MoveTo(SquadMember *unit, int x, int y) {
     unsigned request = PathRequest_NextId();
     for (UnitPart *part = unit->parts; part; part = part->next)
         UnitPart_ResetMotion(part);
+    if (direct) PlayerPath::markMove(unit, request);
     Unit_RequestMove(unit, x, y, request);
     unit->order = 2;
     unit->orderTick = g_gameTick;
@@ -44,4 +46,12 @@ extern "C" void __fastcall Unit_MoveTo(SquadMember *unit, int x, int y) {
     unit->destinationY = y;
     unit->moveRequest = request;
     unit->field6c = 0;
+}
+
+extern "C" void __fastcall Unit_MoveTo(SquadMember *unit, int x, int y) {
+    moveTo(unit, x, y, false);
+}
+
+extern "C" void __fastcall Unit_PlayerMoveTo(SquadMember *unit, int x, int y) {
+    moveTo(unit, x, y, true);
 }

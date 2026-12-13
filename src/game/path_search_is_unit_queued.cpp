@@ -1,3 +1,4 @@
+#include "player_path.h"
 // GOG 2.1.0.46 DKREIGN.EXE [0x7050, 0x7111) (193 bytes), Pathsrch.c.
 // Provisional queue symbol: provisional_sub_7050.
 // Checks whether a unit is the active path-search unit, is currently queued in
@@ -73,7 +74,8 @@ extern "C" int __fastcall PathSearch_IsUnitQueued(SquadMember *unit) {
     }
 
     PathSearchQueue *queue = &g_pathSearchQueues[unit->teamIndex];
-    if (unit == g_activeSearchUnit || queueContainsUnit(queue, unit) || unit->unknown1e8[0]) {
+    if (PlayerPath::contains(unit) || unit == g_activeSearchUnit ||
+        queueContainsUnit(queue, unit) || unit->unknown1e8[0]) {
         return 1;
     }
     return 0;

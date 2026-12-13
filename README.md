@@ -114,11 +114,19 @@ ctest --test-dir build/linux --output-on-failure --timeout 60
 
 Linux and Windows builds can exchange saves and play lockstep multiplayer matches for the tested scenarios using matching game data and engine versions. Desktop rendering (Wayland/X11), hardware audio, and Linux ARM64 still need validation. See the [Linux x64 guide](docs/linux.md) for dependencies, gameplay tests, and XDG profile paths.
 
-## Display Options
+## Game Options
 
-Open **Display Options** from the main menu or **Menu → Display** during a match. Changes preview immediately. **Auto** picks Integer or Sharp Bilinear scaling to suit the current window. Choose **Classic** for the original nearest-neighbor look. CRT effects start off.
+Open **Game Options** from the main menu or **Menu → Game Options** during a match. Graphics changes preview immediately. **Auto** picks Integer or Sharp Bilinear scaling to suit the current window. Choose **Classic** for the original nearest-neighbor look. CRT effects start off.
 
 Use **Ctrl+Shift+F7** to cycle scaling, **Ctrl+Shift+F8** for CRT presets and **Ctrl+Shift+F9** to capture the final output. See the [display guide](docs/display.md) for fullscreen, VSync, curvature, scanlines, bloom and `modernized.ini`.
+
+### Pathfinding
+
+Click **Pathfinding** to switch between **Enhanced** (default) and **Classic**, then select **OK** to save the setting for future orders.
+
+In Enhanced single-player games, direct moves (including retreats), scatter orders and the first approach to an attack target get a separate budget of up to 2,000 pathfinding steps per simulation tick. This helps large groups start moving sooner. Unit speeds and terrain costs stay the same. AI teams, automatic harvesting and subsequent pursuit use the original scheduler. Multiplayer always uses the original scheduler for all players.
+
+Use `--classic-pathfinding` to lock the setting to Classic for one launch. When you load a mission, the game replays earlier orders with their recorded timing and uses your preference for new orders. Saves containing Enhanced orders require a build that supports save version 4.
 
 ## Command-Line Options & Shortcuts
 
@@ -129,6 +137,7 @@ Use **Ctrl+Shift+F7** to cycle scaling, **Ctrl+Shift+F8** for CRT presets and **
 | `--choose-data-dir` | Prompt for the game installation folder and remember the selected path |
 | `--user-dir <path>` | Writable profile directory. Defaults to `~/Library/Application Support/DarkReign` on macOS, `%LOCALAPPDATA%\DarkReignModernized` on Windows, and [the XDG data directory](docs/linux.md#profile-paths-and-desktop-notes) on Linux |
 | `--original` | Run in original *Dark Reign* mode (disable *Rise of the Shadowhand* expansion) |
+| `--classic-pathfinding` | Use the original search budget for player orders |
 | `--fullscreen` | Launch directly in fullscreen mode |
 | `--mp-host` / `--mp-join <HOST[:PORT]>` | Host or join a Direct-IP TCP multiplayer match |
 | `-launch=single -map=Burn` | Launch the Burn mission directly |

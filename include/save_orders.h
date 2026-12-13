@@ -10,7 +10,8 @@ enum class ProductionEdit : uint8_t { Add, RemoveOne, RemoveType, TogglePause, R
 void editProduction(ProductionEdit edit, int unitType, int buildingId);
 void resetOrders();
 void captureOrders();
+uint32_t orderVersion();
 void appendOrders(std::vector<unsigned char> &out);
 bool validateOrders(std::span<const unsigned char> data, uint32_t tick, uint32_t version);
-void restoreOrders(std::span<const unsigned char> data, uint32_t tick, bool simulate);
+void restoreOrders(std::span<const unsigned char> data, uint32_t tick, uint32_t version, bool simulate);
 }

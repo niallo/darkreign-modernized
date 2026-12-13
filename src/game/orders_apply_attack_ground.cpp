@@ -24,7 +24,7 @@ void __fastcall Target_InitFromEntity(
     int x,
     int y);
 void __fastcall provisional_sub_a0e40(SquadMember *unit);
-void __fastcall UnitAct_OrderAttack(
+void __fastcall UnitAct_OrderPlayerAttack(
     SquadMember *unit,
     ProjectileTarget *target,
     int originX,
@@ -55,5 +55,5 @@ extern "C" void __fastcall Orders_ApplyAttackGround(
         *reinterpret_cast<int *>(unit->unknownc8) = 2;
     }
 
-    UnitAct_OrderAttack(unit, target, unit->x, unit->y, -1, -1);
+    UnitAct_OrderPlayerAttack(unit, target, unit->x, unit->y, -1, -1);
 }

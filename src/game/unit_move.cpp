@@ -1,3 +1,4 @@
+#include "player_path.h"
 #include "unit.h"
 
 #include "unit_part.h"
@@ -23,6 +24,7 @@ extern const char g_requestMoveMaxYFile[] = "D:\\Dev\\Projects\\DarkReign\\Unitm
 }
 
 extern "C" void __fastcall Unit_StopMotion(SquadMember *unit) {
+    PlayerPath::cancel(unit);
     if (unit->motionState != 1 && !(unit->flags & 8)) {
         UnitPart_ResetMotion(unit->parts);
         unit->motionState = 0;

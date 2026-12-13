@@ -1,3 +1,4 @@
+#include "player_path.h"
 #include "state_views.h"
 #include "dr_types.h"
 #include <math.h>
@@ -84,6 +85,7 @@ extern "C" void __fastcall provisional_Unitact_c_routine_at_0xa1530(
         if(special) unit->specialOrderFlag=1;
         else if(unit->queuedOrderType!=18) unit->queuedOrderType=0;
         for(UnitPart *part=unit->parts;part;part=part->next) UnitPart_ResetMotion(part);
+        PlayerPath::markMove(unit, request);
         Unit_RequestMove(unit,dx,dy,request);
         unit->order=2;
         unit->orderTick=g_gameTick;

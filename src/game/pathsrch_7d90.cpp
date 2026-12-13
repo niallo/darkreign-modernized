@@ -31,14 +31,6 @@ struct PathPQ {
     unsigned *items;
 };
 
-struct PathSearchQueue {
-    UnitId entries[1000];
-    int tail;
-    int head;
-    int count;
-    int searchSteps;
-};
-
 extern "C" {
 extern int g_mapWidth;
 extern int g_mapHeight;
@@ -65,10 +57,7 @@ PathPQ *g_searchOpenHeap = {};
 extern SearchCell **g_pathSearchRows;
 extern unsigned char *g_searchDebugGenerations;
 extern PathSearchState g_activeSearchUnit;
-extern unsigned retail_34f52c;
 extern unsigned retail_34f530;
-extern PathSearchQueue g_pathSearchQueues[9];
-extern int g_pathSearchTeam;
 TraceState g_pathSearchTraceState = {};
 
 // Retail .data strings (Pathsrch.c paths and assertion/log messages)
@@ -143,8 +132,8 @@ int __fastcall PathSearch_Push(PathPQ *pq, unsigned packed);
 void __fastcall PathSearch_InvalidateDescendants(PathPQ *pq, unsigned packed);
 void __fastcall PathSearch_HeapSiftDown(PathPQ *pq, unsigned pos);
 int __fastcall provisional_sub_7b80(void);
-int __fastcall provisional_sub_7d90(void);
-int __fastcall provisional_sub_8f30(void);
+int __fastcall provisional_sub_7d90(unsigned limit, unsigned traceLimit);
+int __fastcall provisional_sub_8f30(unsigned traceLimit);
 SquadMember *__fastcall UnitId_GetUnit(UnitId *uid);
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
 float __fastcall Unit_GetTileMoveCost(SquadMember *unit, int curX, int curY, int nx, int ny);
@@ -193,7 +182,7 @@ static inline int canStepToTile(SquadMember *unit, int curX, int curY, int nx, i
     return (elem->words[6] & 0x3e0) == 0xa0;
 }
 
-extern "C" int __fastcall provisional_sub_7d90(void) {
+extern "C" int __fastcall provisional_sub_7d90(unsigned limit, unsigned traceLimit) {
     SquadMember *unit = g_activeSearchUnit.unit;
     if (!unit)
         Game_Assert(1614, retail_source_path_001c436c, str_unit_1c4364);
@@ -333,10 +322,9 @@ extern "C" int __fastcall provisional_sub_7d90(void) {
         }
 
         ++g_activeSearchUnit.iterThisTick;
-        ++g_pathSearchQueues[g_pathSearchTeam].searchSteps;
         ++g_activeSearchUnit.iterTotal;
         if (loopState == 0) {
-            if (g_activeSearchUnit.iterThisTick >= retail_34f52c)
+            if (g_activeSearchUnit.iterThisTick >= limit)
                 loopState = 1;
             else if (g_activeSearchUnit.iterTotal >= retail_34f530)
                 loopState = 4;
@@ -502,9 +490,9 @@ extern "C" int __fastcall provisional_sub_7d90(void) {
             g_pathSearchTraceState.lineDx = g_activeSearchUnit.dpos.x - g_pathSearchTraceState.hitX;
 
             if (g_searchDebugType == 0)
-                return provisional_sub_7d90();
+                return provisional_sub_7d90(limit, traceLimit);
             if (g_searchDebugType == 1)
-                return provisional_sub_8f30();
+                return provisional_sub_8f30(traceLimit);
 
             g_errorFile = retail_source_path_001c4a80;
             g_errorLine = 2283;

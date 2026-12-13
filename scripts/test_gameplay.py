@@ -97,6 +97,22 @@ def main():
     if "restored tick=" in log:
         failures.append("restored damaged save")
 
+    # Same formation and target in both modes. The group should respond
+    # sooner without changing the default AI scheduler.
+    times = {}
+    for name, mode, flags in (("classic", "paths", ["--classic-pathfinding"]),
+                              ("enhanced", "paths", []), ("redirect", "redirect", []),
+                              ("auto-classic", "automatic", ["--classic-pathfinding"]),
+                              ("auto", "automatic", [])):
+        log = run("paths-" + name, [*burn, *flags, "--max-ticks", "200", "--gameplay-test", mode],
+                  [f"ALL_PASSED mode={mode}"])
+        match = re.search(r"group ready in (\d+) ticks", log)
+        if match:
+            times[name] = int(match[1])
+    if (len(times) != 5 or times["auto-classic"] != times["auto"] or
+            max(times["enhanced"], times["redirect"]) >= times["classic"] / 2):
+        failures.append(f"group response times {times}")
+
     for mode in ("buildings", "abilities"):
         run(mode, [*burn, "--max-ticks", "15000", "--gameplay-test", mode],
             [f"ALL_PASSED mode={mode}"])
@@ -202,7 +218,8 @@ def main():
         if not (output / name / "mission.png").is_file():
             failures.append(f"{name} screenshot")
 
-    play_imperium(run, output, clicks)
+    play_imperium(run, output, clicks, "imperium-classic", ["--classic-pathfinding"], 11196)
+    play_imperium(run, output, clicks, "imperium", [], 11124)
 
     # Move SH1's extraction zone near the start in a disposable profile.
     # Keep the real objective script, debrief, progress save and SH2 intact.
@@ -239,7 +256,7 @@ def main():
     require(not failures, f"Failures: {failures}")
 
 
-def play_imperium(run, output, clicks):
+def play_imperium(run, output, clicks, name, options, victory_tick):
     """Win Raid on Alcine through the UI, then repeat the ending from a save."""
     def drag(flip, x, y, end_x, end_y, step=10):
         return (f"flip:{flip}:mousedown:{x},{y};flip:{flip+step}:move:{end_x},{end_y};"
@@ -267,14 +284,14 @@ def play_imperium(run, output, clicks):
              clicks([(12190, 499, 432)]) + "flip:12340:move:160,215;" +
              drag(12350, 160, 215, 310, 359) + "flip:12380:move:269,320;" +
              clicks([(12390, 269, 320)]))
-    flags = ["--original", "--max-ticks", "14000", "--script-input"]
+    flags = [*options, "--original", "--max-ticks", "14000", "--script-input"]
     env = dict(os.environ, DR_TEST_OUTCOME_DIALOG="1")
     finish = ("tick:10900:save:checkpoint.sav;flip:12990:save:won.sav;flip:13090:shot:victory.png;" +
               clicks([(13140, 224, 209)]) + "flip:13450:shot:debrief.png;flip:13490:quit")
-    run("imperium", [*flags, start + build + defend + east + south + finish],
-        ["saved tick=10900", "saved tick=11196", "captured victory.png", "captured debrief.png"], env=env)
+    run(name, [*flags, start + build + defend + east + south + finish],
+        ["saved tick=10900", f"saved tick={victory_tick}", "captured victory.png", "captured debrief.png"], env=env)
 
-    folder = output / "imperium"
+    folder = output / name
     checkpoint = folder / "checkpoint.sav"
     won = (folder / "won.sav").read_bytes()
     # Settings start at byte 32. Check maxUnlockedMissionId, missionWon and
@@ -287,8 +304,12 @@ def play_imperium(run, output, clicks):
     (folder / "save").mkdir(exist_ok=True)
     shutil.copyfile(checkpoint, folder / "save/resume.sav")
     load = clicks([(1280, 320, 100), (1580, 320, 252), (1850, 65, 132), (1980, 239, 426)])
-    run("imperium", [*flags, load + "flip:2600:save:restored.sav;flip:2750:quit"],
-        ["replayed 10900 ticks", "restored tick=10900", "saved tick=11196"], env=env)
+    # Replay with the opposite preference. Earlier orders keep their timing.
+    flags = ["--original", "--max-ticks", "14000", "--script-input"]
+    if not options:
+        flags.insert(0, "--classic-pathfinding")
+    run(name, [*flags, load + "flip:2600:save:restored.sav;flip:2750:quit"],
+        ["replayed 10900 ticks", "restored tick=10900", f"saved tick={victory_tick}"], env=env)
     require((folder / "restored.sav").read_bytes() == won, "Imperium victory differed after load")
 
 
@@ -302,7 +323,7 @@ def loopback(base, output, port):
             state = profile / "state.json"
             states.append(state)
             flags = (["--mp-host", "--mp-loopback", "--mp-wait-peers", "2"] if role == "host"
-                     else ["--mp-join", f"127.0.0.1:{port}"])
+                     else ["--mp-join", f"127.0.0.1:{port}", "--classic-pathfinding"])
             with (profile / "output.log").open("wb") as stream:
                 processes.append(subprocess.Popen(
                     [*base, "--user-dir", str(profile), "--max-ticks", "350", "--mp-test-orders",

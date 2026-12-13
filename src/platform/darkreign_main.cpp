@@ -1,3 +1,4 @@
+#include "player_path.h"
 #include "state_views.h"
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "ai_campaign.h"
@@ -210,6 +211,7 @@ int main(int argc, char **argv) {
                 "  --remember-data-dir       Save a validated --data-dir for future launches\n"
                 "  --configure-data-dir DIR  Remember a game folder and exit without playing\n"
                 "  --choose-data-dir         Change the remembered game folder\n"
+                "  --classic-pathfinding     Use the original search budget for player orders too\n"
                 "  --original                Run in original Dark Reign mode (disable Rise of the Shadowhand expansion)\n"
                 "  --fullscreen              Start in fullscreen mode (toggle anytime with Cmd+Enter or Alt+Enter)\n"
                 "  --show-window             Show the window during scripted input tests\n"
@@ -273,6 +275,8 @@ int main(int argc, char **argv) {
             gameplayTestMode = argv[++i];
         } else if (std::strncmp(argv[i], "--gameplay-test=", 16) == 0) {
             gameplayTestMode = argv[i] + 16;
+        } else if (std::strcmp(argv[i], "--classic-pathfinding") == 0) {
+            PlayerPath::forceClassic();
         } else if (std::strcmp(argv[i], "--turbo") == 0) {
             g_drTurboMode = 1;
         } else if (std::strcmp(argv[i], "--dump-state") == 0 && i + 1 < argc) {
@@ -389,6 +393,7 @@ int main(int argc, char **argv) {
     dr_sdl_video_configure(headless ? 1 : 0, screenshotFrame,
                            screenshotOut.empty() ? nullptr : screenshotOut.c_str());
     display::init(userDir, startFullscreen);
+    PlayerPath::setEnhanced(!PlayerPath::locked() && display::current().enhancedPaths);
     if (!scriptInput.empty()) {
         dr_sdl_input_load_script(scriptInput.c_str());
     }

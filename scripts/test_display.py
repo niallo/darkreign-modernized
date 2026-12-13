@@ -46,23 +46,23 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="dr-display-", dir=args.output)).resolve()
     print(root, flush=True)
     start = click(980, 320, 200) + click(1350, 322, 423)
-    # The Build tab has buttons under the Options panel's Display link.
+    # The Build tab has buttons under the Options panel's Game Options link.
     match = (start + click(1480, 292, 202) + click(1510, 608, 87) + "flip:1570:shot:build.png;" +
              "flip:1640:key:pause;" + click(1700, 605, 17) + click(1760, 578, 82) + click(1790, 250, 130) +
-             "flip:1810:present:options.png;" + click(1840, 300, 340) + "flip:1860:key:pause;flip:1900:quit")
-    menu = click(980, 320, 44) + click(1080, 212, 165) + click(1110, 200, 200)
+             click(1800, 250, 310) + "flip:1810:present:options.png;" + click(1840, 300, 340) + "flip:1860:key:pause;flip:1900:quit")
+    menu = click(980, 320, 44) + click(1080, 212, 165) + click(1110, 200, 200) + click(1120, 200, 320)
     for case, script, expected in [
-        ("match", match, ("classic", "off")),
+        ("match", match, ("classic", "off", "classic")),
         ("shell", menu + "flip:1130:present:shell.png;" + click(1170, 440, 358) + "flip:1250:quit",
-         ("classic", "subtle")),
+         ("classic", "subtle", "classic")),
         ("defaults", menu + click(1140, 130, 358) + click(1170, 440, 358) + "flip:1250:quit",
-         ("auto", "off")),
+         ("auto", "off", "enhanced")),
         ("cancel", menu + click(1170, 280, 358) + "flip:1250:quit", None),
     ]:
         profile = run(args, root, case, script)
         ini = ConfigParser()
         if ini.read(profile / "modernized.ini"):
-            actual = ini["Display"]["ScalingMode"], ini["Display"]["CRTMode"]
+            actual = ini["Display"]["ScalingMode"], ini["Display"]["CRTMode"], ini["Game"]["Pathfinding"]
         else:
             actual = None
         if actual != expected:

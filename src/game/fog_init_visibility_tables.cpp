@@ -3,17 +3,18 @@
 // Retail ABI verified from entry [ecx*4 + g_teamHighVisibilityTiles] / [ecx*4 + g_teamVisibleTiles]
 // and caller at RVA 0x1951f (which passes team in ECX): void __fastcall Fog_BuildViewportMasks(int team).
 //
-// Builds the (HVAY+1) x (HVAX+1) (21 x 21) viewport vertex visibility state table
+// Builds the viewport vertex visibility state table (one more vertex than tiles)
 // g_fogVertexState (RVA 0x342610) from g_teamVisibleTiles[team] and g_teamHighVisibilityTiles[team],
 // pads out-of-map right/bottom edges by replicating the last in-bounds vertex, reveals ground
 // units visible to g_viewTeam under high-altitude visibility, and encodes the 4 corners of each
-// HVAY x HVAX (20 x 20) tile into base-3 fog-tile indices in g_fogTileMask (RVA 0x33f710).
+// tile into base-3 fog-tile indices in g_fogTileMask (RVA 0x33f710).
 
+#include "terrain_cache.h"
 #include "retail_strings.h"
 #include "unit_full.h"
 
-static const int FOG_VIEWPORT_MAX_X = 20; // HVAX
-static const int FOG_VIEWPORT_MAX_Y = 20; // HVAY
+static const int FOG_VIEWPORT_MAX_X = TerrainCache::Side; // HVAX
+static const int FOG_VIEWPORT_MAX_Y = TerrainCache::Side; // HVAY
 
 extern "C" {
 extern unsigned char g_fogLowEnabled;                            // RVA 0x1c9ea4
@@ -220,11 +221,11 @@ extern "C" void __fastcall Fog_BuildViewportMasks(int team) {
                     g_fogVertexState[i][j] = 0;
                     if (i > 0)
                         g_fogVertexState[i - 1][j] = 0;
-                    if (i < FOG_VIEWPORT_MAX_Y)
+                    if (i < viewRows)
                         g_fogVertexState[i + 1][j] = 0;
                     if (j > 0)
                         g_fogVertexState[i][j - 1] = 0;
-                    if (j < FOG_VIEWPORT_MAX_X)
+                    if (j < viewCols)
                         g_fogVertexState[i][j + 1] = 0;
                 }
             }

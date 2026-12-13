@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // GOG 2.1.0.46 DKREIGN.EXE. Names describe observed operations; original
 // function names and the complete parser entry declaration remain unknown.
 #include "genllist_types.h"
@@ -115,10 +116,10 @@ void __fastcall Debug_DumpAllocationTotals()
 void __fastcall MapView_ScreenToTile(unsigned short screenX, int screenY,
     unsigned short *tileX, unsigned short *tileY)
 {
-    unsigned short x = (unsigned short)(g_mapViewX + screenX);
+    unsigned short x = (unsigned short)(g_mapViewX + BattleNativeX(screenX));
     if ((int)x >= g_mapWidth * 24) x = (unsigned short)(g_mapWidth * 24 - 1);
     *tileX = x / 24;
-    unsigned short y = (unsigned short)(g_mapViewY + screenY - 32);
+    unsigned short y = (unsigned short)(g_mapViewY + BattleNativeY(screenY) - 32);
     if ((int)y >= g_mapHeight * 24) y = (unsigned short)(g_mapHeight * 24 - 1);
     *tileY = y / 24;
 }

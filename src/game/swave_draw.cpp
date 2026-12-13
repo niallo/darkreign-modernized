@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 #include "dr_types.h"
 #include <math.h>
 #include "projectile_layout.h"
@@ -36,7 +37,7 @@ extern unsigned char *g_worldMarkScratch;
 extern const unsigned short *g_worldMarkMasks[];
 extern int g_mapViewX, g_mapViewY;
 int __fastcall WorldMark_IsVisible(WorldMarkSet *, WorldMark *, int);
-void __cdecl Raster_DrawWorldMark(unsigned char *, const unsigned short *, unsigned char *, int, int, int);
+void __cdecl Raster_DrawWorldMark(unsigned char *, const unsigned short *, unsigned char *, int, int, int, int);
 }
 
 extern "C" void __fastcall WorldDraw_54ea0() {
@@ -49,9 +50,10 @@ extern "C" void __fastcall WorldDraw_54ea0() {
                 int y = (mark->y >> 8) - half - g_mapViewY + 32;
                 int size = g_worldMarkSize;
                 unsigned kind = mark->kind;
-                if (Graph_GetDrawBitmap() && x >= 0 && x + size < 447 && y >= 32 && y + size < 479)
+                if (Graph_GetDrawBitmap() && x >= 0 && x + size < BattleSpan() - 1 &&
+                    y >= 32 && y + size < BattleSpan() + 31)
                     Raster_DrawWorldMark(Graph_GetDrawBitmap()->pixels, g_worldMarkMasks[kind],
-                                         g_worldMarkScratch, x, y, g_worldMarkSize);
+                                         g_worldMarkScratch, x, y, size, Graph_GetDrawBitmap()->width);
             }
         }
     }

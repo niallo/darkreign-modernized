@@ -313,7 +313,7 @@ def play_imperium(run, output, clicks, name, options, victory_tick):
     require((folder / "restored.sav").read_bytes() == won, "Imperium victory differed after load")
 
 
-def loopback(base, output, port):
+def loopback(base, output, port, host_actions=None):
     processes = []
     states = []
     try:
@@ -324,6 +324,8 @@ def loopback(base, output, port):
             states.append(state)
             flags = (["--mp-host", "--mp-loopback", "--mp-wait-peers", "2"] if role == "host"
                      else ["--mp-join", f"127.0.0.1:{port}", "--classic-pathfinding"])
+            if role == "host" and host_actions:
+                flags += ["--script-input", host_actions]
             with (profile / "output.log").open("wb") as stream:
                 processes.append(subprocess.Popen(
                     [*base, "--user-dir", str(profile), "--max-ticks", "350", "--mp-test-orders",

@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // LP64 override for src/igievent_play_positional_sound.cpp (RVA 0xab5c0, playSound).
 // Reads int16_t volume at offset +2 of the packed 16-byte LP64 SoundRecord
 // (+0: i16 serial, +2: i16 volume, +4: i32 loopCount, +8: SoundEffect *effect)
@@ -39,8 +40,8 @@ int __fastcall IgiEvent_PlayPositionalSound(PlaybackRequest *request,
             visible = MapTile_IsVisible(x, y, g_viewTeam);
     if (!visible || Sound_RequestHasNoEffect(request))
         return 0;
-    int deltaX = tileX - g_mapViewTileX - 10;
-    int deltaY = tileY - g_mapViewTileY - 10;
+    int deltaX = tileX - g_mapViewTileX - (BattleTiles() + 1) / 2;
+    int deltaY = tileY - g_mapViewTileY - (BattleTiles() + 1) / 2;
     int absY = deltaY < 0 ? -deltaY : deltaY;
     int absX = deltaX < 0 ? -deltaX : deltaX;
     int distance = (int)(Line_HypotenuseAt(absX, absY,

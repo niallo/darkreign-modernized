@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // LP64 override for src/recovery_16d80.cpp (IgiInit_Close).
 // Uses full LP64 24-byte UnitList layout for g_igiUnitGroups[10].
 
@@ -33,6 +34,7 @@ extern "C" void __fastcall IgiInit_Close(void) {
 
     g_tacticsScrollSpeed = (short)(g_igiScrollSpeed + 1);
 
+    BattleClose();
     IgiEvnt_DestroyListBoxes();
     provisional_sub_324e0();
     IgiZone_ClearAll();

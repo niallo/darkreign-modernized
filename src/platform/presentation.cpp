@@ -1,18 +1,20 @@
 #include "presentation.h"
+#include "battle_camera.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
 namespace display {
 void Presentation::reset() {
-    for (auto t : {up, glow, lines, grille})
+    for (auto t : {up, glow, lines, grille, world, worldUp, composite})
         if (t) SDL_DestroyTexture(t);
-    up = glow = lines = grille = nullptr;
+    up = glow = lines = grille = world = worldUp = composite = nullptr;
     vertices.clear();
     indices.clear();
     ow = oh = 0;
     curve = gain = 0;
     failed = false;
+    canUpscaleWorld = true;
 }
 
 static SDL_Texture *target(SDL_Renderer *r, int w, int h) {
@@ -120,9 +122,103 @@ static bool copyTo(SDL_Renderer *r, SDL_Texture *dst, SDL_Texture *src) {
     return SDL_SetRenderTarget(r, nullptr) && ok;
 }
 
-bool Presentation::compose(SDL_Renderer *r, SDL_Texture *source) {
+// Beyond two-to-one minification a bilinear tap misses whole source rows.
+// Box-filter pairs during palette expansion on these small displays. In
+// particular, 3:1 nearest sampling would alias the dithered fog pattern.
+static Uint32 average(Uint32 a, Uint32 b) {
+    return (a & b) + (((a ^ b) & 0xfefefefeu) >> 1);
+}
+
+static bool uploadWorld(SDL_Texture *world, const WorldLayer &layer, int n) {
+    const bool halve = n < layer.span;
+    // Duplicate its final row and column so linear taps never sample stale
+    // pixels from a larger span at the bottom/right edge.
+    SDL_Rect rect{0, 0, n + 1, n + 1};
+    void *pixels = nullptr;
+    int pitch = 0;
+    if (!world || !SDL_LockTexture(world, &rect, &pixels, &pitch)) return false;
+    const auto pal = layer.palette;
+    auto dst = static_cast<Uint32 *>(pixels);
+    for (int y = 0; y < n; ++y) {
+        const auto row = layer.pixels + (halve ? 2 * y : y) * layer.stride;
+        if (halve) {
+            const auto next = 2 * y + 1 < layer.span ? row + layer.stride : row;
+            for (int x = 0; x < n; ++x) {
+                int i = 2 * x, j = std::min(i + 1, layer.span - 1);
+                dst[x] = average(average(pal[row[i]], pal[row[j]]),
+                                 average(pal[next[i]], pal[next[j]]));
+            }
+        } else {
+            for (int x = 0; x < n; ++x)
+                dst[x] = pal[row[x]];
+        }
+        dst[n] = dst[n - 1];
+        dst += pitch / sizeof(Uint32);
+    }
+    std::copy_n(dst - pitch / sizeof(Uint32), n + 1, dst);
+    SDL_UnlockTexture(world);
+    return true;
+}
+
+bool Presentation::drawWorld(SDL_Renderer *r, SDL_Texture *ui, const WorldLayer &layer) {
+    SDL_FRect view{};
+    if (!SDL_GetRenderLogicalPresentationRect(r, &view)) return false;
+    const float extent = view.h * BattleSize / height;
+    const int n = layer.span > 2 * extent ? (layer.span + 1) / 2 : layer.span;
+    // Reuse a single native texture through the entire zoom animation.
+    if (!world)
+        world = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+                                  BattleMaxSpan + 1, BattleMaxSpan + 1);
+    if (!uploadWorld(world, layer, n)) return false;
+    // Keep whole pixel multiples sharp. Fractional zoom uses interpolation
+    // to avoid shimmer, except for explicitly requested nearest magnification.
+    int multiple = int(extent / n);
+    bool nearest = multiple > 0 && (effective == Scale::Classic || multiple * n == extent);
+    SDL_Texture *map = world;
+    SDL_FRect src{0, 0, float(n), float(n)};
+    SDL_FRect dstRect{0, 32, BattleSize, BattleSize};
+    // Match Sharp Bilinear on HiDPI screens. Pre-enlarge by a whole number
+    // before the final fractional step, avoiding a sudden blur near 100%.
+    if (!nearest && multiple >= 2 && canUpscaleWorld) {
+        int side = int(std::ceil(extent)) + 1;
+        if (!worldUp) worldUp = target(r, side, side);
+        if (!worldUp) {
+            canUpscaleWorld = false;
+        } else {
+            if (!SDL_SetRenderTarget(r, worldUp)) return false;
+            SDL_SetTextureScaleMode(world, SDL_SCALEMODE_NEAREST);
+            SDL_FRect padded{0, 0, float(n + 1), float(n + 1)};
+            SDL_FRect enlarged{0, 0, padded.w * multiple, padded.h * multiple};
+            bool ok = SDL_RenderTexture(r, world, &padded, &enlarged);
+            if (!SDL_SetRenderTarget(r, nullptr) || !ok) return false;
+            src.w = src.h = float(n * multiple);
+            map = worldUp;
+        }
+    }
+    SDL_SetTextureScaleMode(map, nearest ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+    // Only CRT needs a combined image for the warp and bloom passes.
+    if (lines && grille) {
+        int w = std::max(1, int(std::round(view.w))), h = std::max(1, int(std::round(view.h)));
+        if (!composite) composite = target(r, w, h);
+        if (!composite || !SDL_SetRenderTarget(r, composite) || !SDL_RenderClear(r)) return false;
+        dstRect = {0, 32.f * h / height, float(BattleSize * w) / width, float(BattleSize * h) / height};
+    }
+    bool ok = SDL_RenderTexture(r, map, &src, &dstRect) &&
+              SDL_SetTextureBlendMode(ui, SDL_BLENDMODE_BLEND) &&
+              SDL_RenderTexture(r, ui, nullptr, nullptr);
+    if (!SDL_SetTextureBlendMode(ui, SDL_BLENDMODE_NONE)) ok = false;
+    if (composite && !SDL_SetRenderTarget(r, nullptr)) ok = false;
+    return ok;
+}
+
+bool Presentation::compose(SDL_Renderer *r, SDL_Texture *source, const WorldLayer &layer) {
     if (up && !copyTo(r, up, source)) return false;
     SDL_Texture *image = up ? up : source;
+    if (layer.pixels) {
+        if (!drawWorld(r, image, layer)) return false;
+        if (!composite) return true;
+        image = source = composite;
+    }
     if (!draw(r, image)) return false;
     if (!lines || !grille) return true;
     if (!draw(r, lines) || !SDL_RenderTexture(r, grille, nullptr, nullptr)) return false;
@@ -139,17 +235,20 @@ bool Presentation::compose(SDL_Renderer *r, SDL_Texture *source) {
     if (glow) {
         SDL_SetTextureScaleMode(source, SDL_SCALEMODE_LINEAR);
         bool ok = copyTo(r, glow, source);
-        SDL_SetTextureScaleMode(source, SDL_SCALEMODE_NEAREST);
+        if (source != composite) SDL_SetTextureScaleMode(source, SDL_SCALEMODE_NEAREST);
         if (!ok || !add(glow, halo)) return false;
     }
     return add(image, std::max(0.f, gain - halo * .75f));
 }
 
-void Presentation::present(SDL_Renderer *r, SDL_Texture *source, int w, int h) {
+void Presentation::present(SDL_Renderer *r, SDL_Texture *source, int w, int h, const WorldLayer &layer) {
     resize(r, w, h);
     SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
     SDL_RenderClear(r);
-    if (!failed && compose(r, source)) return;
+    // Preserve alpha while scaling the UI to the sharp-bilinear intermediate.
+    // The RGB channels are also a complete fallback if composition fails.
+    if (layer.pixels) SDL_SetTextureBlendMode(source, SDL_BLENDMODE_NONE);
+    if (!failed && compose(r, source, layer)) return;
     if (!failed) {
         std::fprintf(stderr, "[display] Using flat nearest fallback: %s\n", SDL_GetError());
         failed = true;

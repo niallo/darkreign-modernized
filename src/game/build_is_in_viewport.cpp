@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // LP64 override for src/build_is_in_viewport.cpp (@Build_IsInViewport@4).
 // Uses canonical LP64 Building and BuildingType from building_full.h.
 
@@ -14,9 +15,9 @@ int __fastcall Build_IsInViewport(const Building *building) {
     int width = building->type->width;
 
     if (tileX + width < g_mapViewTileX ||
-        tileX > g_mapViewTileX + 19 ||
+        tileX > g_mapViewTileX + BattleTiles() ||
         tileY + height < g_mapViewTileY ||
-        tileY > g_mapViewTileY + 19) {
+        tileY > g_mapViewTileY + BattleTiles()) {
         return 0;
     }
     return 1;

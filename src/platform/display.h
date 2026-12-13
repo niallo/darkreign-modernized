@@ -2,12 +2,15 @@
 #include <string>
 
 namespace display {
+enum class Zoom { Smooth, Instant, Off };
+inline constexpr const char *zoomNames[] = {"Smooth", "Instant", "Off"};
 enum class Scale { Auto, Classic, Integer, Sharp };
 enum class CRT { Off, Subtle, Classic, Strong };
 inline constexpr const char *scaleNames[] = {"Auto", "Classic", "Integer", "Sharp Bilinear"};
 inline constexpr const char *crtNames[] = {"Off", "Subtle", "Classic", "Strong"};
 
 struct Settings {
+    Zoom zoom = Zoom::Smooth;
     Scale scale = Scale::Auto;
     CRT crt = CRT::Off;
     bool fullscreen = false, vsync = true;

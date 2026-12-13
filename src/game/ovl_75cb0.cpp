@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // GOG 2.1.0.46 DKREIGN.EXE decoded RVA [0x75cb0, 0x75cd8) (40 bytes).
 // Proposed semantic name: Ovl_UpdateVisibleOverlays (queue symbol: sub_75cb0).
 // Source unit: D:\Dev\Projects\DarkReign\Ovl.c (asserts at 0x75c07 and 0x75d39).
@@ -29,6 +30,6 @@ extern "C" void __fastcall Ovl_UpdateVisibleOverlays() {
         0,
         g_mapViewX,
         g_mapViewY,
-        g_mapViewX + 0x1c8,
-        g_mapViewY + 0x1c8);
+        g_mapViewX + BattleSpan() + 8,
+        g_mapViewY + BattleSpan() + 8);
 }

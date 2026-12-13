@@ -4,6 +4,15 @@
 
 extern "C" {
 
+// Both pointers start at the battlefield's top-left pixel (screen 0,32).
+// Native pixels remain valid until the next submission. The logical copy
+// is sampled immediately before the HUD and software cursor are drawn.
+void dr_sdl_video_world(const unsigned char *native, int stride, int span,
+                        const unsigned char *fallback, int pitch);
+// Mask the software cursor or the interior of a panel, even if the palette
+// index is unchanged.
+void dr_sdl_video_world_cursor(const unsigned char *pixels, int stride, int x, int y);
+void dr_sdl_video_world_panel(int left, int top, int right, int bottom);
 void dr_sdl_video_movie_area(int width, int height);
 void dr_sdl_video_configure(int headless, unsigned screenshotFrame, const char *screenshotOutPath);
 int dr_sdl_video_is_headless(void);

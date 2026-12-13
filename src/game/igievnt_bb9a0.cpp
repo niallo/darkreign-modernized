@@ -1,3 +1,4 @@
+#include "battle_interaction.h"
 #include "trail.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xbb9a0, 0xbda54) (8372 bytes).
 // Source unit: Igievnt.c (anchored by Game_Assert/Game_Report/Game_Error source
@@ -120,13 +121,6 @@ struct IgiUnitTeamIterator {
 struct IgiPoint {
     int x;
     int y;
-};
-
-struct MinimapBounds {
-    unsigned short x;                // +0x00 (RVA 0x34713c)
-    unsigned short y;                // +0x02 (RVA 0x34713e)
-    unsigned short width;            // +0x04 (RVA 0x347140)
-    unsigned short height;           // +0x06 (RVA 0x347142)
 };
 
 struct IgiDebugFlags {
@@ -278,9 +272,6 @@ extern int igi_347054;                                // RVA 0x347054 (radar jum
 extern int igi_347058;                                // RVA 0x347058 (radar jump last event tile X)
 extern int igi_34705c;                                // RVA 0x34705c (radar jump last event tile Y)
 extern unsigned long igi_347064;                      // RVA 0x347064 (radar jump saved view timestamp)
-extern int minimapOffsetX;                            // RVA 0x347134
-extern int minimapOffsetY;                            // RVA 0x347138
-extern MinimapBounds minimapBounds;                   // RVA 0x34713c (width at +4 = 0x347140, height at +6 = 0x347142)
 extern unsigned short g_igiSelectedBuildingIndex;                     // RVA 0x347148 (special action param)
 extern unsigned char g_igiOrdersTab;                  // RVA 0x347168
 extern void *g_igiTrailListBox;                       // RVA 0x34716c
@@ -386,21 +377,6 @@ static inline void DispatchZoneIfActive(int zoneId)
     if (IgiZone_IsActive(zoneId)) {
         g_igiInputEventType = 0x200;
         IgiZone_DispatchEvent(zoneId, 2);
-    }
-}
-
-static inline void ClampMinimapToView(void)
-{
-    if (minimapOffsetX > g_mapViewTileX) {
-        minimapOffsetX = g_mapViewTileX;
-    } else if (minimapOffsetX + minimapBounds.width - 19 < g_mapViewTileX) {
-        minimapOffsetX = g_mapViewTileX - minimapBounds.width + 19;
-    }
-
-    if (minimapOffsetY > g_mapViewTileY) {
-        minimapOffsetY = g_mapViewTileY;
-    } else if (minimapOffsetY + minimapBounds.height - 19 < g_mapViewTileY) {
-        minimapOffsetY = g_mapViewTileY - minimapBounds.height + 19;
     }
 }
 
@@ -741,8 +717,8 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
                 tileX = g_igiSelectedUnit->tileX;
                 tileY = g_igiSelectedUnit->tileY;
                 if (g_igiSelectedUnit && (igi_346fcc & 0x03)) {
-                    MapView_JumpToPosition((tileX - 9) * 24, (tileY - 9) * 24);
-                    ClampMinimapToView();
+                    MapView_JumpToPosition(BattleCenterOnTile(tileX), BattleCenterOnTile(tileY));
+                    IgiMinimap_KeepViewportVisible();
                 }
 
                 switch (g_igiEventKeyCode) {
@@ -829,7 +805,7 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
             if ((igi_346fcc & 0x08) && g_igiSelectedUnit)
                 typeFilter = g_igiSelectedUnit->type;
             IgiEvnt_SelectUnitsInBox(g_mapViewTileX, g_mapViewTileY,
-                    g_mapViewTileX + 18, g_mapViewTileY + 18, typeFilter);
+                    g_mapViewTileX + BattleTiles() - 1, g_mapViewTileY + BattleTiles() - 1, typeFilter);
         }
         return;
     }
@@ -945,11 +921,12 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
 
     case 0x23: // H: Ctrl+H set home view, H jump to home view
         if (igi_346fcc & 0x04) {
-            g_igiInitialViewPos.x = g_mapViewX;
-            g_igiInitialViewPos.y = g_mapViewY;
+            g_igiInitialViewPos.x = g_mapViewX + BattleCenterOffset();
+            g_igiInitialViewPos.y = g_mapViewY + BattleCenterOffset();
         } else {
-            MapView_JumpToPosition(g_igiInitialViewPos.x, g_igiInitialViewPos.y);
-            ClampMinimapToView();
+            MapView_JumpToPosition(g_igiInitialViewPos.x - BattleCenterOffset(),
+                                   g_igiInitialViewPos.y - BattleCenterOffset());
+            IgiMinimap_KeepViewportVisible();
         }
         return;
 
@@ -1048,9 +1025,9 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
         }
 
         if (g_igiSelectedUnit) {
-            MapView_JumpToPosition((g_igiSelectedUnit->tileX - 9) * 24,
-                                   (g_igiSelectedUnit->tileY - 9) * 24);
-            ClampMinimapToView();
+            MapView_JumpToPosition(BattleCenterOnTile(g_igiSelectedUnit->tileX),
+                                   BattleCenterOnTile(g_igiSelectedUnit->tileY));
+            IgiMinimap_KeepViewportVisible();
         }
         return;
     }
@@ -1079,18 +1056,18 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
             if (provisional_sub_55ec0(&eventX, &eventY) &&
                 (igi_347058 != eventX || igi_34705c != eventY)) {
                 if (igi_347050 == -1 && igi_347054 == -1) {
-                    igi_347050 = g_mapViewX;
-                    igi_347054 = g_mapViewY;
+                    igi_347050 = g_mapViewX + BattleCenterOffset();
+                    igi_347054 = g_mapViewY + BattleCenterOffset();
                     igi_347064 = Timer_ReadMilliseconds();
                 }
                 igi_347058 = eventX;
                 igi_34705c = eventY;
-                destX = (eventX - 9) * 24;
-                destY = (eventY - 9) * 24;
+                destX = BattleCenterOnTile(eventX);
+                destY = BattleCenterOnTile(eventY);
                 shouldJump = 1;
             } else if (igi_347050 != -1 && igi_347054 != -1) {
-                destX = igi_347050;
-                destY = igi_347054;
+                destX = igi_347050 - BattleCenterOffset();
+                destY = igi_347054 - BattleCenterOffset();
                 igi_347050 = -1;
                 igi_347054 = -1;
                 shouldJump = 1;
@@ -1101,7 +1078,7 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
 
             if (shouldJump) {
                 MapView_JumpToPosition(destX, destY);
-                ClampMinimapToView();
+                IgiMinimap_KeepViewportVisible();
             }
         }
         return;

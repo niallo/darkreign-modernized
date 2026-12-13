@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 #include "anim.h"
 #include "sortdisp.h"
 
@@ -34,8 +35,8 @@ extern "C" void __fastcall Ovl_UpdateDisplaySprites(Overlay *overlay) {
     int screenY = overlay->pixelY - g_mapViewY;
     int screenX = overlay->pixelX - g_mapViewX;
 
-    if (screenX + overlay->width > 0 && screenX < 456 &&
-        screenY > 0 && screenY - overlay->height < 456 &&
+    if (screenX + overlay->width > 0 && screenX < BattleSpan() + 8 &&
+        screenY > 0 && screenY - overlay->height < BattleSpan() + 8 &&
         !overlay->hiddenByFog) {
         if (overlay->typeIndex != -1) {
             if (!overlay->primaryAnim.finished) {

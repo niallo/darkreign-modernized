@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // GOG 2.1.0.46 decoded DKREIGN.EXE RVA [0x2c060,0x2c585).
 // Descriptive names, not recovered original spelling. Local declarations are
 // proposed shared-header promotions; no offset-punned accesses are used.
@@ -86,5 +87,5 @@ extern "C" void __fastcall IgiDisp_DrawTeamMapMarkers() {
     }
     provisional_rectangle(Graph_GetDrawBitmap(), &minimapClip, 0,
         minimapBounds.x - minimapOffsetX + g_mapViewTileX,
-        minimapBounds.y - minimapOffsetY + g_mapViewTileY, 19, 19, 15);
+        minimapBounds.y - minimapOffsetY + g_mapViewTileY, BattleTiles(), BattleTiles(), 15);
 }

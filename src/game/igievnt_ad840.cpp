@@ -6,6 +6,7 @@
 // Original function, local, and unbound global/helper names remain provisional.
 
 #include <stdio.h>
+#include "battle_camera.h"
 
 #include "graph.h"
 #include "graph_blit.h"
@@ -15,6 +16,7 @@ extern "C" {
 // Bound globals (config/bindings.json)
 extern int g_mapWidth;          // RVA 0x1e5a7c (_g_mapWidth)
 extern int g_mapHeight;         // RVA 0x1e5a80 (_g_mapHeight)
+extern int g_mapViewX, g_mapViewY;
 extern char g_scenarioBaseName[]; // RVA 0x34e718 (_g_scenarioBaseName)
 
 // Unbound globals and string literals (proposed for config/bindings.json)
@@ -57,6 +59,11 @@ extern "C" void __fastcall IgiEvnt_CaptureScreenshot(int fullMap)
 
         Mouse_HideCursor();
         if (Graph_InitBitmap(&fullBitmap, fullWidth, fullHeight, 0)) {
+            // The PCX stitcher takes 448x448 native-pixel crops. Keep the
+            // user's gameplay framing separate from this temporary camera.
+            const int savedX = g_mapViewX;
+            const int savedY = g_mapViewY;
+            BattleSuspend(true);
             int tilesX = fullWidth / 448;
             int tilesY = fullHeight / 448;
             int remX = fullWidth % 448;
@@ -115,6 +122,8 @@ extern "C" void __fastcall IgiEvnt_CaptureScreenshot(int fullMap)
                 }
             }
 
+            BattleSuspend(false);
+            MapView_JumpToPosition(savedX, savedY);
             sprintf(filename, DR_STR(g_igiBigShotFilenameFormat, "tact%04d.pcx"), g_igiScreenshotCounter);
             Graph_SavePcx(filename, &fullBitmap, palette);
             Graph_FreeBitmap(&fullBitmap);

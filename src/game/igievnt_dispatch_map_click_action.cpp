@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 #include "trail.h"
 #include "dr_types.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xb0410, 0xb225f) (7759 bytes).
@@ -612,7 +613,8 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
         if ((igi_346fcc & 8) && (igi_346fcc & 4)) {
             IgiEvnt_SelectUnitsInBox(0, 0, g_mapWidth - 1, g_mapHeight - 1, igi_346fdc->type);
         } else if (igi_346fcc & 8) {
-            IgiEvnt_SelectUnitsInBox(g_mapViewTileX, g_mapViewTileY, g_mapViewTileX + 18, g_mapViewTileY + 18, igi_346fdc->type);
+            IgiEvnt_SelectUnitsInBox(g_mapViewTileX, g_mapViewTileY,
+                g_mapViewTileX + BattleTiles() - 1, g_mapViewTileY + BattleTiles() - 1, igi_346fdc->type);
         } else if (igi_346fcc & 3) {
             IgiUnit *u = igi_346fdc;
             if (!u)

@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // GOG 2.1.0.46 DKREIGN.EXE (SHA-256 c4f5c28eca952293c149648393bd97b74aee98b7ff65f929866e06742fed8f90).
 // Canonical recovery for drain pass 1796393820611095000-18b1dd09 lane01; VC4.2 vc42-squad profile.
 
@@ -20,6 +21,7 @@ void __fastcall Igidisp_DrawFinalPhase();
 void __fastcall Igidisp_DrawWorldFrame()
 {
     if (Mouse_IsCursorVisible()) IgiEvnt_ScrollMap(0, 639, 0, 479);
+    BattleBeginDraw();
     provisional_sub_3dee0();
     if (igidisp_debugFlags_347914 & 0x80) PathSearch_DebugDrawQueue();
     if (MapView_GetMode()) {
@@ -28,6 +30,8 @@ void __fastcall Igidisp_DrawWorldFrame()
         Vortex_Draw();
         if (igidisp_debugFlags_347914 & 0x20) Igidisp_DrawTerrainOverlay();
         Igidisp_DrawFinalPhase();
+    } else {
+        BattleEndDraw();
     }
 }
 

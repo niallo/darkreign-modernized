@@ -10,6 +10,7 @@ extern void dr_gameplay_test_on_tick(unsigned tick) __attribute__((weak));
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -18,6 +19,8 @@ extern void dr_gameplay_test_on_tick(unsigned tick) __attribute__((weak));
 #include <vector>
 
 namespace {
+ZoomHandler zoomHandler;
+
 
 // Must match include/graph.h GraphBitmap on LP64
 struct DrGraphBitmap {
@@ -294,13 +297,16 @@ static uint8_t sdlKeyToAscii(SDL_Keycode key, bool shift) {
     }
 }
 
-static void updateMouseLogicalPos(float winX, float winY) {
-    float lx = winX;
-    float ly = winY;
+static void logicalPosition(float &lx, float &ly) {
+    const float winX = lx, winY = ly;
     if (g_in.renderer) {
         SDL_RenderCoordinatesFromWindow(g_in.renderer, winX, winY, &lx, &ly);
         display::correctMouse(lx, ly);
     }
+}
+
+static void updateMouseLogicalPos(float lx, float ly) {
+    logicalPosition(lx, ly);
     g_in.mouseX = clampInt(static_cast<int>(lx + 0.5f), g_in.clipMinX, g_in.clipMaxX);
     g_in.mouseY = clampInt(static_cast<int>(ly + 0.5f), g_in.clipMinY, g_in.clipMaxY);
 }
@@ -341,6 +347,10 @@ static SDL_Scancode parseNamedKey(const std::string &name) {
 
 extern "C" {
 
+void dr_sdl_input_set_zoom_handler(ZoomHandler handler) {
+    zoomHandler = handler;
+}
+
 void dr_sdl_input_set_renderer(SDL_Window *window, SDL_Renderer *renderer, int logicalW, int logicalH) {
     g_in.window = window;
     g_in.renderer = renderer;
@@ -358,6 +368,28 @@ void dr_sdl_input_set_renderer(SDL_Window *window, SDL_Renderer *renderer, int l
 void dr_sdl_input_process_event(const SDL_Event *ev) {
     if (!ev) return;
     switch (ev->type) {
+    case SDL_EVENT_MOUSE_WHEEL:
+        if (zoomHandler && ev->wheel.y != 0) {
+            float steps = ev->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -ev->wheel.y : ev->wheel.y;
+            int x = g_in.mouseX, y = g_in.mouseY;
+            // A physical wheel event can arrive without a preceding motion
+            // event after a resize. Reject letterbox coordinates before clipping.
+            if (ev->wheel.windowID) {
+                float lx = ev->wheel.mouse_x, ly = ev->wheel.mouse_y;
+                logicalPosition(lx, ly);
+                if (lx < 0 || ly < 0 || lx >= g_in.logicalW || ly >= g_in.logicalH) break;
+                x = int(lx + .5f);
+                y = int(ly + .5f);
+            }
+            zoomHandler(std::exp2(std::clamp(steps, -12.f, 12.f) / 6.), x, y);
+        }
+        break;
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+    case SDL_EVENT_PINCH_UPDATE:
+        if (zoomHandler && ev->pinch.scale > 0)
+            zoomHandler(ev->pinch.scale, g_in.mouseX, g_in.mouseY);
+        break;
+#endif
     case SDL_EVENT_MOUSE_MOTION:
         updateMouseLogicalPos(ev->motion.x, ev->motion.y);
         pushMousePacket(0x200u);
@@ -404,6 +436,12 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
         bool hasAlt = (ev->key.mod & SDL_KMOD_ALT) != 0;
         if ((ev->key.mod & SDL_KMOD_CTRL) && (ev->key.mod & SDL_KMOD_SHIFT)) {
             auto code = ev->key.scancode;
+            if (zoomHandler && (code == SDL_SCANCODE_MINUS || code == SDL_SCANCODE_EQUALS ||
+                                code == SDL_SCANCODE_0)) {
+                const double factor = code == SDL_SCANCODE_0 ? 0 :
+                    std::exp2((code == SDL_SCANCODE_MINUS ? -1. : 1.) / 6.);
+                if (zoomHandler(factor, 224, 256)) break;
+            }
             if (code == SDL_SCANCODE_F7 || code == SDL_SCANCODE_F8 || code == SDL_SCANCODE_F9) {
                 if (!ev->key.repeat) {
                     if (code == SDL_SCANCODE_F9) display::capture("display.png");
@@ -566,6 +604,24 @@ void dr_sdl_input_run_script_for_frame(unsigned tick, unsigned flip) {
                 pushKeyEvent(dik, sdlKeyToAscii(kc, false));
                 g_in.keyRawState[dik] = 0;
             }
+        } else if (act.op == "wheel") {
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_WHEEL;
+            event.wheel.y = std::strtof(act.arg.c_str(), nullptr);
+            dr_sdl_input_process_event(&event);
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+        } else if (act.op == "pinch") {
+            SDL_Event event{};
+            event.type = SDL_EVENT_PINCH_UPDATE;
+            event.pinch.scale = std::strtof(act.arg.c_str(), nullptr);
+            dr_sdl_input_process_event(&event);
+#endif
+        } else if (act.op == "zoomreset") {
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.mod = SDL_KMOD_CTRL | SDL_KMOD_SHIFT;
+            event.key.scancode = SDL_SCANCODE_0;
+            dr_sdl_input_process_event(&event);
         } else if (act.op == "present") {
             display::capture(act.arg);
         } else if (act.op == "shot") {

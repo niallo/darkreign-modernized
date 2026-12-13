@@ -1,5 +1,9 @@
+#include "battle_camera.h"
+#include "terrain_cache.h"
+#include <algorithm>
 #include <stdlib.h>
 #include "graph_blit.h"
+#include "graph_fill.h"
 
 struct MapHvaEntry {
     int slot;
@@ -26,7 +30,6 @@ extern int g_mapHvaRate;
 extern int g_mapHvaEnabled;
 
 extern MapHvaEntry g_mapHvaEntries[];
-extern unsigned char g_mapViewTileFlags[20 * 20];
 extern int g_mapIdLookup[400];
 extern int g_mapHvaOrder[400];
 
@@ -83,18 +86,19 @@ extern "C" void __fastcall provisional_sub_3dee0() {
 
     if (g_mapViewMode) {
         g_mapViewRedraw = 0;
+        const int span = BattleSpan();
         int refined = 0;
         int checked = 0;
-        while (refined < 80 && checked < 400) {
+        while (span == BattleSize && refined < 80 && checked < 400) {
             int slot = g_mapHvaOrder[g_mapHvaState];
             int dx = slot % 20;
             int dy = slot / 20;
             int x = g_mapViewLeft + dx;
             int y = g_mapViewTop + dy;
-            int col = x % 20;
-            int row = y % 20;
+            int col = x % TerrainCache::Side;
+            int row = y % TerrainCache::Side;
             if (dx < g_mapViewColumns && dy < g_mapViewRows &&
-                (g_mapViewTileFlags[row * 20 + col] & 0x7f) > 0) {
+                (g_mapViewTileFlags[TerrainCache::slot(x, y)] & 0x7f) > 0) {
                 MapView_RenderTile(x, y, col, row, 0);
                 ++refined;
             }
@@ -105,33 +109,32 @@ extern "C" void __fastcall provisional_sub_3dee0() {
             ++checked;
         }
 
-        int srcX = (g_mapViewTileX % 20) * 24 + g_mapViewRemainderX;
-        int srcXEnd = srcX + 456 < 480 ? srcX + 456 : 480;
-        int wrapW = srcX + 456 - srcXEnd;
-        if (wrapW <= 0) {
-            wrapW = 0;
-        }
+        // Up to four contiguous blits when the world crosses the ring seams.
+        constexpr int side = TerrainCache::Side;
+        const int srcX = (g_mapViewTileX % side) * TerrainCache::Tile + g_mapViewRemainderX;
+        const int srcY = (g_mapViewTileY % side) * TerrainCache::Tile + g_mapViewRemainderY;
+        const int width = std::min(span, g_mapViewColumns * TerrainCache::Tile - g_mapViewRemainderX);
+        const int height = std::min(span, g_mapViewRows * TerrainCache::Tile - g_mapViewRemainderY);
+        const int w1 = std::min(width, TerrainCache::Pixels - srcX);
+        const int h1 = std::min(height, TerrainCache::Pixels - srcY);
+        const int wrapW = width - w1;
+        const int wrapH = height - h1;
+        const int dstY2 = h1 + 32;
 
-        int srcY = (g_mapViewTileY % 20) * 24 + g_mapViewRemainderY;
-        int srcYEnd = srcY + 456 < 480 ? srcY + 456 : 480;
-        int wrapH = srcY + 456 - srcYEnd;
-        if (wrapH <= 0) {
-            wrapH = 0;
-        }
+        // On tiny custom maps even the classic camera may not fit. Keep
+        // uncovered pixels black also when the player has disabled fog.
+        if (width < span || height < span)
+            Graph_FillBitmap(Graph_GetDrawBitmap(), g_graphWorldClip, g_graphActiveDirtyGrid, 0);
 
-        int w1 = srcXEnd - srcX;
-        int h1 = srcYEnd - srcY;
-        int dstY2 = h1 + 32;
-
-        if (srcXEnd > srcX && srcY < srcYEnd) {
+        if (w1 > 0 && h1 > 0) {
             Graph_BlitBitmap(Graph_GetDrawBitmap(), g_graphWorldClip, g_graphActiveDirtyGrid,
                 0, 32, &g_terrainBitmap, srcX, srcY, w1, h1);
         }
-        if (wrapW > 0 && srcY < srcYEnd) {
+        if (wrapW > 0 && h1 > 0) {
             Graph_BlitBitmap(Graph_GetDrawBitmap(), g_graphWorldClip, g_graphActiveDirtyGrid,
                 w1, 32, &g_terrainBitmap, 0, srcY, wrapW, h1);
         }
-        if (srcXEnd > srcX && wrapH > 0) {
+        if (w1 > 0 && wrapH > 0) {
             Graph_BlitBitmap(Graph_GetDrawBitmap(), g_graphWorldClip, g_graphActiveDirtyGrid,
                 0, dstY2, &g_terrainBitmap, srcX, 0, w1, wrapH);
         }

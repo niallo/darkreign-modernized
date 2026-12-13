@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 #include "retail_strings.h"
 
 extern "C" {
@@ -11,11 +12,11 @@ extern short g_igiMouseTileX;
 extern short g_igiMouseTileY;
 extern void* provisional_mouse_unit_346f70;
 extern void* provisional_mouse_building_346f74;
-extern int g_igiMode3HoverTarget;
+extern void *g_igiMode3HoverTarget;
 extern int g_igiMouseX;
 extern int g_igiMouseY;
-extern int g_mapViewTileX;
-extern int g_mapViewTileY;
+extern int g_mapViewX;
+extern int g_mapViewY;
 extern int g_mapWidth;
 extern int g_mapHeight;
 extern const char* g_reportFile;
@@ -70,7 +71,7 @@ extern "C" void __fastcall Igidisp_UpdateCursor(void)
         int actionMode = IgiEvent_ResolveAction(
             provisional_mouse_unit_346f70,
             provisional_mouse_building_346f74,
-            g_igiMode3HoverTarget,
+            g_igiMode3HoverTarget != nullptr,
             g_igiMouseTileX,
             g_igiMouseTileY,
             modifiers);
@@ -226,13 +227,13 @@ extern "C" void __fastcall Igidisp_UpdateCursor(void)
 
     if (Mouse_IsCursorVisible() != 0) {
         if (g_igiMouseX <= 0) {
-            cursor = (g_mapViewTileX > 0) ? 0x29 : 0x31;
+            cursor = (g_mapViewX > 0) ? 0x29 : 0x31;
         } else if (g_igiMouseX >= 639) {
-            cursor = (g_mapViewTileX + 20 < g_mapWidth) ? 0x2a : 0x32;
+            cursor = (g_mapViewX + BattleSpan() < g_mapWidth * 24) ? 0x2a : 0x32;
         }
 
         if (g_igiMouseY <= 0) {
-            if (g_mapViewTileY <= 0) {
+            if (g_mapViewY <= 0) {
                 cursor = 0x33;
             } else if (cursor == 0x29) {
                 cursor = 0x2d;
@@ -242,7 +243,7 @@ extern "C" void __fastcall Igidisp_UpdateCursor(void)
                 cursor = 0x2b;
             }
         } else if (g_igiMouseY >= 479) {
-            if (g_mapViewTileY + 20 >= g_mapHeight) {
+            if (g_mapViewY + BattleSpan() >= g_mapHeight * 24) {
                 cursor = 0x34;
             } else if (cursor == 0x29) {
                 cursor = 0x2f;

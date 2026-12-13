@@ -4,18 +4,20 @@
 // and pass-through call to @Fog_BuildViewportMasks@4 (RVA 0x19600):
 // void __fastcall Fog_DrawViewport(int team).
 //
-// Updates the 20x20 viewport fog tile masks via Fog_BuildViewportMasks(team),
-// stitches each row of 20 RLE-encoded 24x24 fog tiles into the 24x481-byte
+// Builds viewport masks and stitches each row of RLE-encoded 24x24 tiles
+// into the shared strip (20 tiles at retail scale). As before, it uses the
 // scratch strip buffer g_fogRowBuffer (RVA 0x33f8a0), terminates each scanline
 // with the 0xc0 end-of-line marker, and draws each 24-pixel-tall strip through
 // Graph_DrawFogBuffer.
 
+#include "battle_camera.h"
+#include "terrain_cache.h"
 #include "graph_draw.h"
 
-static const int FOG_VIEWPORT_TILES_X = 20;
-static const int FOG_VIEWPORT_TILES_Y = 20;
+static const int FOG_VIEWPORT_TILES_X = TerrainCache::Side;
+static const int FOG_VIEWPORT_TILES_Y = TerrainCache::Side;
 static const int FOG_TILE_PIXELS = 24;
-static const int FOG_ROW_BUFFER_STRIDE = FOG_VIEWPORT_TILES_X * FOG_TILE_PIXELS + 1; // 481 (0x1e1)
+static const int FOG_ROW_BUFFER_STRIDE = FOG_VIEWPORT_TILES_X * FOG_TILE_PIXELS + 1;
 static const int FOG_HUD_TOP_OFFSET = 32;
 static const unsigned char FOG_RLE_EOL_MARKER = 0xc0;
 
@@ -31,6 +33,8 @@ extern unsigned char g_fogTileMask[FOG_VIEWPORT_TILES_Y][FOG_VIEWPORT_TILES_X]; 
 unsigned char g_fogRowBuffer[FOG_TILE_PIXELS][FOG_ROW_BUFFER_STRIDE] = {};  // RVA 0x33f8a0
 extern unsigned char *fogtiles[][81];                                         // RVA 0x3427d0
 
+int __fastcall SearchViewport_GetRows();
+int __fastcall SearchViewport_GetColumns();
 void __fastcall Fog_BuildViewportMasks(int team);                             // RVA 0x19600
 void __fastcall Graph_DrawFogBuffer(GraphBitmap *bitmap, const GraphClipRect *clip,
                                     GraphDirtyGrid *grid, int x, int y,
@@ -47,17 +51,23 @@ void __fastcall Fog_DrawViewport(int team) {
 
     Fog_BuildViewportMasks(team);
 
+    const int rows = SearchViewport_GetRows();
+    const int columns = SearchViewport_GetColumns();
+    const int extent = TerrainCache::viewTiles(BattleSpan());
     unsigned char *rowPtrs[FOG_TILE_PIXELS];
     int tileRow;
     int tileCol;
     int line;
-    for (tileRow = 0; tileRow < FOG_VIEWPORT_TILES_Y; tileRow++) {
+    for (tileRow = 0; tileRow < extent; tileRow++) {
         for (line = 0; line < FOG_TILE_PIXELS; line++) {
             rowPtrs[line] = g_fogRowBuffer[line];
         }
 
-        for (tileCol = 0; tileCol < FOG_VIEWPORT_TILES_X; tileCol++) {
-            unsigned char *src = fogtiles[0][g_fogTileMask[tileRow][tileCol]];
+        for (tileCol = 0; tileCol < extent; tileCol++) {
+            // Off-map padding must be opaque. The strip decoder consumes the
+            // clipped width, so a short row may otherwise read past EOL.
+            const int mask = tileRow < rows && tileCol < columns ? g_fogTileMask[tileRow][tileCol] : 80;
+            const unsigned char *src = fogtiles[0][mask];
             for (line = 0; line < FOG_TILE_PIXELS; line++) {
                 unsigned char *dst = rowPtrs[line];
                 for (;;) {

@@ -3,6 +3,7 @@
 #include "pending_event.h"
 #include "sdl_video.h"
 #include "presentation.h"
+#include "battle_camera.h"
 #include "temp_dir.h"
 #include <fstream>
 #include <cmath>
@@ -64,6 +65,9 @@ void dr_gameplay_test_on_tick(unsigned) {}
 
 extern "C" int Video_Initialize(void *, int, int, int, int);
 extern "C" void Video_Shutdown(void *);
+extern "C" Uint8 *Engine_GetBackBufferPixels();
+extern "C" int Engine_PrepareFlip();
+extern "C" int Engine_Flip();
 
 static void testSettings() {
     using namespace display;
@@ -193,17 +197,28 @@ static void benchmark() {
     for (size_t i = 0; i < pixels.size(); ++i)
         pixels[i] = 0xff000000u | Uint32(i * 2654435761u);
     Presentation pipeline;
-    for (int i = 0; i < 4; ++i) {
+    std::vector<Uint8> map(BattleMaxSpan * BattleMaxSpan);
+    Uint32 palette[256];
+    for (int i = 0; i < 256; ++i) palette[i] = 0xff000000u | i * 0x10101u;
+    for (size_t i = 0; i < map.size(); ++i) map[i] = Uint8(i * 73);
+    for (int i = 0; i < 7; ++i) {
         Settings s;
         s.scale = i == 0 ? Scale::Classic : Scale::Sharp;
-        if (i >= 2) s.preset(CRT::Classic);
-        if (i == 3) s.curve = .6f;
+        if (i == 2 || i == 3 || i == 6) s.preset(CRT::Classic);
+        if (i == 3 || i == 6) s.curve = .6f;
         apply(s);
+        WorldLayer layer;
+        if (i >= 4) {
+            layer = {map.data(), palette, BattleMaxSpan, i == 4 ? 896 : BattleMaxSpan};
+            for (int y = 32; y < 480; ++y)
+                for (int x = 0; x < BattleSize; ++x)
+                    pixels[y * 640 + x] &= 0xffffffu;
+        }
         Uint64 start = 0;
         for (int f = -10; f < 120; ++f) {
             if (!f) start = SDL_GetTicksNS();
             assert(SDL_UpdateTexture(t, nullptr, pixels.data(), 640 * 4));
-            pipeline.present(r, t, 640, 480);
+            pipeline.present(r, t, 640, 480, layer);
             if (f == -1 || f == 119) {
                 auto surface = SDL_RenderReadPixels(r, nullptr);
                 assert(surface);
@@ -211,8 +226,9 @@ static void benchmark() {
             }
             assert(SDL_FlushRenderer(r));
         }
-        std::printf("%s %s CRT %s curve %.1f: %.3f ms/frame\n", SDL_GetRendererName(r),
+        std::printf("%s %s CRT %s curve %.1f span %d: %.3f ms/frame\n", SDL_GetRendererName(r),
                     scaleNames[int(pipeline.effective)], crtNames[int(s.crt)], pipeline.curve,
+                    layer.pixels ? layer.span : BattleSize,
                     double(SDL_GetTicksNS() - start) / 120e6);
         assert(pipeline.effective == s.scale && pipeline.curve == s.curve);
     }
@@ -263,6 +279,122 @@ static void testPresentation(SDL_Window *window) {
     SDL_DestroyTexture(t);
 }
 
+// Exercise the complete upload and physical screenshot path. Every logical
+// battlefield pixel contains four distinct native samples at 2x density.
+static void testWorldCapture(int density) {
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+    using namespace display;
+    TempDir dir;
+    auto previous = std::filesystem::current_path();
+    std::filesystem::current_path(dir.path());
+    auto frame = Engine_GetBackBufferPixels();
+    std::fill_n(frame, 640 * 480, 70);
+    auto fallback = frame + 32 * 640;
+    std::vector<Uint8> native(BattleMaxSpan * BattleMaxSpan);
+    for (int y = 0; y < BattleMaxSpan; ++y)
+        for (int x = 0; x < BattleMaxSpan; ++x)
+            native[y * BattleMaxSpan + x] = (x + y) % 2 ? 240 : 16;
+    beginPreview();
+    for (int span : {896, 673, BattleMaxSpan, 449, BattleSize}) {
+        Settings settings;
+        if (span == 673) {
+            settings.scale = Scale::Sharp;
+            settings.preset(CRT::Classic);
+            settings.curve = .3f;
+        }
+        apply(settings);
+        fallback[40] = 70;
+        dr_sdl_video_world(native.data(), BattleMaxSpan, span, fallback, 640);
+        fallback[40] = 190; // HUD mark painted after the scaling pass
+        Uint8 cursor[32 * 32] = {70}; // identical to fallback, still opaque
+        dr_sdl_video_world_cursor(cursor, 32, 20, 32);
+        dr_sdl_video_world_panel(60, 32, 96, 56);
+        capture("world.png");
+        Engine_PrepareFlip();
+        Engine_Flip();
+        auto shot = SDL_LoadPNG("world.png");
+        assert(shot && shot->w == 640 * density && shot->h == 480 * density);
+        auto value = [&](int x, int y) {
+            Uint8 r, g, b, a;
+            assert(SDL_ReadSurfacePixel(shot, x, y, &r, &g, &b, &a));
+            return int(g);
+        };
+        if (span == 673) {
+            // The CRT and curvature passes must include the native layer.
+            int high = 0;
+            for (int x = 300 * density; x < 330 * density; ++x)
+                high = std::max(high, value(x, 240 * density));
+            assert(high > 95);
+        } else {
+            int y = 32 * density;
+            assert(value(20 * density, y) == 70 && value(40 * density, y) == 190);
+            assert(value(65 * density, y) == 70);
+            assert(value(BattleSize * density, y) == 70 && value(0, y - 1) == 70);
+            if (span == BattleSize)
+                assert(value(0, y) == 70);
+            else if (span == 449) {
+                if (density == 3) {
+                    // The nearest integer prescale keeps edge pixels sharp.
+                    assert(value(2, y) < 65 && value(3, y) > 190);
+                    assert(value(BattleSize * density - 1, y) == 16);
+                }
+            } else if (density == 2 && span == 896)
+                assert(value(0, y) == 16 && value(1, y) == 240 && value(0, y + 1) == 240);
+            else if (density == 1)
+                assert(std::abs(value(100, y + 20) - 128) <= 2);
+        }
+        SDL_DestroySurface(shot);
+    }
+    endPreview(false);
+    std::filesystem::current_path(previous);
+#endif
+}
+
+// Opt-in real renderer test. Keep the window hidden so this can run on a
+// developer's desktop without focus changes or switching macOS Spaces.
+static void testZoomPresentation() {
+    TempDir profile;
+    display::init(profile.path(), false);
+    SDL_setenv_unsafe("DR_CAPTURE_SIZE", "640x480", 1);
+    dr_sdl_video_configure(1, 0, nullptr);
+    Video_Initialize(nullptr, 640, 480, 8, 0);
+    int count = 0;
+    auto windows = SDL_GetWindows(&count);
+    assert(windows && count == 1);
+    auto window = windows[0];
+    SDL_free(windows);
+    auto renderer = SDL_GetRenderer(window);
+    assert(renderer && (SDL_GetWindowFlags(window) & SDL_WINDOW_HIDDEN));
+    std::printf("Zoom presentation on %s / %s\n", SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer));
+    auto resize = [&](int w, int h) {
+        assert(SDL_SetWindowSize(window, w, h));
+        assert(SDL_SyncWindow(window));
+        dr_sdl_video_on_window_resized();
+    };
+    for (int density : {1, 2, 3, 1}) {
+        resize(640 * density, 480 * density);
+        testWorldCapture(density);
+    }
+    resize(1920, 1080);
+    testPresentation(window);
+    testModes(window);
+    resize(1280, 960);
+    for (int expected : {1, 0}) {
+        assert(dr_sdl_video_toggle_fullscreen() == expected);
+        assert(SDL_SyncWindow(window));
+        dr_sdl_video_on_window_resized();
+        auto flags = SDL_GetWindowFlags(window);
+        assert(flags & SDL_WINDOW_HIDDEN);
+        assert(!!(flags & SDL_WINDOW_FULLSCREEN) == expected);
+        assert(SDL_GetRenderer(window) == renderer);
+        testModes(window);
+        testWorldCapture(2);
+    }
+    Video_Shutdown(nullptr);
+    SDL_unsetenv_unsafe("DR_CAPTURE_SIZE");
+    SDL_Quit();
+}
+
 // Exercise SDL's actual letterbox viewport and game input conversion.
 static void testMapping() {
     dr_sdl_video_configure(1, 0, nullptr);
@@ -291,7 +423,9 @@ static void testMapping() {
         assert(mx == expectedX && my == expectedY);
     };
     check(320, 240, 320, 240);
+    testWorldCapture(1);
     resize(1280, 960);
+    testWorldCapture(2);
     check(640, 480, 320, 240);
     check(1279, 959, 639, 479);
     resize(1920, 1080);
@@ -299,6 +433,50 @@ static void testMapping() {
     check(100, 540, 0, 240);
     check(1850, 540, 639, 240);
     check(600, 270, 160, 120);
+
+    static double factor;
+    static int anchorX, anchorY;
+    dr_sdl_input_set_zoom_handler([](double scale, int x, int y) {
+        factor = scale;
+        anchorX = x;
+        anchorY = y;
+        return true;
+    });
+    SDL_Event wheel{};
+    wheel.type = SDL_EVENT_MOUSE_WHEEL;
+    wheel.wheel.windowID = SDL_GetWindowID(window);
+    wheel.wheel.mouse_x = 100;
+    wheel.wheel.mouse_y = 540;
+    wheel.wheel.y = -6;
+    dr_sdl_input_process_event(&wheel);
+    assert(factor == 0);
+    wheel.wheel.mouse_x = 960;
+    dr_sdl_input_process_event(&wheel);
+    assert(factor == .5 && anchorX == 320 && anchorY == 240);
+    wheel.wheel.direction = SDL_MOUSEWHEEL_FLIPPED;
+    dr_sdl_input_process_event(&wheel);
+    assert(factor == 2);
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+    SDL_Event pinch{};
+    pinch.type = SDL_EVENT_PINCH_UPDATE;
+    pinch.pinch.scale = .875f;
+    dr_sdl_input_process_event(&pinch);
+    assert(factor == .875 && anchorX == 160 && anchorY == 120);
+#endif
+    Key_ClearEvents();
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.mod = SDL_KMOD_CTRL | SDL_KMOD_SHIFT;
+    for (auto code : {SDL_SCANCODE_MINUS, SDL_SCANCODE_EQUALS, SDL_SCANCODE_0}) {
+        key.key.scancode = code;
+        dr_sdl_input_process_event(&key);
+        assert(anchorX == 224 && anchorY == 256);
+        assert(code == SDL_SCANCODE_0 ? factor == 0 :
+               code == SDL_SCANCODE_MINUS ? factor > 0 && factor < 1 : factor > 1);
+    }
+    unsigned char packet[16]{};
+    assert(!Key_PeekEvent(packet));
+    dr_sdl_input_set_zoom_handler(nullptr);
     testModes(window);
     testPresentation(window);
     resize(640, 800);
@@ -494,6 +672,10 @@ static void testDisplay(bool focusTest) {
 }
 
 int main(int argc, char **argv) {
+    if (argc == 2 && std::strcmp(argv[1], "--zoom-presentation") == 0) {
+        testZoomPresentation();
+        return 0;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--presentation") == 0) {
         testDensities();
         testDisplay(false);

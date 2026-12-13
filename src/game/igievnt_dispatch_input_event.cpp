@@ -1,4 +1,6 @@
+#include "battle_interaction.h"
 #include "pending_event.h"
+#include "trail.h"
 // GOG 2.1.0.46 DKREIGN.EXE RVA [0xbfba0, 0xbfdcd) (557 bytes).
 // Provisional symbol: provisional_sub_bfba0 (semantic: IgiEvnt_DispatchInputEvent).
 // Source unit: Igievnt.c (in-game interface input event dispatch).
@@ -9,10 +11,6 @@
 //   - 12 unbound symbols (7 callees, 5 globals) declared with semantic names for binding review.
 
 extern "C" {
-// Bound callees (config/bindings.json)
-unsigned short __fastcall MapView_ScreenToWorldX(int screenX); // RVA 0x28aa0 (screen X -> clamped world pixel X)
-unsigned short __fastcall MapView_ScreenToWorldY(int screenY); // RVA 0x28ad0 (screen Y -> clamped world pixel Y)
-
 // Unbound callees (recorded in missing_bindings)
 void *__fastcall MapView_FindUnitAtPixel(int pixelX, int pixelY);     // RVA 0x28bb0
 void *__fastcall MapView_FindBuildingAtPixel(int pixelX, int pixelY); // RVA 0x28c80
@@ -40,7 +38,9 @@ extern void *igi_346fe0;          // RVA 0x346fe0 (hovered building pointer)
 extern int igi_346fe4;            // RVA 0x346fe4 (hovered mode-3 target)
 
 // Unbound globals (recorded in missing_bindings)
-extern int g_igiMode3HoverTarget;          // RVA 0x346f78
+extern TrailList g_igiPendingTrail;
+extern TrailList *g_igiSelectedTrail;
+TrailWaypoint *__fastcall provisional_Trail_c_routine_at_0x56f40(TrailList *, int, int);
 extern unsigned char g_igiEventKeyChar;    // RVA 0x346fc4
 extern int g_igiEventKeyCode;              // RVA 0x346fc8
 extern int g_igiEventZone;                 // RVA 0x346fd0
@@ -80,28 +80,16 @@ extern "C" void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *event)
         igi_346fdc = MapView_FindUnitAtPixel(worldPixelX, worldPixelY);
         igi_346fe0 = MapView_FindBuildingAtPixel(worldPixelX, worldPixelY);
 
-        int tileX = (unsigned short)((worldPixelX + 12) / 24);
-        if (tileX >= g_mapWidth - 1) {
-            tileX = g_mapWidth - 1;
-        }
-        if (tileX <= 1) {
-            tileX = 1;
-        }
-        igi_346fd8 = (unsigned short)tileX;
-
-        int tileY = (unsigned short)((worldPixelY + 12) / 24);
-        if (tileY >= g_mapHeight - 1) {
-            tileY = g_mapHeight - 1;
-        }
-        if (tileY <= 1) {
-            tileY = 1;
-        }
         igi_346fd4 = worldPixelX;
         igi_346fd6 = worldPixelY;
-        igi_346fda = (unsigned short)tileY;
+        igi_346fd8 = BattleOrderTile(worldPixelX, g_mapWidth);
+        igi_346fda = BattleOrderTile(worldPixelY, g_mapHeight);
 
         if (g_igiOrderMode == 3) {
-            igi_346fe4 = g_igiMode3HoverTarget;
+            // The animated camera or pointer may have moved since the last
+            // hover pass. Resolve the event tile before choosing drag vs add.
+            TrailList *trail = g_igiPendingTrail.head ? &g_igiPendingTrail : g_igiSelectedTrail;
+            igi_346fe4 = trail && provisional_Trail_c_routine_at_0x56f40(trail, igi_346fd8, igi_346fda);
         }
         break;
     }

@@ -11,6 +11,7 @@
 // 640-byte-stride 8-bit destination buffer, clipping each sample to
 // [0, 255] x [0, 255] and blending via g_paletteShadeBytes (RVA 0x36c000).
 
+#include "graph_draw.h"
 extern "C" {
 extern unsigned char g_paletteShadeBytes[]; // RVA 0x36c000 (SLIB_DAT)
 
@@ -26,6 +27,7 @@ void __cdecl Vortex_BlitRotated(
     int xMin,
     int xMax)
 {
+    const int pitch = Graph_GetDrawBitmap()->width;
     int rowCount = yMax - yMin;
     int colCount = xMax - xMin;
 
@@ -55,7 +57,7 @@ void __cdecl Vortex_BlitRotated(
             col--;
         } while (col != 0);
 
-        dst += 640 - xMax;
+        dst += pitch - xMax;
         uStart -= dv;
         vStart += du;
         rowCount--;

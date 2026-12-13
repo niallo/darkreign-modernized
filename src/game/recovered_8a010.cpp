@@ -29,7 +29,7 @@ int __fastcall Random_NextLevelSeeded(int max);
 void __fastcall Unit_MoveTo(SquadMember *unit, int x, int y);
 
 extern AiTeamSfView **creditTeams;
-extern void *g_aiSpecialForcesActive;
+extern int g_aiSpecialForcesActive;
 AiSpecialForces *g_aiCurrentSpecialForce = {};
 extern int g_aiSpecialForceIterIndex;
 extern int g_mapWidth;

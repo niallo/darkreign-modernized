@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // GOG 2.1.0.46 decoded DKREIGN.EXE (SHA-256 c4f5c28eca952293c149648393bd97b74aee98b7ff65f929866e06742fed8f90)
 // Retail span: [0x28aa0, 0x28aca) (42 bytes)
 // Semantic symbol: @MapView_ScreenToWorldX@4 (replaces legacy @f_28aa0@4)
@@ -13,7 +14,7 @@ extern int g_mapWidth; // RVA 0x1e5a7c (_g_mapWidth)
 }
 
 extern "C" unsigned short __fastcall MapView_ScreenToWorldX(int screenX) {
-    unsigned short worldX = (unsigned short)(g_mapViewX + screenX);
+    unsigned short worldX = (unsigned short)(g_mapViewX + BattleNativeX(screenX));
     if (worldX >= g_mapWidth * 24) {
         worldX = (unsigned short)(g_mapWidth * 24 - 1);
     }

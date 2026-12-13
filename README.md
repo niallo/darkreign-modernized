@@ -25,6 +25,7 @@ Choose the folder containing both `TACTICS.CFG` and `dark/PACKMAN.CFG`. Keep it 
 
 ## Features
 
+- **[Tactical zoom](docs/display.md#tactical-zoom)** — Roll the wheel or pinch on a Mac trackpad over the battlefield to see up to nine times the original area. The sidebar and cursor stay the same size. Press Ctrl+Shift+0 to return to 100%.
 - **Authentic Gameplay:** Executes the reconstructed original C/C++ simulation, pathfinding, AI, fog-of-war, combat, and mission scripting directly—preserving original gameplay behavior as closely as possible. See [Methodology](docs/methodology.md).
 - **Modern Video (SDL3):** 8-bit palettized framebuffer presented via SDL3 (Metal on macOS, Direct3D 11 on Windows) with aspect-preserved 4:3 HiDPI/Retina letterboxing, [automatic scaling and optional CRT filters](docs/display.md), live window resizing, and fullscreen toggle (`Alt+Enter`, plus `Cmd+Enter` on macOS).
 - **Native Input:** SDL3 mouse and keyboard handling with software cursor compositing and full Redwin shell + in-game interface dispatch.

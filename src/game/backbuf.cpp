@@ -4,6 +4,7 @@
 #include "game_report.h"
 #include "video_present.h"
 #include "video.h"
+#include "sdl_video.h"
 
 extern "C" {
 void *__fastcall Game_Allocate(unsigned size);
@@ -147,6 +148,7 @@ extern "C" void __fastcall BackBuffer_Present() {
         if (saveWidth > 0 && saveHeight > 0)
             Graph_BlitBitmap(&g_backBufferCursorSave, 0, 0, 0, 0, dest, saveX, saveY, saveWidth, saveHeight);
         Graph_BlitTransparent(dest, 0, 0, x, y, cursor, 0, 0, 32, 32);
+        dr_sdl_video_world_cursor(cursor->pixels, cursor->width, x, y);
     }
     BackBuffer_Unlock();
     Engine_PrepareFlip();

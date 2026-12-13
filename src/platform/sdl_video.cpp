@@ -1,5 +1,6 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 #include "sdl_video.h"
+#include "battle_camera.h"
 #include "presentation.h"
 #include "sdl_input.h"
 
@@ -25,6 +26,7 @@ struct PaletteEntryWin {
 struct SdlVideoState {
     bool initialized = false;
     bool headless = false;
+    bool profileFrames = false;
     bool sdlInitialized = false;
     bool shouldQuit = false;
     bool backLocked = false;
@@ -43,12 +45,15 @@ struct SdlVideoState {
 
     std::vector<uint8_t> backBuffer;
     std::vector<uint32_t> rgbaBuffer;
+    display::WorldLayer world;
+    // Low byte = sampled terrain, bit 8 = explicit UI coverage.
+    Uint16 worldSample[BattleSize][BattleSize];
     PaletteEntryWin unscaledPalette[256] = {};
     uint32_t paletteArgb[256] = {};
     bool paletteLoaded = false;
 
     unsigned flipCount = 0;
-    uint64_t lastFlipNs = 0;
+    uint64_t nextFlipNs = 0;
     unsigned screenshotFrame = 0;
     std::string screenshotOutPath;
     bool screenshotSaved = false;
@@ -118,6 +123,19 @@ static void convertBackBufferToRgba() {
     }
     for (size_t i = 0; i < n; ++i) {
         dst[i] = lut[src[i]];
+    }
+    if (!g_vid.world.pixels) return;
+    // Keep the logical screenshot and software fallback RGB intact. Only
+    // the GPU uses alpha, to punch the battlefield out of the UI texture.
+    for (int y = 0; y < BattleSize; ++y) {
+        int row = (32 + y) * g_vid.width;
+        for (int x = 0; x < BattleSize; ++x) {
+            auto &sample = g_vid.worldSample[y][x];
+            if (src[row + x] == sample)
+                dst[row + x] &= 0x00ffffffu;
+            // A subsequent present can move the cursor over a paused frame.
+            sample &= 255;
+        }
     }
 }
 
@@ -238,6 +256,7 @@ static bool writeRgbaPng(const std::string &path, int width, int height, const u
 }
 
 static void destroySdlObjects() {
+    g_vid.world = {};
     screen.reset();
     dr_sdl_input_set_renderer(nullptr, nullptr, g_vid.width, g_vid.height);
     if (g_vid.texture) {
@@ -332,6 +351,8 @@ static void ensureSdlWindowAndTexture(int width, int height, bool fullscreen) {
 
     if (!g_vid.headless) {
         SDL_SetRenderVSync(g_vid.renderer, settings.vsync ? 1 : 0);
+    } else if (g_vid.profileFrames) {
+        SDL_SetRenderVSync(g_vid.renderer, 0);
     }
 
     dr_sdl_video_on_window_resized();
@@ -351,13 +372,44 @@ static void ensureSdlWindowAndTexture(int width, int height, bool fullscreen) {
 
 extern "C" {
 
+void dr_sdl_video_world(const unsigned char *native, int stride, int span,
+                        const unsigned char *fallback, int pitch) {
+    g_vid.world = {};
+    if (g_vid.width != 640 || g_vid.height != 480 || !native || !fallback ||
+        span <= BattleSize || span > BattleMaxSpan || stride < span || pitch < BattleSize)
+        return;
+    g_vid.world = {native, g_vid.paletteArgb, stride, span};
+    for (int y = 0; y < BattleSize; ++y)
+        std::copy_n(fallback + y * pitch, BattleSize, g_vid.worldSample[y]);
+}
+
+void dr_sdl_video_world_cursor(const unsigned char *pixels, int stride, int x, int y) {
+    if (!g_vid.world.pixels) return;
+    for (int sy = std::max(32, y); sy < std::min(32 + BattleSize, y + 32); ++sy)
+        for (int sx = std::max(0, x); sx < std::min(BattleSize, x + 32); ++sx)
+            if (pixels[(sy - y) * stride + sx - x])
+                g_vid.worldSample[sy - 32][sx] |= 256;
+}
+
+void dr_sdl_video_world_panel(int left, int top, int right, int bottom) {
+    if (!g_vid.world.pixels) return;
+    left = std::max(left, 0);
+    right = std::min(right, BattleSize);
+    if (left >= right) return;
+    for (int y = std::max(32, top); y < std::min(bottom, 32 + BattleSize); ++y)
+        for (int x = left; x < right; ++x)
+            g_vid.worldSample[y - 32][x] |= 256;
+}
+
 void dr_sdl_video_movie_area(int width, int height) {
+    g_vid.world = {};
     g_vid.movieWidth = width;
     g_vid.movieHeight = height;
 }
 
 void dr_sdl_video_configure(int headless, unsigned screenshotFrame, const char *screenshotOutPath) {
     g_vid.headless = (headless != 0);
+    g_vid.profileFrames = SDL_getenv("DR_PROFILE_FRAMES") != nullptr;
     g_vid.screenshotFrame = screenshotFrame;
     g_vid.screenshotOutPath = screenshotOutPath ? screenshotOutPath : "";
     g_vid.screenshotSaved = false;
@@ -380,8 +432,9 @@ void dr_sdl_video_capture_now(const char *path) {
     if (!path || !*path || g_vid.rgbaBuffer.empty()) return;
     if (writeRgbaPng(path, g_vid.width, g_vid.height, g_vid.rgbaBuffer.data())) {
         g_vid.screenshotSaved = true;
-        std::fprintf(stderr, "[sdl-video] captured %s (%dx%d, tick=%u, flip=%u)\n",
-                     path, g_vid.width, g_vid.height, g_gameTick, g_vid.flipCount);
+        std::fprintf(stderr, "[sdl-video] captured %s (%dx%d, tick=%u, flip=%u) span=%d\n",
+                     path, g_vid.width, g_vid.height, g_gameTick, g_vid.flipCount,
+                     g_vid.world.pixels ? g_vid.world.span : BattleSize);
     } else {
         std::fprintf(stderr, "[sdl-video] ERROR: failed to capture %s\n", path);
     }
@@ -443,6 +496,7 @@ void dr_platform_poll_events(void) {
 }
 
 int Video_Initialize(void * /*window*/, int width, int height, int depth, int fullscreen) {
+    g_vid.world = {};
     if (width <= 0 || height <= 0) {
         width = 640;
         height = 480;
@@ -587,11 +641,11 @@ void Video_ClearPrimarySurface(void) {
 }
 
 static void presentRgbaToWindow() {
-    if ((!g_vid.headless || !pendingCapture.empty()) && g_vid.renderer && g_vid.texture && !g_vid.rgbaBuffer.empty()) {
+    if ((!g_vid.headless || g_vid.profileFrames || !pendingCapture.empty()) && g_vid.renderer && g_vid.texture && !g_vid.rgbaBuffer.empty()) {
         SDL_UpdateTexture(g_vid.texture, nullptr, g_vid.rgbaBuffer.data(),
                           g_vid.width * static_cast<int>(sizeof(uint32_t)));
         auto r = g_vid.renderer;
-        screen.present(r, g_vid.texture, g_vid.width, g_vid.height);
+        screen.present(r, g_vid.texture, g_vid.width, g_vid.height, g_vid.world);
         if (SDL_GetTicks() < noticeUntil) {
             SDL_FRect box{8, 8, float(16 + notice.size() * 8), 24};
             SDL_SetRenderDrawColor(r, 18, 16, 14, 255);
@@ -671,17 +725,32 @@ int Engine_Flip(void) {
     dr_platform_poll_events();
     dr_sdl_input_run_script_for_frame(g_gameTick, g_vid.flipCount);
 
+    // Measure the entire interval (including simulation and SDL submission).
+    // In a hidden window this enables real presentation without the 60 Hz cap.
+    if (g_vid.profileFrames && g_vid.renderer && g_gameTick) {
+        static Uint64 last;
+        const Uint64 now = SDL_GetTicksNS();
+        if (last) {
+            std::fprintf(stderr, "[frame] %s tick=%u span=%d us=%llu\n",
+                         SDL_GetRendererName(g_vid.renderer), g_gameTick,
+                         g_vid.world.pixels ? g_vid.world.span : BattleSize,
+                         static_cast<unsigned long long>((now - last) / 1000));
+        }
+        last = now;
+    }
+
     if (!g_vid.headless) {
         constexpr uint64_t kTargetFrameNs = 16666667ull; // 60 Hz (DirectDraw DDFLIP_WAIT)
-        uint64_t nowNs = SDL_GetTicksNS();
-        if (g_vid.lastFlipNs != 0) {
-            uint64_t elapsed = nowNs - g_vid.lastFlipNs;
-            if (elapsed < kTargetFrameNs) {
-                SDL_DelayNS(kTargetFrameNs - elapsed);
-                nowNs = SDL_GetTicksNS();
-            }
+        // Advance from the previous deadline. Starting a fresh 16.67 ms
+        // interval after every late wakeup costs ~3 FPS on macOS. Discard
+        // missed deadlines after stalls instead of bursting to catch up.
+        const uint64_t now = SDL_GetTicksNS();
+        if (now < g_vid.nextFlipNs) {
+            SDL_DelayNS(g_vid.nextFlipNs - now);
+            g_vid.nextFlipNs += kTargetFrameNs;
+        } else {
+            g_vid.nextFlipNs = now + kTargetFrameNs;
         }
-        g_vid.lastFlipNs = nowNs;
     }
 
     if (!g_vid.screenshotSaved && !g_vid.screenshotOutPath.empty() &&

@@ -1,3 +1,5 @@
+#include "battle_camera.h"
+#include "battle_interaction.h"
 #include "display_menu.h"
 // LP64 override for src/igi_disp_update_display.cpp (RVA 0x317f0).
 // Widens g_igiCurrentSelection, provisional_mouse_unit_346f70, and
@@ -29,7 +31,7 @@ extern unsigned short g_igiMouseTileY;          // RVA 0x346f6a (_g_igiMouseTile
 extern int g_igiMouseButtonMask;                // RVA 0x346f6c (proposed _g_igiKeyModifiers)
 extern void *provisional_mouse_unit_346f70;     // RVA 0x346f70 (_provisional_mouse_unit_346f70)
 extern void *provisional_mouse_building_346f74; // RVA 0x346f74 (_provisional_mouse_building_346f74)
-extern int g_igiMode3HoverTarget;               // RVA 0x346f78 (_g_igiMode3HoverTarget)
+extern void *g_igiMode3HoverTarget;             // RVA 0x346f78 (_g_igiMode3HoverTarget)
 extern int g_igiActiveZone;                     // RVA 0x346f7c (_g_igiActiveZone)
 extern void *g_igiHoveredEntry;                 // RVA 0x346f80 (_g_igiHoveredEntry)
 extern unsigned char g_igiHoverActive;          // RVA 0x346f84 (_g_igiHoverActive)
@@ -41,11 +43,6 @@ extern int minimapOffsetY;                      // RVA 0x347138 (_minimapOffsetY
 MinimapBounds minimapBounds = {};             // RVA 0x34713c (_minimapBounds)
 extern int g_igiActiveBuildTab;                 // RVA 0x347144 (_g_igiActiveBuildTab)
 extern Slist *g_igiBuildListBoxes[4];            // RVA 0x34714c (_g_igiBuildListBoxes)
-
-extern int g_mapViewX;                            // RVA 0x1d3df0 (_d_1d3df0)
-extern int g_mapViewY;                            // RVA 0x1d3df4 (_d_1d3df4)
-extern int g_mapWidth;                         // RVA 0x1e5a7c (_data_1e5a7c)
-extern int g_mapHeight;                         // RVA 0x1e5a80 (_data_1e5a80)
 
 void __fastcall IgiEvnt_RefreshSelectedUnit(void);              // RVA 0xabd90
 void __fastcall Igievnt_RefreshSelectedBuilding(void);          // RVA 0xac350
@@ -65,6 +62,7 @@ void __fastcall BackBuffer_Present(void);                       // RVA 0x9cd80
 void __fastcall IgiDisp_UpdateDisplay(void) {
     int prevZone;
 
+    BattleUpdate();
     IgiEvnt_RefreshSelectedUnit();
     Igievnt_RefreshSelectedBuilding();
 
@@ -129,33 +127,8 @@ void __fastcall IgiDisp_UpdateDisplay(void) {
         break;
     }
     case 0x25: {
-        unsigned short px = (unsigned short)(g_mapViewX + g_igiMouseX);
-        int maxPx = g_mapWidth * 24;
-        if (maxPx <= (int)px) {
-            px = (unsigned short)(g_mapWidth * 24 - 1);
-        }
-        int tileX = (int)((unsigned short)(((int)px + 12) / 24));
-        if (tileX >= g_mapWidth - 1) {
-            tileX = g_mapWidth - 1;
-        }
-        if (tileX <= 1) {
-            tileX = 1;
-        }
-        g_igiMouseTileX = (unsigned short)tileX;
-
-        unsigned short py = (unsigned short)(g_igiMouseY + g_mapViewY - 32);
-        int maxPy = g_mapHeight * 24;
-        if (maxPy <= (int)py) {
-            py = (unsigned short)(g_mapHeight * 24 - 1);
-        }
-        int tileY = (int)((unsigned short)(((int)py + 12) / 24));
-        if (tileY >= g_mapHeight - 1) {
-            tileY = g_mapHeight - 1;
-        }
-        if (tileY <= 1) {
-            tileY = 1;
-        }
-        g_igiMouseTileY = (unsigned short)tileY;
+        g_igiMouseTileX = BattleOrderTile(MapView_ScreenToWorldX(g_igiMouseX), g_mapWidth);
+        g_igiMouseTileY = BattleOrderTile(MapView_ScreenToWorldY(g_igiMouseY), g_mapHeight);
         break;
     }
     case 0x2c:

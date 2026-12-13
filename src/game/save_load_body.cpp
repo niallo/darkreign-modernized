@@ -1,4 +1,5 @@
 #include "save_orders.h"
+#include "battle_interaction.h"
 // LP64 override for src/save_load_body.cpp (Save_LoadBody).
 // Reads and CRC-verifies the LP64 game-state snapshot written by
 // save_8ee60.cpp, restores live game state onto the reloaded
@@ -214,7 +215,10 @@ int __fastcall Save_LoadBody(void *in, bool validateOnly) {
         }
     }
 
-    MapView_JumpToPosition(hdr.mapViewX, hdr.mapViewY);
+    const int offset = BattleCenterOffset();
+    MapView_JumpToPosition(hdr.mapViewX > offset ? hdr.mapViewX - offset : 0,
+                           hdr.mapViewY > offset ? hdr.mapViewY - offset : 0);
+    IgiMinimap_KeepViewportVisible();
     g_saveFlags |= 2u;
     MapView_InvalidateTileRect(0, 0, g_mapWidth - 1, g_mapHeight - 1);
     Igievnt_RebuildUnitGroups();

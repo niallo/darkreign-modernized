@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 #include <stdio.h>
 #include <string.h>
 #include "building_id.h"
@@ -213,6 +214,8 @@ void __fastcall Igidisp_DrawBuildingOverlay(Building *b, unsigned char highlight
 int __fastcall Unit_GetTransportPassengerCount(UnitView *u);
 }
 
+extern "C" int __fastcall Igievnt_HasSingleSelectedUnit();
+
 extern "C" void __fastcall provisional_sub_2ea60(UnitView *u, unsigned char highlight) {
     Building *building = BuildId_Get(&u->buildId);
     if (building) {
@@ -228,10 +231,10 @@ extern "C" void __fastcall provisional_sub_2ea60(UnitView *u, unsigned char high
     int ty1 = u->tileY;
     int tx2 = u->tileX2;
     int ty2 = u->tileY2;
-    if ((tx1 < g_mapViewTileX || tx1 > g_mapViewTileX + 19 ||
-         ty1 < g_mapViewTileY || ty1 > g_mapViewTileY + 19) &&
-        (tx2 < g_mapViewTileX || tx2 > g_mapViewTileX + 19 ||
-         ty2 < g_mapViewTileY || ty2 > g_mapViewTileY + 19)) {
+    if ((tx1 < g_mapViewTileX || tx1 > g_mapViewTileX + BattleTiles() ||
+         ty1 < g_mapViewTileY || ty1 > g_mapViewTileY + BattleTiles()) &&
+        (tx2 < g_mapViewTileX || tx2 > g_mapViewTileX + BattleTiles() ||
+         ty2 < g_mapViewTileY || ty2 > g_mapViewTileY + BattleTiles())) {
         return;
     }
 
@@ -288,6 +291,37 @@ extern "C" void __fastcall provisional_sub_2ea60(UnitView *u, unsigned char high
     igidisp_boxHeight_21760c = sprHeight + 4;
     igidisp_barHalfWidth_2180a8 = (halfW / 3) * 2;
 
+    int healthColor;
+    if (u->field_10c) {
+        healthColor = 27;
+    } else if (type->maxHealth > 0 &&
+               (g_healthLevelMedium * type->maxHealth) / 100 >= u->health) {
+        if ((g_healthLevelLow * type->maxHealth) / 100 < u->health) {
+            healthColor = 24;
+        } else {
+            healthColor = 22;
+        }
+    } else {
+        healthColor = 25;
+    }
+
+    // At distant scales a group can have only eight screen pixels per
+    // unit. Use a compact life bar and two selection ticks for each member.
+    // Hovering or selecting a single unit still shows its full status.
+    if (BattleSpan() >= 672 && !highlight && !Igievnt_HasSingleSelectedUnit()) {
+        const int cx = BattleScreenX(igidisp_centerX_2180b4);
+        const int top = BattleScreenY(igidisp_topY_217d98);
+        const int radius = (24 * BattleSize / BattleSpan() - 1) / 2;
+        Igidisp_DrawHorizontalBar(cx - radius, top, 2 * radius + 1, 3, u->health,
+                                  type->maxHealth, 1, healthColor, g_graphWorldClip);
+        for (int side = -1; side <= 1; side += 2)
+            Graph_FillBitmapRect(Graph_GetDrawBitmap(), g_graphWorldClip, 0,
+                                 cx + side * radius, top + 3, 1, 2, igidisp_boxColor_217608);
+        return;
+    }
+
+    BattleSelectionBox(igidisp_centerX_2180b4, igidisp_topY_217d98, igidisp_halfWidth_2180b0,
+                       igidisp_boxHeight_21760c, igidisp_barHalfWidth_2180a8);
     if (highlight && igidisp_flag_343d91) {
         sprintf(igidisp_textBuf_217500, igidisp_fmtName_1d12e0, type->symbol);
         int textY = igidisp_topY_217d98 - 14;
@@ -347,20 +381,6 @@ extern "C" void __fastcall provisional_sub_2ea60(UnitView *u, unsigned char high
                    igidisp_centerX_2180b4 + igidisp_halfWidth_2180b0,
                    igidisp_topY_217d98 + igidisp_boxHeight_21760c - 5,
                    igidisp_boxColor_217608);
-
-    int healthColor;
-    if (u->field_10c) {
-        healthColor = 27;
-    } else if (type->maxHealth > 0 &&
-               (g_healthLevelMedium * type->maxHealth) / 100 >= u->health) {
-        if ((g_healthLevelLow * type->maxHealth) / 100 < u->health) {
-            healthColor = 24;
-        } else {
-            healthColor = 22;
-        }
-    } else {
-        healthColor = 25;
-    }
 
     Igidisp_DrawHorizontalBar(
         igidisp_centerX_2180b4 - igidisp_barHalfWidth_2180a8,

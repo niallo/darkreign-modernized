@@ -39,7 +39,7 @@ set(DR_COMPAT_HEADER "${CMAKE_SOURCE_DIR}/src/platform/port_compat.h")
 find_package(PkgConfig REQUIRED)
 
 find_package(SDL3 QUIET)
-if(NOT SDL3_FOUND)
+if(NOT TARGET SDL3::SDL3)
     pkg_check_modules(SDL3 REQUIRED IMPORTED_TARGET sdl3)
     set(DR_SDL3_TARGET PkgConfig::SDL3)
 else()
@@ -51,7 +51,7 @@ pkg_check_modules(VORBIS REQUIRED IMPORTED_TARGET vorbis)
 pkg_check_modules(OGG REQUIRED IMPORTED_TARGET ogg)
 
 find_package(SDL3_net QUIET)
-if(NOT SDL3_net_FOUND)
+if(NOT TARGET SDL3_net::SDL3_net)
     pkg_check_modules(SDL3_NET REQUIRED IMPORTED_TARGET sdl3-net)
     set(DR_SDL3_NET_TARGET PkgConfig::SDL3_NET)
 else()
@@ -160,6 +160,7 @@ add_library(dr_platform_objs OBJECT
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_audio.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/sdl_smacker.cpp"
     src/platform/display_menu.cpp
+    src/platform/battle_camera.cpp
     "${CMAKE_SOURCE_DIR}/src/platform/mp_menu.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/win32_compat.cpp"
     "${CMAKE_SOURCE_DIR}/src/platform/platform_stubs.cpp"
@@ -234,6 +235,26 @@ if(DR_BUILD_TESTS)
     # Test fixtures use assert for setup as well as verification in Release.
     add_compile_options(-UNDEBUG)
 
+    add_executable(test_terrain_cache
+        tests/test_terrain_cache.cpp
+        src/game/map_view_update.cpp
+        src/game/mapview_render_tile.cpp
+        src/game/mapview_helper.cpp
+        src/game/recovered_3dee0.cpp
+        src/game/tactics_3e7c0.cpp
+        src/game/fog_init_visibility_tables.cpp
+        src/game/fog_update_viewport_masks.cpp
+        src/game/graph_draw_fog_buffer.cpp
+        src/game/recovery_d700f.cpp
+        src/game/graph_blit_bitmap.cpp
+        src/game/graph_fill.cpp
+        src/game/random.cpp
+        src/game/native_strings.cpp
+    )
+    target_compile_options(test_terrain_cache PRIVATE -include "${DR_COMPAT_HEADER}")
+    target_link_libraries(test_terrain_cache PRIVATE dr_port_core dr_port_warnings dr_asm_compat)
+    add_test(NAME test_terrain_cache COMMAND test_terrain_cache)
+
     add_executable(test_transport tests/test_transport.cpp)
     target_include_directories(test_transport PRIVATE src/platform)
     target_link_libraries(test_transport PRIVATE dr_transport dr_port_warnings)
@@ -251,6 +272,30 @@ if(DR_BUILD_TESTS)
     target_compile_options(test_compat PRIVATE -include "${DR_COMPAT_HEADER}")
     target_link_libraries(test_compat PRIVATE dr_port_core dr_port_warnings)
     add_test(NAME test_compat COMMAND test_compat)
+
+    add_executable(test_battle_camera
+        tests/test_battle_camera.cpp
+        src/platform/battle_camera.cpp
+        src/game/map_view.cpp
+    )
+    target_compile_options(test_battle_camera PRIVATE -include "${DR_COMPAT_HEADER}")
+    target_link_libraries(test_battle_camera PRIVATE dr_port_core dr_port_warnings ${DR_SDL3_TARGET})
+    add_test(NAME test_battle_camera COMMAND test_battle_camera)
+
+    add_executable(test_battle_interaction
+        tests/test_battle_interaction.cpp
+        src/game/map_view.cpp
+        src/game/map_view_screen_to_world_x.cpp
+        src/game/mapview_screen_to_world_y.cpp
+        src/game/mapview_find_unit_at_pixel.cpp
+        src/game/map_is_interior_tile.cpp
+        src/game/igievnt_dispatch_input_event.cpp
+        src/game/igievnt_scroll_map.cpp
+        src/game/recovery_af180.cpp
+    )
+    target_compile_options(test_battle_interaction PRIVATE -include "${DR_COMPAT_HEADER}")
+    target_link_libraries(test_battle_interaction PRIVATE dr_port_core dr_port_warnings)
+    add_test(NAME test_battle_interaction COMMAND test_battle_interaction)
 
     add_executable(test_vfs "${CMAKE_SOURCE_DIR}/tests/test_vfs.cpp")
     target_link_libraries(test_vfs PRIVATE dr_port_core dr_port_warnings)

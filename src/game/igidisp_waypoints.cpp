@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 #include <stdio.h>
 #include "graph_draw.h"
 #include "game_report.h"
@@ -44,8 +45,8 @@ extern "C" void __fastcall Igidisp_DrawWaypoints(WaypointList *tp, unsigned char
             g_reportLine = 2282;
             Game_Report(1, waypointTypeError);
         }
-        int x = point->tileX * 24 - g_mapViewX;
-        int y = point->tileY * 24 - g_mapViewY + 32;
+        int x = BattleScreenX(point->tileX * 24 - g_mapViewX);
+        int y = BattleScreenY(point->tileY * 24 - g_mapViewY + 32);
         if (havePrevious)
             Graph_DrawLine(Graph_GetDrawBitmap(), g_graphWorldClip, 0, x, y,
                            previousX, previousY, mode == 1 ? 22 : 24);
@@ -83,8 +84,8 @@ extern "C" void __fastcall Igidisp_DrawWaypoint(Waypoint *wp, unsigned char mode
         Game_Report(1, singleWaypointTypeError);
     }
 
-    int x = wp->tileX * 24 - g_mapViewX;
-    int y = wp->tileY * 24 - g_mapViewY + 32;
+    int x = BattleScreenX(wp->tileX * 24 - g_mapViewX);
+    int y = BattleScreenY(wp->tileY * 24 - g_mapViewY + 32);
     provisional_rectangle(Graph_GetDrawBitmap(), g_graphWorldClip, 0, x-6, y-6, 12, 12, 0);
     Graph_FillBitmapRect(Graph_GetDrawBitmap(), g_graphWorldClip, 0, x-5, y-5, 10, 10, color);
     if (mode)

@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // LP64 override for src/igidisp_is_unit_in_view.cpp (@Igidisp_IsUnitInView@4).
 #include "retail_strings.h"
 #include "unit.h"
@@ -24,10 +25,10 @@ extern "C" int __fastcall Igidisp_IsUnitInView(const SquadMember *unit)
     int prevTileX = *reinterpret_cast<const int *>(unit->unknown1c8 + 8);
     int prevTileY = *reinterpret_cast<const int *>(unit->unknown1c8 + 12);
 
-    if ((tileX >= g_mapViewTileX && tileX <= g_mapViewTileX + 19 &&
-         tileY >= g_mapViewTileY && tileY <= g_mapViewTileY + 19) ||
-        (prevTileX >= g_mapViewTileX && prevTileX <= g_mapViewTileX + 19 &&
-         prevTileY >= g_mapViewTileY && prevTileY <= g_mapViewTileY + 19)) {
+    if ((tileX >= g_mapViewTileX && tileX <= g_mapViewTileX + BattleTiles() &&
+         tileY >= g_mapViewTileY && tileY <= g_mapViewTileY + BattleTiles()) ||
+        (prevTileX >= g_mapViewTileX && prevTileX <= g_mapViewTileX + BattleTiles() &&
+         prevTileY >= g_mapViewTileY && prevTileY <= g_mapViewTileY + BattleTiles())) {
         return 1;
     }
     return 0;

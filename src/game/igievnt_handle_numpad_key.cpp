@@ -1,3 +1,4 @@
+#include "battle_interaction.h"
 // GOG 2.1.0.46 decoded DKREIGN.EXE RVA [0xbb0f0, 0xbb3e4) (756 bytes).
 // Queue symbol: @IgiEvnt_HandleNumpadKey@0 (Igievnt.c numpad key handler).
 // Descriptive names; original spelling of internal helpers/globals is unverified.
@@ -6,13 +7,6 @@
 
 struct GameMessage;
 struct SquadMember;
-
-struct MinimapBounds {
-    unsigned short x;
-    unsigned short y;
-    unsigned short width;
-    unsigned short height;
-};
 
 struct SavedViewPosition {
     int x;
@@ -34,11 +28,6 @@ extern int g_igiEventKeyCode;                        // RVA 0x346fc8
 extern int igi_346fcc;                               // RVA 0x346fcc (modifier flags: bits 0..1 Shift, bit 2 Ctrl)
 extern int g_mapViewX;                               // RVA 0x1d3df0
 extern int g_mapViewY;                               // RVA 0x1d3df4
-extern int g_mapViewTileX;                           // RVA 0x1d3df8
-extern int g_mapViewTileY;                           // RVA 0x1d3dfc
-extern int minimapOffsetX;                           // RVA 0x347134
-extern int minimapOffsetY;                           // RVA 0x347138
-extern MinimapBounds minimapBounds;                  // RVA 0x34713c
 SavedViewPosition g_igiSavedViewPositions[9] = {}; // RVA 0x347934
 }
 
@@ -127,24 +116,15 @@ extern "C" void __fastcall IgiEvnt_HandleNumpadKey(void) {
 
     if (slot != -1 && slot >= 0 && slot < 9) {
         if (igi_346fcc & 4) {
-            g_igiSavedViewPositions[slot].x = g_mapViewX;
-            g_igiSavedViewPositions[slot].y = g_mapViewY;
+            g_igiSavedViewPositions[slot].x = g_mapViewX + BattleCenterOffset();
+            g_igiSavedViewPositions[slot].y = g_mapViewY + BattleCenterOffset();
         } else {
             int savedX = g_igiSavedViewPositions[slot].x;
             if (savedX != -1) {
                 int savedY = g_igiSavedViewPositions[slot].y;
                 if (savedY != -1) {
-                    MapView_JumpToPosition(savedX, savedY);
-                    if (g_mapViewTileX < minimapOffsetX) {
-                        minimapOffsetX = g_mapViewTileX;
-                    } else if (g_mapViewTileX > minimapOffsetX + minimapBounds.width - 19) {
-                        minimapOffsetX = g_mapViewTileX - minimapBounds.width + 19;
-                    }
-                    if (g_mapViewTileY < minimapOffsetY) {
-                        minimapOffsetY = g_mapViewTileY;
-                    } else if (g_mapViewTileY > minimapOffsetY + minimapBounds.height - 19) {
-                        minimapOffsetY = g_mapViewTileY - minimapBounds.height + 19;
-                    }
+                    MapView_JumpToPosition(savedX - BattleCenterOffset(), savedY - BattleCenterOffset());
+                    IgiMinimap_KeepViewportVisible();
                 }
             }
         }

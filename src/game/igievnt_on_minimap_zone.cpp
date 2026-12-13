@@ -1,3 +1,4 @@
+#include "battle_interaction.h"
 #include "trail.h"
 #include <stdlib.h>
 
@@ -46,13 +47,6 @@ struct IgiBuilding {
 #include "unitlist_layout.h"
 using IgiUnitList = UnitList;
 
-struct MinimapBounds {
-    unsigned short x;           // +0x00 (RVA 0x34713c)
-    unsigned short y;           // +0x02 (RVA 0x34713e)
-    unsigned short width;       // +0x04 (RVA 0x347140)
-    unsigned short height;      // +0x06 (RVA 0x347142)
-};
-
 extern "C" {
 
 // Callees (claims / bindings)
@@ -88,8 +82,6 @@ void __fastcall provisional_Orders_c_routine_at_0xd3050(int team, IgiUnitList *u
 // Bound globals (config/bindings.json)
 extern int g_mapViewX;                          // RVA 0x1d3df0
 extern int g_mapViewY;                          // RVA 0x1d3df4
-extern int g_mapViewTileX;                      // RVA 0x1d3df8
-extern int g_mapViewTileY;                      // RVA 0x1d3dfc
 extern int g_igiOrderMode;                    // RVA 0x343ce0
 extern int g_igiActionMode;                     // RVA 0x343ce4
 extern int g_igiMapDragMode;                    // RVA 0x343ce8
@@ -113,7 +105,6 @@ extern IgiUnit *igi_346fdc;                     // RVA 0x346fdc (hovered unit)
 extern IgiBuilding *igi_346fe0;                 // RVA 0x346fe0 (hovered building)
 extern int minimapOffsetX;                      // RVA 0x347134
 extern int minimapOffsetY;                      // RVA 0x347138
-extern MinimapBounds minimapBounds;             // RVA 0x34713c (width +4, height +6)
 extern void *g_igiSelectedWaypoint;             // RVA 0x347278
 extern TrailList g_igiPendingTrail;     // RVA 0x347284
 extern void *g_igiSelectedTrail;                // RVA 0x34728c
@@ -179,21 +170,12 @@ void __fastcall IgiEvnt_OnMinimapZone(int event)
             }
         } else if (g_igiMapDragMode == 4) {
             if (g_igiDragActive) {
-                int newX = ((int)Minimap_ScreenToTileX(g_igiPollMouseX) - 9) * 24;
-                int newY = ((int)Minimap_ScreenToTileY(g_igiPollMouseY) - 9) * 24;
+                int newX = BattleCenterOnTile(Minimap_ScreenToTileX(g_igiPollMouseX));
+                int newY = BattleCenterOnTile(Minimap_ScreenToTileY(g_igiPollMouseY));
                 if (newX != g_mapViewX || newY != g_mapViewY) {
                     MapView_SetPosition(newX, newY);
                 }
-                if (minimapOffsetX > g_mapViewTileX) {
-                    minimapOffsetX = g_mapViewTileX;
-                } else if (minimapOffsetX + (int)minimapBounds.width - 19 < g_mapViewTileX) {
-                    minimapOffsetX = g_mapViewTileX - (int)minimapBounds.width + 19;
-                }
-                if (minimapOffsetY > g_mapViewTileY) {
-                    minimapOffsetY = g_mapViewTileY;
-                } else if (minimapOffsetY + (int)minimapBounds.height - 19 < g_mapViewTileY) {
-                    minimapOffsetY = g_mapViewTileY - (int)minimapBounds.height + 19;
-                }
+                IgiMinimap_KeepViewportVisible();
             } else if (abs(g_igiPollMouseX - (int)g_igiDragAnchorX) > 3 ||
                        abs(g_igiPollMouseY - (int)g_igiDragAnchorY) > 3) {
                 g_igiDragActive = 1;

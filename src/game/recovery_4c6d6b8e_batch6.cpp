@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // GOG 2.1.0.46 DKREIGN.EXE, preferred base 0x00400000.
 // Lane DRAIN-4c6d6b8e-batch6. VC4.2 vc42-squad (/O2 /Oy- /Gr /G5 /MD /Gy).
 #include "graph_draw.h"
@@ -88,12 +89,13 @@ void __fastcall IgiZone_ToggleStandardButton(int zoneId) {
 
 // RVA [0xaec60,0xaecc9); queue symbol provisional_sub_aec60.
 void __fastcall IgiMinimap_KeepViewportVisible(void) {
+    const int tiles = BattleTiles();
     if (minimapOffsetX > g_mapViewTileX) minimapOffsetX = g_mapViewTileX;
-    else if (minimapOffsetX + (int)minimapBounds.width - 19 < g_mapViewTileX)
-        minimapOffsetX = g_mapViewTileX - (int)minimapBounds.width + 19;
+    else if (minimapOffsetX + (int)minimapBounds.width - tiles < g_mapViewTileX)
+        minimapOffsetX = g_mapViewTileX - (int)minimapBounds.width + tiles;
     if (minimapOffsetY > g_mapViewTileY) minimapOffsetY = g_mapViewTileY;
-    else if (minimapOffsetY + (int)minimapBounds.height - 19 < g_mapViewTileY)
-        minimapOffsetY = g_mapViewTileY - (int)minimapBounds.height + 19;
+    else if (minimapOffsetY + (int)minimapBounds.height - tiles < g_mapViewTileY)
+        minimapOffsetY = g_mapViewTileY - (int)minimapBounds.height + tiles;
 }
 
 // RVA [0xb8470,0xb84b8); queue symbol provisional_sub_b8470.

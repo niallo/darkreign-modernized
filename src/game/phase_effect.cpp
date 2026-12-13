@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // Contains reviewed behavioral reconstructions; see config/match-evidence.json
 // and docs/drive/behavioral-backlog-admission.md. These are complete, not byte-exact.
 #include "game_error.h"
@@ -20,7 +21,7 @@ void __fastcall Game_FreeSlot(void *slot);
 unsigned short *__fastcall PhaseEffect_BuildMask(int large);
 
 void __cdecl Raster_DrawPhaseEffect(unsigned char *destination, const unsigned short *mask,
-    unsigned char *scratch, int x, int y, int size, int left, int top, int right, int bottom);
+    unsigned char *scratch, int x, int y, int size, int left, int top, int right, int bottom, int pitch);
 
 extern int g_viewTeam;
 extern int g_mapViewX, g_mapViewY;
@@ -69,7 +70,8 @@ static inline void drawNode(const PhaseNode *node) {
     GraphBitmap *bitmap = Graph_GetDrawBitmap();
     if (bitmap) {
         unsigned char *scratch = g_phaseScratch;
-        Raster_DrawPhaseEffect(bitmap->pixels, mask, scratch, x, y, size, 0, 32, 447, 479);
+        Raster_DrawPhaseEffect(bitmap->pixels, mask, scratch, x, y, size, 0, 32,
+                               BattleSpan() - 1, BattleSpan() + 31, bitmap->width);
     }
 }
 
@@ -190,7 +192,8 @@ static inline void drawSingleNode(const PhaseNode *node) {
     int y = node->y - halfSize - g_mapViewY + 32;
     GraphBitmap *bitmap = Graph_GetDrawBitmap();
     if (bitmap)
-        Raster_DrawPhaseEffect(bitmap->pixels, mask, g_phaseScratch, x, y, size, 0, 32, 447, 479);
+        Raster_DrawPhaseEffect(bitmap->pixels, mask, g_phaseScratch, x, y, size, 0, 32,
+                               BattleSpan() - 1, BattleSpan() + 31, bitmap->width);
 }
 
 extern "C" void __fastcall PhaseEffect_DrawNode(const PhaseNode *node) {

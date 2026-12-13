@@ -1,3 +1,4 @@
+#include "terrain_cache.h"
 #include "file_io.h"
 #include "game_error.h"
 #include "map_element.h"
@@ -39,7 +40,6 @@ extern int g_mapWidth;
 extern int g_mapHeight;
 extern int g_mapViewMode;
 extern int g_mapViewRedraw;
-extern unsigned char g_mapViewTileFlags[20 * 20];
 extern int g_mapIdLookup[20 * 20];
 extern char g_graphicsPath[];
 extern unsigned char g_mpFogOfWarDisabled;

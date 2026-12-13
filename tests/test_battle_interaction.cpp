@@ -1,0 +1,140 @@
+#include "battle_interaction.h"
+#include "pending_event.h"
+#include "trail.h"
+#include "unit.h"
+
+#include <cassert>
+#include <cstring>
+
+namespace {
+int testSpan = BattleSize;
+SquadMember unit{};
+int pickX, pickY;
+int left, top, right, bottom;
+int minimapUpdates;
+}
+
+int BattleSpan() { return testSpan; }
+
+// Link the game event, selection, scrolling and picking code to a one-unit
+// fixture. Only the surrounding UI, occupant list and final selection sink
+// are substituted.
+extern "C" {
+int g_mapWidth = 160, g_mapHeight = 120, g_viewTeam = 0;
+extern int g_mapViewX, g_mapViewY, g_mapViewTileX, g_mapViewTileY;
+extern int g_mapViewRemainderX, g_mapViewRemainderY;
+int g_igiCapturedZone, g_igiOrderMode, g_igiActiveZone = 0x25;
+int g_igiMouseX, g_igiMouseY, g_igiInputMouseX, g_igiInputMouseY;
+int g_igiInputEventType, igi_346fcc, igi_346fe4;
+TrailList g_igiPendingTrail;
+TrailList *g_igiSelectedTrail;
+int g_igiEventZone, g_igiEventKeyCode;
+unsigned char g_igiEventKeyChar, g_igiEventProcessed, g_igiScrolledThisTick;
+unsigned short g_igiScrollSpeed, g_igiMouseTileX, g_igiMouseTileY;
+unsigned short igi_346fd4, igi_346fd6, igi_346fd8, igi_346fda;
+void *igi_346fdc, *igi_346fe0;
+
+void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *);
+void __fastcall MapView_JumpToPosition(int, int);
+void __fastcall IgiEvnt_ScrollMap(int, int, int, int);
+void __fastcall IgiEvnt_SelectUnitsInPixelBox(int, int, int, int, UnitType *);
+
+void __fastcall IgiEvnt_SelectUnitsInBox(int x, int y, int x2, int y2, UnitType *) {
+    left = x; top = y; right = x2; bottom = y2;
+}
+SquadMember *__fastcall Unit_AtTile(int level, int x, int y) {
+    return !level && x == unit.x && y == unit.y ? &unit : nullptr;
+}
+void *__fastcall MapView_FindBuildingAtPixel(int x, int y) {
+    pickX = x; pickY = y;
+    return nullptr;
+}
+TrailWaypoint *__fastcall provisional_Trail_c_routine_at_0x56f40(TrailList *trail, int x, int y) {
+    assert(trail == &g_igiPendingTrail);
+    return x == unit.x && y == unit.y ? trail->head : nullptr;
+}
+void __fastcall IgiMinimap_KeepViewportVisible() { ++minimapUpdates; }
+int __fastcall IgiZone_FindAtPoint(int x, int y) { return x < 448 && y >= 32 ? 0x25 : 0; }
+int __fastcall Input_IsScanCodeDown(int) { return 0; }
+void __fastcall IgiZone_RefreshSlider(int) {}
+void __fastcall IgiZone_DispatchEvent(int, int) {}
+void __fastcall IgiEvnt_HandleKeyEvent() { assert(false); }
+int __fastcall Minimap_ScreenToTileX(int) { assert(false); return 0; }
+int __fastcall Minimap_ScreenToTileY(int) { assert(false); return 0; }
+}
+
+static void click(int x, int y) {
+    PendingEvent event{};
+    event.x = x;
+    event.y = y;
+    event.flags = 0x200;
+    IgiEvnt_DispatchInputEvent(&event);
+}
+
+int main() {
+    for (testSpan = BattleSize; testSpan <= BattleMaxSpan; ++testSpan) {
+        // Off-grid camera origin exercises partial terrain tiles. Pick an
+        // actual object in the lower-right portion of each zoomed view.
+        MapView_JumpToPosition(303, 221);
+        unit.x = (303 + testSpan - 36) / 24;
+        unit.y = (221 + testSpan - 36) / 24;
+        unit.teamIndex = 1;
+        const int coords[] = {unit.x * 24, unit.y * 24};
+        std::memcpy(unit.unknown134, coords, sizeof(coords));
+        const int x = BattleScreenX(coords[0] - 303);
+        const int y = BattleScreenY(coords[1] - 221 + 32);
+        unit.visibleToTeam[g_viewTeam] = 1;
+        click(x, y);
+        assert(igi_346fdc == &unit);
+        assert(igi_346fd8 == unit.x && igi_346fda == unit.y);
+        assert(igi_346fd4 == pickX && igi_346fd6 == pickY);
+        assert(pickX == 303 + int((x + 0.5) * testSpan / 448));
+        assert(pickY == 221 + int((y - 31.5) * testSpan / 448));
+        unit.visibleToTeam[g_viewTeam] = 0;
+        click(x, y);
+        assert(!igi_346fdc);
+        TrailWaypoint waypoint{};
+        g_igiOrderMode = 3;
+        g_igiPendingTrail.head = &waypoint;
+        click(x, y);
+        assert(igi_346fe4);
+        click(x - 42, y);
+        assert(!igi_346fe4);
+        g_igiPendingTrail.head = nullptr;
+        g_igiOrderMode = 0;
+        click(448, 250);
+        assert(!igi_346fdc && !igi_346fd8 && !igi_346fda);
+
+        // Reverse drag, from that unit back to the top-left of the view.
+        IgiEvnt_SelectUnitsInPixelBox(pickX, pickY,
+            MapView_ScreenToWorldX(0), MapView_ScreenToWorldY(32), nullptr);
+        assert(left == 13 && top == 9);
+        assert(right == pickX / 24 && bottom == pickY / 24);
+
+        MapView_JumpToPosition(9999, 9999);
+        assert(g_mapViewX == g_mapWidth * 24 - testSpan);
+        assert(g_mapViewY == g_mapHeight * 24 - testSpan);
+        assert(g_mapViewTileX * 24 + g_mapViewRemainderX == g_mapViewX);
+        assert(g_mapViewTileY * 24 + g_mapViewRemainderY == g_mapViewY);
+        click(447, 479);
+        assert(igi_346fd8 == g_mapWidth - 1 && igi_346fda == g_mapHeight - 1);
+        MapView_JumpToPosition(-1, -1);
+        click(0, 32);
+        assert(g_mapViewX == 0 && g_mapViewY == 0);
+        assert(igi_346fd8 == 1 && igi_346fda == 1);
+        assert(BattleCenterOnTile(60) + BattleCenterOffset() == 51 * 24);
+
+        g_igiMouseX = 447;
+        g_igiMouseY = 479;
+        g_igiScrollSpeed = 10;
+        g_igiScrolledThisTick = 0;
+        minimapUpdates = 0;
+        IgiEvnt_ScrollMap(0, 447, 32, 479);
+        IgiEvnt_ScrollMap(0, 447, 32, 479);
+        assert(minimapUpdates == 1);
+        assert(g_mapViewX == int(10.0 * testSpan / 448 + 0.5));
+        assert(g_mapViewX == g_mapViewY);
+        click(447, 479);
+        assert(igi_346fd8 == g_igiMouseTileX && igi_346fda == g_igiMouseTileY);
+    }
+}

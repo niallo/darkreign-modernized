@@ -1,3 +1,4 @@
+#include "battle_interaction.h"
 #include "trail.h"
 #include "font_draw.h"
 // LP64 override for src/igidisp_draw_final_phase.cpp (RVA 0x30030).
@@ -92,9 +93,16 @@ void __fastcall Igidisp_DrawFinalPhase()
 
     Fog_DrawViewport(g_viewTeam);
 
+    // The placement sprite shades native terrain. Keep text, drag outlines,
+    // waypoint numbers and life bars at UI resolution even at 1/3 scale.
+    const bool zoomed = BattleSpan() != BattleSize;
+    if (zoomed && g_igiActiveZone == 0x25 && Mouse_IsCursorVisible() && g_igiActionMode == 9)
+        IgiDisp_DrawBuildingPlacementPreview();
+    BattleEndDraw();
+
     if (g_igiMapDragMode == 1 && g_igiDragActive != 0) {
-        int x1 = (int)igi_34706a - g_mapViewX;
-        int y1 = (int)igi_34706c - g_mapViewY + 32;
+        int x1 = BattleScreenX((int)igi_34706a - g_mapViewX);
+        int y1 = BattleScreenY((int)igi_34706c - g_mapViewY + 32);
         int x2 = g_igiMouseX;
         int y2 = g_igiMouseY;
         if (x1 > x2) {
@@ -119,7 +127,7 @@ void __fastcall Igidisp_DrawFinalPhase()
     }
 
     if (g_igiActiveZone == 0x25 && Mouse_IsCursorVisible()) {
-        if (g_igiActionMode == 9) {
+        if (!zoomed && g_igiActionMode == 9) {
             IgiDisp_DrawBuildingPlacementPreview();
         }
         if (g_igiOrderMode == 3) {
@@ -129,15 +137,8 @@ void __fastcall Igidisp_DrawFinalPhase()
             g_igiMode3HoverTarget = 0;
         }
 
-        unsigned short py = (unsigned short)(g_mapViewY + (unsigned short)g_igiMouseY - 32);
-        if ((int)py >= g_mapHeight * 24) {
-            py = (unsigned short)(g_mapHeight * 24 - 1);
-        }
-        unsigned short px = (unsigned short)(g_mapViewX + (unsigned short)g_igiMouseX);
-        if ((int)px >= g_mapWidth * 24) {
-            px = (unsigned short)(g_mapWidth * 24 - 1);
-        }
-
+        const unsigned short px = MapView_ScreenToWorldX(g_igiMouseX);
+        const unsigned short py = MapView_ScreenToWorldY(g_igiMouseY);
         provisional_mouse_unit_346f70 = MapView_FindUnitAtPixel(px, py);
         provisional_mouse_building_346f74 = 0;
 
@@ -149,17 +150,8 @@ void __fastcall Igidisp_DrawFinalPhase()
             } else {
                 provisional_mouse_unit_346f70 = 0;
 
-                unsigned short py2 = (unsigned short)(g_mapViewY + (unsigned short)g_igiMouseY - 32);
-                if ((int)py2 >= g_mapHeight * 24) {
-                    py2 = (unsigned short)(g_mapHeight * 24 - 1);
-                }
-                unsigned short px2 = (unsigned short)(g_mapViewX + (unsigned short)g_igiMouseX);
-                if ((int)px2 >= g_mapWidth * 24) {
-                    px2 = (unsigned short)(g_mapWidth * 24 - 1);
-                }
-
-                if (MapTile_IsVisible(((int)px2 + 12) / 24, ((int)py2 + 12) / 24, g_viewTeam)) {
-                    Building *b = Build_GetAtPixel(px2, py2);
+                if (MapTile_IsVisible(((int)px + 12) / 24, ((int)py + 12) / 24, g_viewTeam)) {
+                    Building *b = Build_GetAtPixel(px, py);
                     if (b != 0 && b->type != 0 && (b->type->flags & 0x100) &&
                         g_igiSelectionHasNonState2 && g_igiActionMode == 0) {
                         b = 0;
@@ -247,8 +239,8 @@ void __fastcall Igidisp_DrawFinalPhase()
         int beaconTileX  = *reinterpret_cast<int *>(g_teamData[teamIdx].unknown210 + 0x34);
         int beaconTileY  = *reinterpret_cast<int *>(g_teamData[teamIdx].unknown210 + 0x38);
         if (beaconActive != 0 && Team_HasMutualRelationship(g_viewTeam, teamIdx, 4)) {
-            int sx = beaconTileX * 24 - g_mapViewX;
-            int sy = beaconTileY * 24 - g_mapViewY + 32;
+            int sx = BattleScreenX(beaconTileX * 24 - g_mapViewX);
+            int sy = BattleScreenY(beaconTileY * 24 - g_mapViewY + 32);
             Graph_DrawLine(Graph_GetDrawBitmap(), g_graphWorldClip, 0, sx - 15, sy, sx + 15, sy, 0x16);
             Graph_DrawLine(Graph_GetDrawBitmap(), g_graphWorldClip, 0, sx, sy - 15, sx, sy + 15, 0x16);
             provisional_sub_5a900(sx - 15, sy - 15, provisional_sub_23d0(teamIdx), 0, 1, g_paletteRemaps, g_graphWorldClip, 0);

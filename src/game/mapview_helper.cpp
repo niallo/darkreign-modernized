@@ -3,6 +3,8 @@
 // Semantic name: MapView_ReleaseHvaEntry.
 // Reconstructed from decoded retail disassembly and operand ledger.
 
+#include "terrain_cache.h"
+
 struct MapHvaEntry {
     int slot;
     unsigned char frame;
@@ -31,7 +33,6 @@ extern int g_mapViewRows;
 extern int g_mapViewLeft;
 extern int g_mapViewTop;
 extern MapHvaEntry g_mapHvaEntries[];
-extern unsigned char g_mapViewTileFlags[20 * 20];
 extern int g_mapIdLookup[400];
 
 MapTileCornerCode __fastcall provisional_sub_3cbf0(int x, int y);
@@ -43,28 +44,18 @@ static inline int Map_InBounds(int x, int y) {
 
 extern "C" void __fastcall MapView_ReleaseHvaEntry(int hvaIndex) {
     int slot = g_mapHvaEntries[hvaIndex].slot;
-    int col = slot % 20;
-    int row = slot / 20;
-
-    if (col < g_mapViewColumns && row < g_mapViewRows) {
-        col -= g_mapViewLeft % 20;
-        row -= g_mapViewTop % 20;
-        if (col < 0) {
-            col += 20;
-        }
-        if (row < 0) {
-            row += 20;
-        }
-
-        col += g_mapViewLeft;
-        row += g_mapViewTop;
-        if (Map_InBounds(col, row)) {
-            MapTileCornerCode code = provisional_sub_3cbf0(col, row);
-            if (!(code.value & 0xff) && !(code.value & 0xff00)) {
-                g_mapViewTileFlags[slot] = 0x80;
+    // Each animation entry can now cover multiple visible water tiles.
+    constexpr int period = TerrainCache::AnimationSide;
+    g_mapIdLookup[slot] = -1;
+    // Retain the original slot check at the last row or column of the map.
+    if (slot % period >= g_mapViewColumns || slot / period >= g_mapViewRows) return;
+    const int firstX = g_mapViewLeft + (slot % period - g_mapViewLeft % period + period) % period;
+    const int firstY = g_mapViewTop + (slot / period - g_mapViewTop % period + period) % period;
+    for (int y = firstY; y < g_mapViewTop + g_mapViewRows; y += period) {
+        for (int x = firstX; x < g_mapViewLeft + g_mapViewColumns; x += period) {
+            if (Map_InBounds(x, y) && !(provisional_sub_3cbf0(x, y).value & 0xffff)) {
+                g_mapViewTileFlags[TerrainCache::slot(x, y)] = 0x80;
             }
         }
     }
-
-    g_mapIdLookup[slot] = -1;
 }

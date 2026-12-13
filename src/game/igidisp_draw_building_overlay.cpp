@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -255,6 +256,8 @@ extern "C" void __fastcall Igidisp_DrawBuildingOverlay(BuildingView *building, u
         g_igiBuildHalfWidth = (g_igiBuildBarHalfWidth / 2) * 3;
     }
 
+    BattleSelectionBox(g_igiBuildCenterX, g_igiBuildTopY, g_igiBuildHalfWidth,
+                       g_igiBuildBoxHeight, g_igiBuildBarHalfWidth);
     if (showName && igidisp_flag_343d91) {
         if (building->team == g_viewTeam) {
             sprintf(g_igiBuildOverlayText,

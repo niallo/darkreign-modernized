@@ -1,3 +1,4 @@
+#include "terrain_cache.h"
 #include "graph.h"
 #include "game_error.h"
 
@@ -23,7 +24,7 @@ extern "C" void __fastcall Display_Shutdown() {
 }
 
 extern "C" void __fastcall Display_CreateTerrainBuffer() {
-    if (!Graph_InitBitmap(&g_terrainBitmap, 480, 480, 0)) {
+    if (!Graph_InitBitmap(&g_terrainBitmap, TerrainCache::Pixels, TerrainCache::Pixels, 0)) {
         g_errorFile = g_displayTerrainFile;
         g_errorLine = 51;
         Game_Error(4, g_displayTerrainFormat);

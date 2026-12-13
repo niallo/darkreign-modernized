@@ -460,20 +460,19 @@ void Raster_DrawWorldMark(
     unsigned char *scratch,
     int x,
     int y,
-    int side) {
+    int side, int pitch) {
     if (!framebuffer || !samples || !scratch || side <= 0) return;
-    constexpr int kFbPitch = 640;
-    uint8_t *fbStart = framebuffer + static_cast<ptrdiff_t>(y) * kFbPitch + x;
+    uint8_t *fbStart = framebuffer + static_cast<ptrdiff_t>(y) * pitch + x;
 
     // Stage background square into scratch
     for (int r = 0; r < side; ++r) {
-        std::memcpy(scratch + static_cast<ptrdiff_t>(r) * side, fbStart + static_cast<ptrdiff_t>(r) * kFbPitch, static_cast<size_t>(side));
+        std::memcpy(scratch + static_cast<ptrdiff_t>(r) * side, fbStart + static_cast<ptrdiff_t>(r) * pitch, static_cast<size_t>(side));
     }
 
     // Apply 4-byte sample records: (uint16_t srcIdx, uint8_t shade, uint8_t pad)
     const uint8_t *s = reinterpret_cast<const uint8_t *>(samples);
     for (int r = 0; r < side; ++r) {
-        uint8_t *dstRow = fbStart + static_cast<ptrdiff_t>(r) * kFbPitch;
+        uint8_t *dstRow = fbStart + static_cast<ptrdiff_t>(r) * pitch;
         for (int c = 0; c < side; ++c) {
             uint16_t srcIdx = static_cast<uint16_t>(s[0] | (static_cast<uint16_t>(s[1]) << 8));
             uint8_t shade = s[2];
@@ -494,9 +493,8 @@ void Raster_DrawPhaseEffect(
     int clipLeft,
     int clipTop,
     int clipRight,
-    int clipBottom) {
+    int clipBottom, int pitch) {
     if (!destination || !mask || !scratch || size <= 0) return;
-    constexpr int kScreenPitch = 640;
     if (drawX > clipRight || drawY > clipBottom) return;
     int right = drawX + size;
     int bottom = drawY + size;
@@ -521,17 +519,17 @@ void Raster_DrawPhaseEffect(
     int visH = bottom - top;
     if (visW <= 0 || visH <= 0) return;
 
-    uint8_t *dstStart = destination + static_cast<ptrdiff_t>(top) * kScreenPitch + left;
+    uint8_t *dstStart = destination + static_cast<ptrdiff_t>(top) * pitch + left;
     for (int r = 0; r < visH; ++r) {
         std::memcpy(
             scratch + static_cast<ptrdiff_t>(maskY + r) * size + maskX,
-            dstStart + static_cast<ptrdiff_t>(r) * kScreenPitch,
+            dstStart + static_cast<ptrdiff_t>(r) * pitch,
             static_cast<size_t>(visW));
     }
 
     const uint8_t *maskBytes = static_cast<const uint8_t *>(mask);
     for (int r = 0; r < visH; ++r) {
-        uint8_t *dstRow = dstStart + static_cast<ptrdiff_t>(r) * kScreenPitch;
+        uint8_t *dstRow = dstStart + static_cast<ptrdiff_t>(r) * pitch;
         const uint8_t *s = maskBytes + (static_cast<ptrdiff_t>(maskY + r) * size + maskX) * 4;
         for (int c = 0; c < visW; ++c) {
             uint16_t srcIdx = static_cast<uint16_t>(s[0] | (static_cast<uint16_t>(s[1]) << 8));

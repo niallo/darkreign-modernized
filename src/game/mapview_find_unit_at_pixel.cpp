@@ -3,8 +3,10 @@
 // LP64 world pixel position instead of i386 +0x134/+0x138.
 
 #include "unit.h"
+#include <cstring>
 
 extern "C" {
+extern int g_viewTeam;
 int __fastcall Map_IsInteriorTile(int tileX, int tileY);
 SquadMember *__fastcall Unit_AtTile(int moveLevel, int tileX, int tileY);
 }
@@ -26,9 +28,12 @@ extern "C" SquadMember *__fastcall MapView_FindUnitAtPixel(int pixelX, int pixel
                 unsigned char moveLevel;
                 for (moveLevel = 0; moveLevel < 3; moveLevel++) {
                     SquadMember *unit = Unit_AtTile(moveLevel, tileX, tileY);
-                    if (unit != 0) {
-                        int unitPx = *reinterpret_cast<const int *>(unit->unknown134 + 0);
-                        int unitPy = *reinterpret_cast<const int *>(unit->unknown134 + 4);
+                    // Match the hover overlay's visibility check before returning
+                    // a target to either battlefield or minimap order dispatch.
+                    if (unit && (unit->teamIndex == g_viewTeam || unit->visibleToTeam[g_viewTeam])) {
+                        int unitPx, unitPy;
+                        std::memcpy(&unitPx, unit->unknown134, sizeof(unitPx));
+                        std::memcpy(&unitPy, unit->unknown134 + 4, sizeof(unitPy));
                         if (unitPx >= minX && unitPx <= maxX &&
                             unitPy >= minY && unitPy <= maxY) {
                             return unit;

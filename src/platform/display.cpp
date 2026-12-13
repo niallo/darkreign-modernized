@@ -41,6 +41,8 @@ Settings read(const std::string &path) {
         if (section == "[Game]" && key == "Pathfinding" && (value == "classic" || value == "enhanced"))
             result.enhancedPaths = value == "enhanced";
         if (section != "[Display]") continue;
+        for (int i = 0; i < 3; ++i)
+            if (key == "BattleZoom" && value == zoomNames[i]) result.zoom = Zoom(i);
         for (int i = 0; i < 4; ++i) {
             if (key == "ScalingMode" && value == scaleKeys[i]) result.scale = Scale(i);
             if (key == "CRTMode" && value == crtKeys[i]) result.preset(CRT(i));
@@ -85,7 +87,7 @@ bool write(const std::string &path, const Settings &s) {
         old.close();
         if (!wroteGame) out << "[Game]\nPathfinding=" << (s.enhancedPaths ? "enhanced" : "classic") << '\n';
         out << "[Display]\nScalingMode=" << scaleKeys[int(s.scale)] << "\nFullscreen=" << s.fullscreen
-            << "\nVSync=" << s.vsync << "\nCRTMode=" << crtKeys[int(s.crt)]
+            << "\nBattleZoom=" << zoomNames[int(s.zoom)] << "\nVSync=" << s.vsync << "\nCRTMode=" << crtKeys[int(s.crt)]
             << "\nCRTScanlineIntensity=" << s.scan << "\nCRTCurvature=" << s.curve << "\nCRTBloom=" << s.bloom
             << '\n';
         out.close();

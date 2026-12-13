@@ -15,9 +15,9 @@ namespace {
 using namespace display;
 using namespace redwin;
 
-enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, Pathfinding, Defaults, Cancel, Ok, Count };
+enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, BattleZoom, Pathfinding, Defaults, Cancel, Ok, Count };
 constexpr const char *labels[] = {"Scaling",    "CRT",   "Scanlines", "Curvature", "Bloom",
-                                  "Fullscreen", "VSync", "Pathfinding", "Defaults",  "Cancel",    "OK"};
+                                  "Fullscreen", "VSync", "Zoom", "Pathfinding", "Defaults",  "Cancel",    "OK"};
 void change(int item) {
     Settings s = current();
     auto step = [](float v) { return float((int(std::round(v * 20)) + 1) % 21) / 20; };
@@ -47,6 +47,9 @@ void change(int item) {
         if (PlayerPath::locked()) return;
         s.enhancedPaths = !s.enhancedPaths;
         break;
+    case BattleZoom:
+        s.zoom = Zoom((int(s.zoom) + 1) % 3);
+        break;
     case Defaults:
         s = {};
         if (PlayerPath::locked()) s.enhancedPaths = current().enhancedPaths;
@@ -60,6 +63,8 @@ void change(int item) {
 const char *value(int item) {
     const auto &s = current();
     switch (item) {
+    case BattleZoom:
+        return zoomNames[int(s.zoom)];
     case Scaling:
         return scaleNames[int(s.scale)];
     case Filter:
@@ -108,8 +113,8 @@ int __fastcall dialog(DrShellDialogWindow *win, dr_uptr msg, dr_iptr a, dr_iptr 
             // Keep the right column clear of the circular panel artwork.
             bool left = i < Fullscreen || i == Pathfinding;
             int index = i == Pathfinding ? 5 : left ? i : i - Fullscreen;
-            createNativeButton(win, left ? 80 : 380, 147 + 32 * index,
-                               left ? 262 : 152, 28, baseId + i, "", &controls[i]);
+            createNativeButton(win, left ? 80 : 380, left ? 147 + 32 * index : 144 + 28 * index,
+                               left ? 262 : 152, left ? 28 : 27, baseId + i, "", &controls[i]);
         }
         createNativeButton(win, 62, 344, 144, 30, baseId + Defaults, "DEFAULTS");
         createNativeButton(win, 215, 344, 144, 30, baseId + Cancel, "CANCEL");
@@ -158,7 +163,7 @@ struct Box {
 constexpr Box launch{534, 72, 100, 20};
 Box row(int i) {
     if (i >= Defaults) return {65 + 106 * (i - Defaults), 330, 100, 26};
-    return {65, 116 + i * 26, 310, 25};
+    return {65, 112 + i * 23, 310, 22};
 }
 void text(int x, int y, const char *str, int font = 1) {
     provisional_sub_5a900(x, y, str, 0, 1, g_paletteRemaps + (font == 2 ? 512 : 0), nullptr, nullptr);
@@ -173,6 +178,8 @@ void closeMatch(bool accept) {
     finishOptions(accept);
 }
 } // namespace
+
+bool dr_display_menu_active() { return optionsVisible() || matchOpen; }
 
 int dr_display_shell() {
     beginPreview();

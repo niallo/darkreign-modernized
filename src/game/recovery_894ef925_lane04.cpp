@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "win32_shims/io.h"
 #include "graph_blit.h"
+#include "battle_camera.h"
 
 // Scope-local layouts reuse the existing SizedFileStream and Slist owner views.
 // Header promotion is reserved to integration; unaccessed members remain unknown.
@@ -98,8 +99,9 @@ void __fastcall Slist_GetScrollStepsAndMargins(Slist *list, int *stepX, int *ste
 // Signed overflow behavior depends on the pinned compiler's wrapping additions.
 int __fastcall MapView_IsTileInViewport(int x, int y)
 {
-    if (g_mapViewTileX > x || g_mapViewTileX + 20 < x ||
-        g_mapViewTileY > y || g_mapViewTileY + 20 < y) return 0;
+    const int margin = BattleTiles() + 1;
+    if (g_mapViewTileX > x || g_mapViewTileX + margin < x ||
+        g_mapViewTileY > y || g_mapViewTileY + margin < y) return 0;
     return 1;
 }
 // RVA 0x3eef0: access returns zero on success; retail uses unsigned comparison.

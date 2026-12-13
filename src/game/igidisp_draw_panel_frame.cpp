@@ -1,6 +1,7 @@
 #include "game_report.h"
 #include "graph_blit.h"
 #include "retail_strings.h"
+#include "sdl_video.h"
 
 extern "C" {
 void __fastcall Graph_FillBitmapRect(GraphBitmap *bitmap, const GraphClipRect *clip,
@@ -26,6 +27,8 @@ extern "C" void __fastcall Igidisp_DrawPanelFrame(int x1, int y1, int x2, int y2
     int innerY = y1 + 3;
     int innerWidth = width - 6;
     int innerHeight = height - 6;
+    if (backgroundType != 0)
+        dr_sdl_video_world_panel(innerX, innerY, x2 - 3, y2 - 3);
 
     switch (backgroundType) {
     case 0:

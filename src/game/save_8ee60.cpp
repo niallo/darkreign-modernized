@@ -1,4 +1,5 @@
 #include "save_orders.h"
+#include "battle_interaction.h"
 // LP64 override for src/save_8ee60.cpp (provisional_SaveBody_8ee60).
 // Writes a portable, CRC-verified LP64 game-state snapshot right after the
 // 980-byte retail SaveHeader written by provisional_Save_c_routine_at_0x8f6b0.
@@ -56,8 +57,10 @@ int __fastcall provisional_SaveBody_8ee60(void *out, WriteResult *result) {
     hdr.version = orderVersion();
     hdr.gameTick = g_gameTick;
     hdr.viewTeam = g_viewTeam;
-    hdr.mapViewX = g_mapViewX;
-    hdr.mapViewY = g_mapViewY;
+    // Store the same focal point in classic coordinates. No zoom-dependent
+    // fields enter the portable save format.
+    hdr.mapViewX = g_mapViewX + BattleCenterOffset();
+    hdr.mapViewY = g_mapViewY + BattleCenterOffset();
     hdr.mapWidth = g_mapWidth;
     hdr.mapHeight = g_mapHeight;
 

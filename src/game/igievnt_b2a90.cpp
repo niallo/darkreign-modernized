@@ -1,3 +1,4 @@
+#include "battle_interaction.h"
 #include "state_views.h"
 // GOG 2.1.0.46 DKREIGN.EXE RVA [0xb2a90, 0xb33e2) (2386 bytes).
 // Source unit: Igievnt.c (anchored by assertion path strings at 0x1f9038 and 0x1f9074).
@@ -31,13 +32,6 @@ struct ProvisionalZone {
 #else
     unsigned char unknown50[36];
 #endif
-};
-
-struct MinimapBounds {
-    unsigned short x;
-    unsigned short y;
-    unsigned short width;
-    unsigned short height;
 };
 
 struct TrailWaypointView {
@@ -90,14 +84,12 @@ void __fastcall BuildQueue_StartNextConstructOrder(BuildingView *bldg);
 int __fastcall Unit_HasBuildingPackage(UnitView *unit);
 void __fastcall f_ade00(int mode);
 void __fastcall IgiEvnt_SetMfdMode(int a1);
-void __fastcall IgiEvnt_SelectUnitsInBox(int tileX1, int tileY1, int tileX2, int tileY2, void *filterType);
+void __fastcall IgiEvnt_SelectUnitsInPixelBox(int x1, int y1, int x2, int y2, void *filterType);
 void __fastcall IgiEvnt_DispatchMapClickAction(void);
 void __fastcall Orders_QueueUnphase(int team, void *unitList);
 void __fastcall Orders_QueueCommand64(int team, void *unitList);
 
 // Bound globals (config/bindings.json)
-extern int g_mapViewTileX;
-extern int g_mapViewTileY;
 extern int g_igiOrderMode;
 extern int g_igiActionMode;
 extern int g_igiMapDragMode;
@@ -108,9 +100,6 @@ extern void *g_igiSelectedBuilding;
 extern char g_igiSelectedBuildingId[];
 extern ProvisionalZone zones[98];
 extern int g_igiActiveZone;
-extern int minimapOffsetX;
-extern int minimapOffsetY;
-extern MinimapBounds minimapBounds;
 extern unsigned short g_igiSelectedBuildingIndex;
 extern TrailWaypointView *g_igiSelectedWaypoint;
 extern TrailView g_igiPendingTrail;
@@ -129,8 +118,6 @@ extern unsigned short g_igiDragAnchorY;
 extern unsigned char g_igiDragActive;
 extern unsigned char igi_343da4;
 extern unsigned char igi_343daa;
-extern unsigned short g_igiMouseTileX;
-extern unsigned short g_igiMouseTileY;
 extern int g_igiPollMouseX;
 extern int g_igiPollMouseY;
 extern int g_igiInputMouseX;
@@ -189,20 +176,10 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
 
                 igi_347060 = (short)(igi_347060 + dx);
                 igi_347062 = (short)(igi_347062 + dy);
-                MapView_MovePosition(igi_347060, igi_347062);
+                MapView_MovePosition(BattleScrollDelta(igi_347060), BattleScrollDelta(igi_347062));
                 Mouse_SetPosition(0xe0, 0x100);
 
-                if (minimapOffsetX > g_mapViewTileX) {
-                    minimapOffsetX = g_mapViewTileX;
-                } else if (minimapOffsetX + (int)minimapBounds.width - 0x13 < g_mapViewTileX) {
-                    minimapOffsetX = g_mapViewTileX - (int)minimapBounds.width + 0x13;
-                }
-
-                if (minimapOffsetY > g_mapViewTileY) {
-                    minimapOffsetY = g_mapViewTileY;
-                } else if (minimapOffsetY + (int)minimapBounds.height - 0x13 < g_mapViewTileY) {
-                    minimapOffsetY = g_mapViewTileY - (int)minimapBounds.height + 0x13;
-                }
+                IgiMinimap_KeepViewportVisible();
                 return;
             }
             if (abs(g_igiPollMouseX - (int)g_igiDragAnchorX) > 4 || abs(g_igiPollMouseY - (int)g_igiDragAnchorY) > 4) {
@@ -242,9 +219,9 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
             }
             if (g_igiDragActive) {
                 IgiEvnt_ScrollMap(0, 0x1bf, 0x20, 0x1df);
-                unsigned short y = g_igiMouseTileY;
+                unsigned short y = BattleOrderTile(MapView_ScreenToWorldY(g_igiPollMouseY), g_mapHeight);
                 TrailWaypointView *wp = g_igiSelectedWaypoint;
-                unsigned short x = g_igiMouseTileX;
+                unsigned short x = BattleOrderTile(MapView_ScreenToWorldX(g_igiPollMouseX), g_mapWidth);
                 if (!wp) {
                     Game_Assert(0x92a, s_1f9038, s_1f9034);
                 }
@@ -315,17 +292,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
                     if ((igi_346fcc & 8) && g_igiSelectedUnit) {
                         filterType = g_igiSelectedUnit->type;
                     }
-                    if (x1 > x2) {
-                        int tmp = x1;
-                        x1 = x2;
-                        x2 = tmp;
-                    }
-                    if (y1 > y2) {
-                        int tmp = y1;
-                        y1 = y2;
-                        y2 = tmp;
-                    }
-                    IgiEvnt_SelectUnitsInBox((x1 + 12) / 24, (y1 + 12) / 24, x2 / 24, y2 / 24, filterType);
+                    IgiEvnt_SelectUnitsInPixelBox(x1, y1, x2, y2, filterType);
                     Mouse_ShowCursor();
                 } else {
                     IgiEvnt_DispatchMapClickAction();

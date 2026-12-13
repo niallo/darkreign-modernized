@@ -3,6 +3,7 @@
 // Semantic name: MapView_RenderTile.
 // Reconstructed from decoded retail disassembly and operand ledger.
 
+#include "terrain_cache.h"
 #include "graph_blit.h"
 
 struct MapHvaEntry {
@@ -28,7 +29,6 @@ union MapTileCornerCode {
 extern "C" {
 extern int g_viewTeam;
 extern MapHvaEntry g_mapHvaEntries[];
-extern unsigned char g_mapViewTileFlags[20 * 20];
 extern int g_mapIdLookup[400];
 extern GraphBitmap g_mapViewTileBitmap;
 extern GraphBitmap g_terrainBitmap;
@@ -48,8 +48,8 @@ extern "C" int __fastcall MapView_RenderTile(int x, int y, int col, int row, int
         tileCode = provisional_sub_3cd80(x, y);
     }
 
-    int slot = col + row * 20;
-    int hvaIndex = g_mapIdLookup[slot];
+    int slot = col + row * TerrainCache::Side;
+    int hvaIndex = g_mapIdLookup[TerrainCache::animationSlot(x, y)];
     unsigned animFrame = 0;
     if (hvaIndex != -1) {
         animFrame = g_mapHvaEntries[hvaIndex].frame;

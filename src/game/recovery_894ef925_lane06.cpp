@@ -4,6 +4,7 @@
 // to read canonical g_teamData[team].unknownE0 + 68 (unitCount) instead of
 // detached 32-bit 0x274-stride p_3612a8.
 #include "igizone.h"
+#include "battle_camera.h"
 #include "team_data.h"
 #include "unit_part_id.h"
 
@@ -80,8 +81,8 @@ int __fastcall EditBuffer_ContainsCharacter(const char *text, char character) {
 }
 
 OverlayRecord *__fastcall Ovl_FindActiveAtViewPoint(int x, int y) {
-    x += g_mapViewX;
-    y += g_mapViewY - 32;
+    x = BattleNativeX(x) + g_mapViewX;
+    y = BattleNativeY(y) + g_mapViewY - 32;
     OverlayRecord *selected = 0;
     MapGrid_ForEachOverlayInRect(Ovl_SelectActiveOverlayCallback, &selected,
         x, y, x + 1, y + 1);

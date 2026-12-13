@@ -1,3 +1,5 @@
+#include "battle_camera.h"
+#include "terrain_cache.h"
 #include <string.h>
 
 extern "C" {
@@ -11,7 +13,7 @@ int g_mapViewRemainderX = 0;
 int g_mapViewRemainderY = 0;
 int g_mapViewMode = 0;
 int g_mapViewRedraw = 1;
-unsigned char g_mapViewTileFlags[20 * 20];
+unsigned char g_mapViewTileFlags[TerrainCache::Slots];
 }
 
 static inline int clampViewPosition(int position, int maximum) {
@@ -35,8 +37,8 @@ extern "C" void __fastcall MapView_ResetDrawState() {
 }
 
 extern "C" void __fastcall MapView_SetPosition(int x, int y) {
-    x = clampViewPosition(x, g_mapWidth * 24 - 448);
-    y = clampViewPosition(y, g_mapHeight * 24 - 448);
+    x = clampViewPosition(x, g_mapWidth * 24 - BattleSpan());
+    y = clampViewPosition(y, g_mapHeight * 24 - BattleSpan());
     storeViewPosition(x, y);
 }
 
@@ -47,21 +49,12 @@ extern "C" void __fastcall MapView_SetPositionWithSpan(int x, int y, int span) {
 }
 
 extern "C" void __fastcall MapView_MovePosition(int dx, int dy) {
-    int x = clampViewPosition(g_mapViewX + dx, g_mapWidth * 24 - 448);
-    int y = clampViewPosition(g_mapViewY + dy, g_mapHeight * 24 - 448);
-    storeViewPosition(x, y);
+    MapView_SetPosition(g_mapViewX + dx, g_mapViewY + dy);
 }
 
 extern "C" void __fastcall MapView_JumpToPosition(int x, int y) {
-    x = clampViewPosition(x, g_mapWidth * 24 - 448);
-    y = clampViewPosition(y, g_mapHeight * 24 - 448);
-    g_mapViewX = x;
-    g_mapViewY = y;
-    g_mapViewTileX = x / 24;
-    g_mapViewRemainderX = x % 24;
-    g_mapViewTileY = y / 24;
+    MapView_SetPosition(x, y);
     g_mapViewRedraw = 1;
-    g_mapViewRemainderY = y % 24;
 }
 
 extern "C" int __fastcall MapView_GetMode() {

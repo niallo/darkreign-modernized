@@ -40,6 +40,17 @@ struct UnitType {
             unsigned char unknownce8Pad[0xe94 - 0xce8];
             void *morphTargetType;
         };
+        struct {
+#ifdef DR_PORT_LP64
+            unsigned char morphPad[3968 - 3320];
+#else
+            unsigned char morphPad[0xf60 - 0xce8];
+#endif
+            struct ExplosionType *morphUnitExplosion;
+            int morphUnitValue;
+            struct ExplosionType *morphOverlayExplosion;
+            int morphOverlayValue;
+        };
     };
 #ifdef DR_PORT_LP64
     unsigned char _dr_lp64_align_partinfo[32];

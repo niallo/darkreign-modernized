@@ -15,7 +15,7 @@ static_assert(offsetof(SquadMember, pendingOrder) == 196, "SquadMember::pendingO
 static_assert(offsetof(SquadMember, tenacity) == 284, "SquadMember::tenacity LP64 offset");
 static_assert(offsetof(SquadMember, autonomy) == 288, "SquadMember::autonomy LP64 offset");
 static_assert(offsetof(SquadMember, selfPreservation) == 292, "SquadMember::selfPreservation LP64 offset");
-static_assert(offsetof(SquadMember, specialMode) == 332, "SquadMember::specialMode LP64 offset");
+static_assert(offsetof(SquadMember, specialMode) == 336, "SquadMember::specialMode LP64 offset");
 #endif
 
 static inline int unitSecondaryOrder(const SquadMember *u) {

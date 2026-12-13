@@ -24,9 +24,6 @@ struct SpyPlanState {
 static inline SpyBuildId *spyTargetBuildId(SquadMember *u) {
     return reinterpret_cast<SpyBuildId *>(&u->destinationX);
 }
-static inline int &spyOrderArg0(SquadMember *u) {
-    return u->destinationX;
-}
 static inline int &spyOrderSubState(SquadMember *u) {
     return *reinterpret_cast<int *>(&u->moveRequest);
 }
@@ -54,10 +51,6 @@ static inline unsigned short &spyStealingPlanId(SquadMember *u) {
 static inline int &spyStealTimer(SquadMember *u) {
     return *reinterpret_cast<int *>(u->unknown70 + 32);
 }
-static inline int &spyMorphState(SquadMember *u) {
-    // i386 +0x100 -> LP64 336 (just after morphUnitType at 328..335)
-    return *reinterpret_cast<int *>(reinterpret_cast<unsigned char *>(u) + 336);
-}
 static inline SpyPlanState *spyPlans(SquadMember *u) {
     // i386 +0x11c -> LP64 SquadMember::unknown110 + (0x11c - 0x110) = 356 + 12 = 368
     return reinterpret_cast<SpyPlanState *>(u->unknown110 + (0x11c - 0x110));
@@ -75,18 +68,6 @@ static inline int utInfiltrateMaxTime(const UnitType *t) {
 }
 static inline int utSpyExposedDuration(const UnitType *t) {
     return *reinterpret_cast<const int *>(t->unknownce8 + (0xe50 - 0xce8));
-}
-static inline int utUnmorphEffect2(const UnitType *t) {
-    return *reinterpret_cast<const int *>(t->unknownce8 + (0xf60 - 0xce8));
-}
-static inline int utUnmorphDuration2(const UnitType *t) {
-    return *reinterpret_cast<const int *>(t->unknownce8 + (0xf64 - 0xce8));
-}
-static inline int utUnmorphEffect3(const UnitType *t) {
-    return *reinterpret_cast<const int *>(t->unknownce8 + (0xf68 - 0xce8));
-}
-static inline int utUnmorphDuration3(const UnitType *t) {
-    return *reinterpret_cast<const int *>(t->unknownce8 + (0xf6c - 0xce8));
 }
 static inline unsigned char utTechLevel(const UnitType *t) {
     return t->unknownfa0[0xfc6 - 0xfa0];
@@ -135,12 +116,11 @@ void __fastcall Igievnt_NotifyEvent(int eventId);
 void __fastcall Gamemsg_Play(void *msgId);
 void __cdecl Effect_PlayFormattedAt(void *msgId, int x, int y, ...);
 int __fastcall UnitAct_ExitInfiltratedBuilding(SquadMember *u);
-void __fastcall Unit_CreateExplosion(SquadMember *u, int effectId);
+void __fastcall UnitAct_OrderUnmorph(SquadMember *u);
 void __fastcall Game_Assert(int line, const char *file, const char *expr);
 
 
 extern int g_viewTeam;
-extern int g_gameTick;
 extern int slot_34f284;
 
 extern void *g_msgPlansBackHq;
@@ -149,28 +129,8 @@ extern void *g_msgSfxKlaxon;
 extern void *g_msgUactSpyInfil;
 extern void *g_msgUactSpyComp;
 
-extern char g_unitActUnmorphAssertUnit[];
-extern char g_unitActUnmorphSourceFile[];
 extern char g_unitActAssertSpyPlans[];
 extern char retail_source_path_001f6578[];
-
-static inline void UnitAct_UnmorphInline(SquadMember *u) {
-    if (!u) {
-        DR_ASSERT_AT(400, g_unitActUnmorphSourceFile, g_unitActUnmorphAssertUnit, "u");
-    }
-    if (spyMorphState(u) == 2) {
-        Unit_CreateExplosion(u, utUnmorphEffect2(u->type));
-        u->order = 0x11;
-        spyOrderArg0(u) = utUnmorphDuration2(u->type);
-    } else if (spyMorphState(u) == 3) {
-        Unit_CreateExplosion(u, utUnmorphEffect3(u->type));
-        u->order = 0x11;
-        spyOrderArg0(u) = utUnmorphDuration3(u->type);
-    } else {
-        provisional_sub_a0d50(u);
-    }
-    u->orderTick = g_gameTick;
-}
 
 void __fastcall UnitAct_ProcessOrder4(SquadMember *u) {
     if (!Unit_IsStopped(u)) {
@@ -304,7 +264,7 @@ void __fastcall UnitAct_ProcessOrder4(SquadMember *u) {
         if (b && spyInfiltrateTimer(u) <= 0) {
             if (g_buildingStateAllowSpyDetect[b->state] &&
                 UnitAct_ExitInfiltratedBuilding(u)) {
-                UnitAct_UnmorphInline(u);
+                UnitAct_OrderUnmorph(u);
                 if (b->team == g_viewTeam) {
                     Gamemsg_Play(g_msgSfxKlaxon);
                     Effect_PlayFormattedAt(g_msgUactSpyInfil, b->tileX, b->tileY,

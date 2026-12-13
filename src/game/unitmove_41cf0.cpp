@@ -19,10 +19,10 @@ extern "C" void __fastcall provisional_sub_41cf0(SquadMember *unit) {
     if (!unit)
         Game_Assert(1725, file41cf0, condition41cf0);
 
-    int state = *reinterpret_cast<int *>(unit->unknowne4 + (0x100 - 0xe4));
+    int state = unit->specialMode;
     if (state == 2 || state == 3) {
         for (int i = 0; i < 9; ++i)
-            unit->unknown1c[(0x36 - 0x1c) + i] = unit->teamIndex;
+            unit->displayTeamForViewer[i] = unit->teamIndex;
 
         for (UnitPart *part = unit->parts; part; part = part->next) {
             provisional_sub_67a20(part, unit->teamIndex);
@@ -31,6 +31,6 @@ extern "C" void __fastcall provisional_sub_41cf0(SquadMember *unit) {
         }
 
         Unit_UpdateShadowDisplay(unit);
-        *reinterpret_cast<int *>(unit->unknowne4 + (0x100 - 0xe4)) = 0;
+        unit->specialMode = 0;
     }
 }

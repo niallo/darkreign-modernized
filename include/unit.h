@@ -48,11 +48,12 @@ struct SquadMember {
 #ifdef DR_PORT_LP64
     unsigned char _dr_lp64_align_96_10[4];
 #endif
-    int destinationX;
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_100_11[4];
-#endif
+    // Orders 15 and 16 reuse the first movement argument for a native pointer.
+    union {
+        int destinationX;
+        struct OverlayType *disguiseOverlay;
+        UnitType *disguiseUnit;
+    };
     int destinationY;
 
 
@@ -105,6 +106,8 @@ struct SquadMember {
         struct {
             unsigned char unknowne4Pad[0xfc - 0xe4];
             void *morphUnitType;
+            int specialMode;
+            int disguiseTeam;
         };
     };
 

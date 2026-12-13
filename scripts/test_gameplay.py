@@ -113,7 +113,7 @@ def main():
             max(times["enhanced"], times["redirect"]) >= times["classic"] / 2):
         failures.append(f"group response times {times}")
 
-    for mode in ("buildings", "abilities"):
+    for mode in ("buildings", "abilities", "morph"):
         run(mode, [*burn, "--max-ticks", "15000", "--gameplay-test", mode],
             [f"ALL_PASSED mode={mode}"])
 

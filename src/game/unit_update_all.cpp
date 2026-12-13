@@ -22,8 +22,10 @@ static inline int &unitLifespanTimer(SquadMember *u) { return *reinterpret_cast<
 static inline int &unitRechargeTimer(SquadMember *u) { return *reinterpret_cast<int *>(u->unknowne4 + 8); }
 static inline unsigned int &unitLastDamagedTick(SquadMember *u) { return *reinterpret_cast<unsigned int *>(u->unknowne4 + 12); }
 static inline float &unitRegenAccumulator(SquadMember *u) { return *reinterpret_cast<float *>(u->unknowne4 + 16); }
-static inline int &unitPhaseDamageState(SquadMember *u) { return *reinterpret_cast<int *>(u->unknown104 + 8); }
-static inline int &unitDamageFlashTimer(SquadMember *u) { return *reinterpret_cast<int *>(u->unknown104 + 0x24); }
+// Keep the phase and flash fields at their native offsets (352 and 372).
+// The two words starting at unknown104 belong to conversion and disguise.
+static inline int &unitPhaseDamageState(SquadMember *u) { return *reinterpret_cast<int *>(u->unknown104 + 12); }
+static inline int &unitDamageFlashTimer(SquadMember *u) { return *reinterpret_cast<int *>(u->unknown104 + 0x20); }
 static inline UnitList *unitContainedUnits(SquadMember *u) {
     return reinterpret_cast<UnitList *>(reinterpret_cast<unsigned char *>(u) + 792); // safe LP64 slot inside 1024B alloc
 }

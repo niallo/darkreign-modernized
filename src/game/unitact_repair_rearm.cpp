@@ -31,7 +31,7 @@ static_assert(offsetof(SquadMember, destinationY) == 136, "SquadMember::destinat
 static_assert(offsetof(SquadMember, pendingOrder) == 196, "SquadMember::pendingOrder LP64 offset");
 static_assert(offsetof(SquadMember, activeSelfPreservation) == 280, "SquadMember::activeSelfPreservation LP64 offset");
 static_assert(offsetof(SquadMember, health) == 296, "SquadMember::health LP64 offset");
-static_assert(offsetof(SquadMember, specialMode) == 332, "SquadMember::specialMode LP64 offset");
+static_assert(offsetof(SquadMember, specialMode) == 336, "SquadMember::specialMode LP64 offset");
 static_assert(offsetof(SquadMember, infectionState) == 352, "SquadMember::infectionState LP64 offset");
 static_assert(offsetof(SquadMember, x) == 400, "SquadMember::x LP64 offset");
 static_assert(offsetof(SquadMember, motionState) == 520, "SquadMember::motionState LP64 offset");

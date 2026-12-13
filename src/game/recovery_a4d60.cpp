@@ -5,32 +5,15 @@
  * clears state and resets action.
  */
 
-struct UnitCooldownState {
-    unsigned char pad00[0x60];
-
-
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_96_0[16];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_96_1[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_96_2[8];
-#endif
-    int cooldownTimer;
-};
+#include "unit.h"
 
 extern "C" {
-void __fastcall provisional_sub_41cf0(UnitCooldownState *unit);
-void __fastcall provisional_sub_a0d50(UnitCooldownState *unit);
+void __fastcall provisional_sub_41cf0(SquadMember *unit);
+void __fastcall provisional_sub_a0d50(SquadMember *unit);
 }
 
-extern "C" void __fastcall UnitAct_TickCooldown(UnitCooldownState *unit) {
-    if (unit->cooldownTimer-- <= 0) {
+extern "C" void __fastcall UnitAct_TickCooldown(SquadMember *unit) {
+    if (unit->destinationX-- <= 0) {
         provisional_sub_41cf0(unit);
         provisional_sub_a0d50(unit);
     }

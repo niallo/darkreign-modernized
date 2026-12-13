@@ -5,6 +5,8 @@
 #include "orders_payload_views.h"
 #include "team_data_full.h"
 #include "unit.h"
+#include "overlay.h"
+#include "unit_part_draw.h"
 #include "unit_type.h"
 
 #include <cstdio>
@@ -16,6 +18,9 @@
 
 extern "C" {
 extern int g_viewTeam;
+Overlay *__fastcall Ovl_FindAtPoint(int, int);
+int __fastcall MapTile_IsVisible(int, int, int);
+void __fastcall provisional_Orders_c_routine_at_0xd3cb0(unsigned, UnitList *);
 void __fastcall Unit_MoveTo(SquadMember *, int, int);
 extern int g_runMode;
 extern UnitList g_igiSelectedUnits;
@@ -290,6 +295,9 @@ struct GameplayTestState {
     // Abilities test state
     APhase aPhase = APhase::INIT;
     int scoutId = -1;
+    bool spyMorph = false;
+    Sprite *originalSprite = nullptr;
+    Sprite *disguiseSprite = nullptr;
     int scoutStartX = 0;
     int scoutStartY = 0;
     int medicPatientId = -1;
@@ -906,6 +914,76 @@ static void tickPlayerPaths(unsigned tick) {
     passCheck("PLAYER_PATHS", "all 12 tanks started toward the commanded destination");
     g_gt.finished = true;
     g_runMode = 6;
+}
+
+static void tickMorphTest(unsigned tick) {
+    if (tick < 10) return;
+    const int team = g_viewTeam;
+    const bool spy = g_gt.spyMorph;
+    if (g_gt.scoutId < 0) {
+        auto *unit = spawnNear(spy ? "FGSpy" : "FGScout", team, 70, 136);
+        if (!unit) return failTest("MORPH", "could not spawn unit");
+        g_gt.scoutId = unit->id;
+        g_gt.originalSprite = partDrawView(unit->parts).draw.sprite;
+        g_gt.phaseStartTick = tick;
+        UnitList_Reset(&g_igiSelectedUnits);
+        provisional_ListInsert(&g_igiSelectedUnits, unit, unit->id, team);
+        g_igiSelectedUnit = unit;
+        g_igiActionMode = 10;
+        igi_346fdc = nullptr;
+        igi_346fe0 = nullptr;
+        igi_346fe4 = igi_346fcc = 0;
+        if (spy) {
+            auto *target = spawnNear("FGFreedomFighter", team, 72, 136);
+            if (!target) return failTest("MORPH", "could not spawn target");
+            igi_346fdc = target;
+            igi_346fd8 = target->x;
+            igi_346fda = target->y;
+            g_gt.disguiseSprite = partDrawView(target->parts).draw.sprite;
+        } else {
+            // Use a real visible map object, resolved at the same point as a click.
+            for (auto *o = statsEntryHead; o; o = o->next) {
+                if (o->typeIndex < 0 || !(g_overlayTypes[o->typeIndex].flags & 1) ||
+                    !MapTile_IsVisible(o->tileX, o->tileY, team) ||
+                    Ovl_FindAtPoint(o->tileX * 24, o->tileY * 24) != o) continue;
+                igi_346fd8 = o->tileX;
+                igi_346fda = o->tileY;
+                g_gt.disguiseSprite = reinterpret_cast<Sprite *>(g_overlayTypes[o->typeIndex].unknown154[2]);
+                break;
+            }
+        }
+        if (!g_gt.disguiseSprite || g_gt.disguiseSprite == g_gt.originalSprite)
+            return failTest("MORPH", "missing distinct disguise sprite");
+        IgiEvnt_DispatchMapClickAction();
+        return;
+    }
+    auto *unit = findUnitById(team, g_gt.scoutId);
+    if (!unit) return failTest("MORPH", "unit disappeared");
+    const unsigned elapsed = tick - g_gt.phaseStartTick;
+    if (elapsed == 5 && unit->order != (spy ? 16 : 15))
+        return failTest("MORPH", "disguise order did not start");
+    if (elapsed == 30) {
+        if (unit->specialMode != (spy ? 2 : 3) || partDrawView(unit->parts).draw.sprite != g_gt.disguiseSprite)
+            return failTest("MORPH", "wrong disguise");
+        UnitList list;
+        makeSingleUnitList(&list, unit);
+        provisional_Orders_c_routine_at_0xd3cb0(team, &list);
+        UnitList_Clear(&list);
+    }
+    if (elapsed == 35 && unit->order != 17) return failTest("MORPH", "unmorph order did not start");
+    if (elapsed >= 60) {
+        if (unit->order == 17 || unit->specialMode || partDrawView(unit->parts).draw.sprite != g_gt.originalSprite)
+            return failTest("MORPH", "original appearance was not restored");
+        passCheck("MORPH", spy ? "Spy copied infantry and reverted" : "Scout copied scenery and reverted");
+        if (!spy) {
+            g_gt.spyMorph = true;
+            g_gt.scoutId = -1;
+            g_gt.disguiseSprite = nullptr;
+            return;
+        }
+        g_gt.finished = true;
+        g_runMode = 6;
+    }
 }
 
 static void tickAbilitiesTest(unsigned tick) {
@@ -1711,6 +1789,8 @@ void dr_gameplay_test_on_tick(unsigned tick) {
         tickBuildingsTest(tick);
     } else if (g_gt.mode == "paths" || g_gt.mode == "redirect" || g_gt.mode == "automatic") {
         tickPlayerPaths(tick);
+    } else if (g_gt.mode == "morph") {
+        tickMorphTest(tick);
     } else if (g_gt.mode == "abilities") {
         tickAbilitiesTest(tick);
     } else if (g_gt.mode == "ai_harvesters") {

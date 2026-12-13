@@ -45,9 +45,9 @@ extern "C" {
 extern int g_gameTick;
 
 int __fastcall UnitId_IsValid(void *unitIdSlot);
-void __fastcall Unit_ApplyDisguise(SquadMember *unit, int disguiseType, int disguiseTeam);
-void __fastcall provisional_sub_41c60(SquadMember *unit, int arg);
-void __fastcall provisional_sub_41cf0(SquadMember *unit);
+void __fastcall UnitAct_TickTimedCallback(SquadMember *unit);
+void __fastcall UnitAct_TickDisguise(SquadMember *unit);
+void __fastcall UnitAct_TickCooldown(SquadMember *unit);
 void __fastcall Unit_RequestMove(SquadMember *unit, int destX, int destY, int requestId);
 void __fastcall Unit_RequestDelay(SquadMember *unit, int delay);
 void __fastcall Unit_StopMotion(SquadMember *unit);
@@ -233,26 +233,15 @@ extern "C" int __fastcall UnitAct_ProcessOrder(SquadMember *unit) {
         return 1;
 
     case 15:
-        if (unit->destinationY-- <= 0) {
-            provisional_sub_41cf0(unit);
-            provisional_sub_41c60(unit, unit->destinationX);
-            provisional_sub_a0d50(unit);
-        }
+        UnitAct_TickTimedCallback(unit);
         return 1;
 
     case 16:
-        if ((int)(unit->moveRequest--) <= 0) {
-            provisional_sub_41cf0(unit);
-            Unit_ApplyDisguise(unit, unit->destinationX, unit->destinationY);
-            provisional_sub_a0d50(unit);
-        }
+        UnitAct_TickDisguise(unit);
         return 1;
 
     case 17:
-        if (unit->destinationX-- <= 0) {
-            provisional_sub_41cf0(unit);
-            provisional_sub_a0d50(unit);
-        }
+        UnitAct_TickCooldown(unit);
         return 1;
 
     case 18:

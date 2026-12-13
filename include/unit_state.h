@@ -111,14 +111,11 @@ struct SquadMember {
 
 
 #ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_256_6[4];
+    // The full-width alternate type pointer occupies bytes 328..335.
+    unsigned char _dr_lp64_align_256_6[8];
 #endif
     int specialMode;                                  // +0x100
     unsigned char unknown104[0x10c - 0x104];          // +0x104..+0x10b
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_268_13[4];
-#endif
 
 #ifdef DR_PORT_LP64
     unsigned char _dr_lp64_align_268_23[4];

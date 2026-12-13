@@ -3,25 +3,18 @@
  * Queue symbol: provisional_sub_ced90
  * Semantic symbol: Unitact_DisguiseAsOverlay (@Unitact_DisguiseAsOverlay@8)
  *
- * Looks up the OVERLAYTYPE entry in g_overlayTypes (0x319260, stride 0x180 / LP64 416)
- * from the overlay instance's byte type index at +0x8 and tail-calls
- * Unitact_DisguiseAsOverlayType (0xa12e0, Unitact.c:365-366).
+ * Order 30 stores a one-byte scenery type in the portable payload.
  */
-
+#include "file_record.h"
 #include "overlay_type.h"
 
-typedef OverlayType OverlayTypeEntry;
-
-struct OverlayInstanceRef {
-    unsigned char pad00[0x08];
-    unsigned char typeIndex;
-};
-
 extern "C" {
-extern OverlayTypeEntry g_overlayTypes[];
-void __fastcall Unitact_DisguiseAsOverlayType(void* unit, OverlayTypeEntry* overlayType);
+extern OverlayType g_overlayTypes[];
+extern int g_overlayTypeCount;
+void __fastcall Unitact_DisguiseAsOverlayType(void *unit, OverlayType *overlayType);
 
-void __fastcall Unitact_DisguiseAsOverlay(void* unit, const OverlayInstanceRef* overlay) {
-    Unitact_DisguiseAsOverlayType(unit, &g_overlayTypes[overlay->typeIndex]);
+void __fastcall Unitact_DisguiseAsOverlay(void *unit, const FileRecord *record) {
+    if (record->payloadSize != 1 || record->payload[0] >= g_overlayTypeCount) return;
+    Unitact_DisguiseAsOverlayType(unit, &g_overlayTypes[record->payload[0]]);
 }
 }

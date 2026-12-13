@@ -32,7 +32,7 @@ static inline int unitActiveSelfPreservation(const SquadMember *u) {
     return *reinterpret_cast<const int *>(u->unknownc8 + 8);
 }
 static inline int unitSpecialMode(const SquadMember *u) {
-    return *reinterpret_cast<const int *>(u->unknowne4 + (0x100 - 0xe4));
+    return u->specialMode;
 }
 static inline Building *unitBuildIdGet(BuildId *ref) {
     return (ref->building && ref->building->id == ref->id) ? ref->building : 0;

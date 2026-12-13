@@ -1,5 +1,6 @@
 #include "battle_camera.h"
 #include "trail.h"
+#include "overlay.h"
 #include "dr_types.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xb0410, 0xb225f) (7759 bytes).
 // Source unit: Igievnt.c (anchored by Game_Assert source path strings at
@@ -135,11 +136,6 @@ static_assert(offsetof(IgiBuildingWithPrimary, teamUnits) == 232, "IgiBuildingWi
 static_assert(offsetof(IgiBuildingWithPrimary, primaryFlag) == 456, "IgiBuildingWithPrimary::primaryFlag LP64 offset");
 #endif
 
-struct IgiOverlay {
-    unsigned char pad00[0x4c];
-    unsigned long id;
-};
-
 // Claimed C++ callee (config/claims.json: RVA 0x33a00)
 int __fastcall provisional_Sound_033a00(provisional_SoundRecord *entry, int unitId);
 
@@ -152,7 +148,7 @@ void __fastcall IgiEvnt_SetMfdMode(int mode);
 void __fastcall IgiEvnt_SelectUnitsInBox(int x1, int y1, int x2, int y2, IgiUnitType *typeFilter);
 void __fastcall Igievnt_UpdateSelectionState(void);
 int __fastcall Unit_HasBuildingPackage(IgiUnit *unit);
-IgiOverlay *__fastcall Ovl_FindAtPoint(int pixelX, int pixelY);
+Overlay *__fastcall Ovl_FindAtPoint(int pixelX, int pixelY);
 int __fastcall Build_CanPlaceBuilding(IgiUnit *unit, IgiBuildingType *btype, int tileX, int tileY, unsigned char *tileStatusGrid);
 void __fastcall Effect_PlayAt(void *msgId, int tileX, int tileY);
 void __fastcall Ap_AssignPrimaryBuilding(IgiBuildingWithPrimary *building, int flag1, int flag2);
@@ -183,7 +179,7 @@ void __fastcall Orders_EnqueueBuildingAction(int team, unsigned long buildId);
 void __fastcall Orders_EnqueueBuildingAltAction(int team, unsigned long buildId);
 void __fastcall Orders_QueueTeleport(int team, unsigned long buildId, int x, int y);
 void __fastcall provisional_Orders_c_routine_at_0xd3920(int team, IgiUnitList *list, int unitTypeId, int unitTeam);
-void __fastcall provisional_Orders_c_routine_at_0xd3ae0(int team, IgiUnitList *list, unsigned long overlayId);
+void __fastcall provisional_Orders_c_routine_at_0xd3ae0(int team, IgiUnitList *list, int overlayId);
 void __fastcall Orders_QueueDisembark(int team, unsigned long unitId, int allFlag);
 void __fastcall Orders_QueueDisembarkBuilding(int team, unsigned long buildId, int allFlag);
 void __fastcall Orders_QueueConstructBuilding(int team, unsigned long unitId, int buildingIndex, int x, int y);
@@ -523,10 +519,10 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
         {
             if (!g_igiSelectedUnit)
                 DR_ASSERT_AT(3275, g_igiEvntAssertFileLine3275, g_igiEvntAssertCondLine3275, "igi_nfo.firstunit");
-            IgiOverlay *ovl = Ovl_FindAtPoint(igi_346fd8 * 24, igi_346fda * 24);
+            Overlay *ovl = Ovl_FindAtPoint(igi_346fd8 * 24, igi_346fda * 24);
             if (ovl) {
                 PlayUnitOrderSound(g_igiSelectedUnit);
-                provisional_Orders_c_routine_at_0xd3ae0(g_viewTeam, &g_igiSelectedUnits, ovl->id);
+                provisional_Orders_c_routine_at_0xd3ae0(g_viewTeam, &g_igiSelectedUnits, ovl->typeIndex);
             }
             IgiEvnt_SetMode(0);
         }

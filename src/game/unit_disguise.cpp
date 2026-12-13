@@ -16,13 +16,6 @@ void __fastcall UnitPart_SetDrawInfo(UnitPart *part, const PartDrawInfo *info);
 void __fastcall Unit_UpdateShadowDisplay(SquadMember *unit);
 }
 
-struct DisguiseTeams {
-    unsigned char prefix[0x24];
-    unsigned char revealed[9];
-    unsigned char unknown2d[9];
-    unsigned char apparentTeam[9];
-};
-
 extern "C" void __fastcall Unit_ApplyDisguise(SquadMember *unit, UnitType *type, int team) {
     if (!unit)
         Game_Assert(1692, retail_source_path_001d5c18, disguiseUnit);
@@ -31,13 +24,12 @@ extern "C" void __fastcall Unit_ApplyDisguise(SquadMember *unit, UnitType *type,
     if (team < 0 || team >= 9)
         Game_Assert(1694, retail_source_path_001d5ca0, disguiseTeam);
 
-    DisguiseTeams &teams = *reinterpret_cast<DisguiseTeams *>(unit);
     for (int i = 0; i < 9; ++i) {
         if (i == unit->teamIndex || Team_HasMutualRelationship(unit->teamIndex, i, 4) ||
-            teams.revealed[i])
-            teams.apparentTeam[i] = unit->teamIndex;
+            unit->visibleToTeam[i])
+            unit->displayTeamForViewer[i] = unit->teamIndex;
         else
-            teams.apparentTeam[i] = static_cast<unsigned char>(team);
+            unit->displayTeamForViewer[i] = static_cast<unsigned char>(team);
     }
 
     if (unit->type->partinfo.count != type->partinfo.count)
@@ -48,6 +40,6 @@ extern "C" void __fastcall Unit_ApplyDisguise(SquadMember *unit, UnitType *type,
         UnitPart_SetDrawInfo(part, reinterpret_cast<const PartDrawInfo *>(type->partinfo.types[partIndex]->unknown00 + 0x10));
     }
     Unit_UpdateShadowDisplay(unit);
-    *reinterpret_cast<int *>(unit->unknowne4 + (0x100 - 0xe4)) = 2;
-    *reinterpret_cast<int *>(unit->unknowne4 + (0x104 - 0xe4)) = team;
+    unit->specialMode = 2;
+    unit->disguiseTeam = team;
 }

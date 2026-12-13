@@ -4,13 +4,12 @@
 // Provisional queue symbol: provisional_sub_af6a0
 
 #include "game_report.h"
+#include "overlay.h"
 #include "retail_strings.h"
 #include "unitlist.h"
 
 struct Building;
 struct BuildingType;
-struct Overlay;
-struct OverlayType;
 struct Unit;
 struct UnitType;
 
@@ -191,23 +190,6 @@ struct Building {
     unsigned char _dr_lp64_align_152_2[8];
 #endif
     UnitIdHandle teamUnitIds[9];   // +0x98
-};
-
-struct Overlay {
-#ifdef DR_PORT_LP64
-    unsigned char pad000[120];
-#else
-    unsigned char pad000[0x4c];
-#endif
-    int typeIndex;                 // +0x4c (arm64: 120)
-};
-
-struct OverlayType {
-#ifdef DR_PORT_LP64
-    unsigned char raw[416];
-#else
-    unsigned char raw[0x180];
-#endif
 };
 
 extern "C" {
@@ -492,7 +474,7 @@ int __fastcall IgiEvent_ResolveAction(
                     int ty = cellY & 0xffff;
                     if (MapTile_IsVisible(tx, ty, g_viewTeam) != 0) {
                         Overlay *ovl = Ovl_FindAtPoint(tx * 24, ty * 24);
-                        if (ovl != 0 &&
+                        if (ovl && ovl->typeIndex >= 0 && ovl->typeIndex < g_overlayTypeCount &&
                             Unit_CanDisguiseAsOverlay(selUnit, &g_overlayTypes[ovl->typeIndex]) != 0) {
                             action = 0x0f;
                         }

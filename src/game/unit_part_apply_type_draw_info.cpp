@@ -8,12 +8,6 @@
 #include "anim.h"
 #include "retail_strings.h"
 
-struct PartDrawView {
-    unsigned char pad00[0x50];
-    PartDrawInfo draw;      // +0x50 (part->unknown30 + 0x20)
-    int useWeaponAnimation; // +0x60
-};
-
 extern "C" {
 extern const char g_partsAssertCondP[];
 extern const char g_partsAssertFile[];
@@ -32,10 +26,6 @@ void __fastcall SortDisplay_SetSprite(SortDisplayElement *display, Sprite *sprit
 int __fastcall Sprite_GetFrameCount(const Sprite *sprite);
 int __fastcall Sprite_GetRotationCount(const Sprite *sprite);
 int __fastcall Direction_ToSpriteRotation(unsigned direction, int rotations);
-}
-
-static inline PartDrawView &partDrawView(UnitPart *part) {
-    return *reinterpret_cast<PartDrawView *>(part);
 }
 
 static inline Sprite *partDrawSprite(UnitPart *part) {

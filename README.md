@@ -2,6 +2,8 @@
 
 A modernized, native **SDL3** port of *Dark Reign: The Future of Warfare* and *Rise of the Shadowhand*, built from an AI-assisted decompilation of the original 1997/1998 game engine and verified through automated parity testing and human playtesting.
 
+https://github.com/user-attachments/assets/289b4fc4-8872-4b59-8f77-bf5b042127c2
+
 ## Quick Start
 
 **Both installers require original Dark Reign game data.** Install your copy from GOG or the original retail CDs first. The installers include the modernized engine only. On macOS, you can also [extract a GOG offline installer](docs/setup.md#install-game-assets).

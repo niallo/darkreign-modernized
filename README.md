@@ -2,6 +2,8 @@
 
 A modernized, native **SDL3** port of *Dark Reign: The Future of Warfare* and *Rise of the Shadowhand*, built from an AI-assisted decompilation of the original 1997/1998 game engine and verified through automated parity testing and human playtesting.
 
+The demo below shows **tactical zoom**, one of the features we've added to modernize *Dark Reign*. Use the mouse wheel or pinch on a Mac trackpad to see up to nine times as much of the battlefield while the sidebar stays the same size.
+
 https://github.com/user-attachments/assets/289b4fc4-8872-4b59-8f77-bf5b042127c2
 
 ## Quick Start

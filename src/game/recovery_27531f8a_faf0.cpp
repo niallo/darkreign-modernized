@@ -194,17 +194,16 @@ int __cdecl Tactics_Run() {
 
         case 7:
             g_runFlag = 1;
-            Tactics_InitCommonGameSystems();
-            if (!Save_GetDeferredLoadMask()) {
-                if (Save_LoadGame(Save_GetLastPath(), 0) != 2) {
-                    Tactics_ShutdownGame();
-                    g_runMode = 0;
-                    break;
-                }
+            if (!Save_GetDeferredLoadMask() && Save_LoadGame(Save_GetLastPath(), 0) != 2) {
+                g_runMode = 0;
+                break;
             }
-            dr_restore_skirmish(&g_saveHeader);
+            // Common initialization selects the original or expansion tech tree
+            // from the scenario name, which may still refer to the previous game.
             setScenarioDirectoryKindInline(Save_GetHeaderDirectory());
             setScenarioPathsInline(Save_GetHeaderName());
+            Tactics_InitCommonGameSystems();
+            dr_restore_skirmish(&g_saveHeader);
             provisional_sub_efe0();
             showLoadingScreenIfNeeded();
             Tactics_ShutdownGame();

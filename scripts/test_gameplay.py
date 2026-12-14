@@ -218,6 +218,15 @@ def main():
         if not (output / name / "mission.png").is_file():
             failures.append(f"{name} screenshot")
 
+    # Cold-load the original Freedom Guard save from the expansion shell.
+    # Its tech level excludes even basic buildings with expansion definitions.
+    # Produce a rig, select it and build a second Water Launch Pad.
+    construct = (load_screen + clicks([(1850, 337, 225), (1880, 480, 84), (2150, 205, 239),
+                                       (2180, 332, 299), (2250, 543, 85)]) +
+                 "flip:2270:move:120,236;" + clicks([(2290, 120, 236)]))
+    run("campaign-original", [*ui_flags, construct + "flip:2650:save:built.sav;flip:2660:quit"],
+        ["edition=expansion", "restored tick=.*buildings=52/52", "saved tick=.*buildings=53"])
+
     play_imperium(run, output, clicks, "imperium-classic", ["--classic-pathfinding"], 11196)
     play_imperium(run, output, clicks, "imperium", [], 11124)
 

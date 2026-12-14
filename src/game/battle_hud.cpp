@@ -1,0 +1,225 @@
+#include "battle_hud.h"
+#include "battle_interaction.h"
+#include "building_full.h"
+#include "display_menu.h"
+#include "font_draw.h"
+#include "graph_draw.h"
+#include "pending_event.h"
+#include "team_data_full.h"
+#include "unit.h"
+#include "unit_type.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <vector>
+
+struct UnitListNode {
+    UnitId id;
+    UnitListNode *next;
+};
+extern "C" {
+extern int g_viewTeam, g_igiMouseX, g_igiMouseY, g_igiOrderMode, g_igiCapturedZone, g_igiMapDragMode;
+extern unsigned char g_paletteRemaps[];
+extern GraphClipRect *g_graphWorldClip;
+extern UnitList g_igiSelectedUnits, g_igiUnitGroups[10];
+extern SquadMember *g_igiSelectedUnit;
+extern Building *g_igiSelectedBuilding;
+extern BuildingIdSlot g_igiSelectedBuildingId;
+void __fastcall provisional_Buildid_064040(void *);
+void __fastcall provisional_ListInsert(UnitList *, SquadMember *, unsigned long, int);
+void __fastcall Igievnt_UpdateSelectionState();
+void __fastcall IgiEvnt_SetMode(int);
+void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *);
+void __fastcall UnitTeamIterator_Start(void *, int, int, int);
+SquadMember *__fastcall UnitTeamIterator_Next(void *);
+void __fastcall MapView_JumpToPosition(int, int);
+void *__fastcall Sprite_GetFrameData(Sprite *, int, int);
+int __fastcall Sprite_GetWidth(Sprite *);
+int __fastcall Sprite_GetHeight(Sprite *);
+int __fastcall Sprite_GetFormat(Sprite *);
+void __fastcall Graph_DrawPackedSprite(GraphBitmap *, const GraphClipRect *, GraphDirtyGrid *, int, int, void *,
+                                       int, int, unsigned char *, int, int);
+}
+namespace hud {
+namespace {
+using Clock = std::chrono::steady_clock;
+struct Tap {
+    int key = -1;
+    Clock::time_point time{};
+    bool hit(int k) {
+        auto now = Clock::now();
+        bool match = k == key && now - time < std::chrono::milliseconds(350);
+        key = match ? -1 : k;
+        time = now;
+        return match;
+    }
+};
+Tap groupTap, unitTap;
+enum Action { None, Group, Portrait, More };
+struct Button {
+    int x, y, w, h;
+    Action action;
+    int id;
+    bool contains(int a, int b) const { return a >= x && b >= y && a < x + w && b < y + h; }
+};
+std::vector<Button> buttons;
+Button pressed{};
+int page;
+bool available() {
+    return unsigned(g_viewTeam) < 9 && !dr_display_menu_active() && g_igiOrderMode <= 3 && !g_igiCapturedZone &&
+           !g_igiMapDragMode && !BattleIsPanning();
+}
+SquadMember *own(UnitId id) {
+    auto u = id.unit;
+    return u && u->id == id.id && id.id != -1 && u->teamIndex == g_viewTeam && u->type && (u->flags & 2) &&
+                   u->health > 0
+               ? u
+               : nullptr;
+}
+void select(const std::vector<SquadMember *> &units) {
+    provisional_Buildid_064040(&g_igiSelectedBuildingId);
+    g_igiSelectedBuilding = nullptr;
+    UnitList_Reset(&g_igiSelectedUnits);
+    for (auto u : units)
+        provisional_ListInsert(&g_igiSelectedUnits, u, u->id, u->teamIndex);
+    g_igiSelectedUnit = g_igiSelectedUnits.head ? g_igiSelectedUnits.head->id.unit : nullptr;
+    Igievnt_UpdateSelectionState();
+    IgiEvnt_SetMode(0);
+    page = 0;
+}
+void box(int x, int y, int w, int h, int color) {
+    auto b = Graph_GetDrawBitmap();
+    for (int j = y; j < y + h; ++j)
+        std::fill_n(b->pixels + j * b->width + x, w, color);
+}
+void label(int x, int y, const char *s) {
+    provisional_sub_5a900(x, y, s, 0, 1, g_paletteRemaps, g_graphWorldClip, Graph_GetDrawBitmap());
+}
+void button(Button b) {
+    buttons.push_back(b);
+    box(b.x, b.y, b.w, b.h, b.contains(g_igiMouseX, g_igiMouseY) ? 15 : 7);
+    box(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 1);
+}
+void health(int x, int y, int w, int current, int maximum) {
+    if (maximum <= 0) return;
+    int n = std::clamp(int(1LL * w * current / maximum), 1, w);
+    box(x, y, n, 2, n * 4 < w ? 22 : n * 2 < w ? 24 : 25);
+}
+void groups() {
+    int x = BattleWidth() - 5;
+    for (int i = 9; i >= 0; --i) {
+        int n = 0, hp = 0, max = 0;
+        for (auto node = g_igiUnitGroups[i].head; node; node = node->next)
+            if (auto u = own(node->id)) {
+                ++n;
+                hp += u->health;
+                max += u->type->maxHealth;
+            }
+        if (!n) continue;
+        x -= 43;
+        button({x, 452, 41, 21, Group, i});
+        char buf[24];
+        std::snprintf(buf, sizeof buf, "%d:%d", (i + 1) % 10, n);
+        label(x + 3, 455, buf);
+        health(x + 2, 469, 37, hp, max);
+    }
+}
+void portraits() {
+    if (g_igiSelectedUnits.count < 2) {
+        page = 0;
+        return;
+    }
+    int capacity = std::min(10, (BattleWidth() - 32) / 34);
+    if (page * capacity >= int(g_igiSelectedUnits.count)) page = 0;
+    int x = BattleWidth() - 5, i = 0;
+    if (int(g_igiSelectedUnits.count) > capacity) {
+        x -= 24;
+        button({x, 419, 22, 29, More, 0});
+        label(x + 7, 428, ">");
+    }
+    for (auto n = g_igiSelectedUnits.head; n; n = n->next)
+        if (auto u = own(n->id)) {
+            if (i++ < page * capacity) continue;
+            if (i > (page + 1) * capacity) break;
+            x -= 34;
+            button({x, 419, 32, 29, Portrait, u->id});
+            auto s = u->type->menuSprite;
+            if (s) {
+                int w = Sprite_GetWidth(s), h = Sprite_GetHeight(s);
+                GraphClipRect clip{x + 1, 420, 30, 24};
+                Graph_DrawPackedSprite(Graph_GetDrawBitmap(), &clip, nullptr, x + 16 - w / 2, 432 - h / 2,
+                                       Sprite_GetFrameData(s, 0, 0), w, h,
+                                       g_paletteRemaps + 256 * g_teamData[g_viewTeam].palette, Sprite_GetFormat(s),
+                                       0);
+            }
+            health(x + 2, 444, 28, u->health, u->type->maxHealth);
+        }
+}
+void activate(Button b, unsigned mods) {
+    if (b.action == Group) {
+        PendingEvent key{};
+        key.flags = 0x80;
+        key.scanCode = b.id + 2;
+        key.modifiers = mods & 3;
+        IgiEvnt_DispatchInputEvent(&key);
+    } else if (b.action == More)
+        ++page;
+    else if (b.action == Portrait) {
+        std::vector<SquadMember *> members;
+        SquadMember *target = nullptr;
+        for (auto n = g_igiSelectedUnits.head; n; n = n->next)
+            if (auto u = own(n->id)) {
+                members.push_back(u);
+                if (u->id == b.id) target = u;
+            }
+        if (!target) return;
+        std::erase_if(members, [&](auto u) {
+            return mods & 3 ? u == target : mods & 4 ? u->type != target->type : u != target;
+        });
+        select(members);
+    }
+}
+} // namespace
+void selectMilitary() {
+    std::vector<SquadMember *> army;
+    unsigned iter[16];
+    UnitTeamIterator_Start(iter, g_viewTeam, 0, 6);
+    while (auto u = UnitTeamIterator_Next(iter)) {
+        if (!own({u, u->id}) || !u->parts || u->type->moveMode == 2 || (u->type->flags & 0x100) ||
+            u->type->buildingSrcDstCount)
+            continue;
+        if (SquadMember_CanShootGround(u) || SquadMember_CanShootFlyers(u)) army.push_back(u);
+    }
+    if (!army.empty()) select(army);
+}
+bool doubleTap(int slot) { return groupTap.hit(slot); }
+bool doubleClick(int id) { return unitTap.hit(id); }
+void reset() {
+    buttons.clear();
+    pressed = {};
+    page = 0;
+    groupTap = {};
+    unitTap = {};
+}
+void draw() {
+    buttons.clear();
+    if (!available()) return;
+    groups();
+    portraits();
+}
+bool event(const PendingEvent &e) {
+    if ((e.flags & 0x200) && pressed.action != None) {
+        auto b = pressed;
+        pressed = {};
+        if (available() && b.contains(e.x, e.y)) activate(b, e.modifiers);
+        return true;
+    }
+    if (!available() || !(e.flags & 0x40)) return false;
+    for (auto b : buttons)
+        if (b.contains(e.x, e.y)) {
+            pressed = b;
+            return true;
+        }
+    return false;
+}
+} // namespace hud

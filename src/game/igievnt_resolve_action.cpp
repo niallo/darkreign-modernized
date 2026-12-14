@@ -581,7 +581,7 @@ int __fastcall IgiEvent_ResolveAction(
                 Unit *u;
                 while ((u = provisional_Iterate_06b7e0(&iter)) != 0 && action == 2) {
                     if (provisional_sub_6dcb0(u->type, tx, ty) == 0 ||
-                        ((u->type->flags & 0x2000) != 0 &&
+                        ((u->type->flags & 0x2000) != 0 && u->type->altMoveType &&
                          provisional_sub_6dcb0(u->type->altMoveType, tx, ty) == 0) ||
                         (u->overrideMoveType != 0 &&
                          provisional_sub_6dcb0(u->overrideMoveType, tx, ty) == 0)) {

@@ -221,3 +221,9 @@ The overlay script uses a private Burn fixture and the SH1 mission. Compare `con
 The zoom suite compares automatic and disabled icons at multiple spans and checks that both produce the same simulation records. Its multiplayer run pairs an Always host with an Off client. The zoom scripts use English expansion data and SDL 3.4+ for pinch coverage. Add `--baseline /path/to/previous/darkreign` to the last command to compare both 100% captures and a save byte for byte. In scripted input, use `tick:20:move:224,256;tick:30:wheel:-6;tick:130:pinch:0.8;tick:230:zoomreset` to exercise both gestures and reset. Set `DR_PROFILE_FRAMES=1` to log frame intervals in microseconds with the current tick and span. Exclude screenshot and save operations when measuring steady play.
 
 The display script creates fresh profiles and compares logical frames, scaling modes, CRT presets, movie frames and menu actions. Keep the output private because it contains game artwork. The presentation test exercises window resizing, fullscreen and pointer mapping. The optional `--display` test also needs an unlocked desktop and keyboard focus. The benchmark times batches of 120 frames at 1080p, including texture uploads and a final readback, without waiting for display refresh.
+
+## Selection and groups
+
+Double-click a friendly unit to select that type in view. F9 selects your mobile combat units across the map. In a mixed selection, click a portrait to select one unit, Ctrl-click to keep its type or Shift-click to remove it. Use the arrow to cycle through additional portraits.
+
+Ctrl+1 through Ctrl+0 assign control groups. Click a group at the bottom right or press its number to recall it. Double-tap the number or double-click the group within 350 ms to center on its lead unit. The group shows its number, count and combined health. Shift+number still centers immediately.

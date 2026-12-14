@@ -14,52 +14,8 @@ enum {
     UNITS_IGIGROUPS = 10
 };
 
-struct IgiUnit {
-    void *type;                                      // +0x000
-    unsigned long id;                                // +0x004
-    unsigned char pad08[0x10 - 0x08];                // +0x008..+0x00f
-    unsigned char teamIndex;                         // +0x010
-    unsigned char pad11[0x2dc - 0x11];               // +0x011..+0x2db
-
-
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_0[80];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_1[40];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_2[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_3[24];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_4[16];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_5[16];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_6[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_7[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_8[8];
-#endif
-    unsigned char groupMembership[UNITS_IGIGROUPS];  // +0x2dc..+0x2e5
-};
+#include "control_group.h"
+using IgiUnit = GroupUnit;
 
 struct UnitTeamIterator {
     unsigned char raw[0x40];

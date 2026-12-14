@@ -1,3 +1,4 @@
+#include "battle_hud.h"
 #include "strategic_icons.h"
 #include "range_overlay.h"
 #include "battle_interaction.h"
@@ -103,7 +104,9 @@ void __fastcall Igidisp_DrawFinalPhase()
         IgiDisp_DrawBuildingPlacementPreview();
     BattleEndDraw();
     strategic::draw();
-    if (Mouse_IsCursorVisible()) ranges::draw(placing);
+    if (Mouse_IsCursorVisible()) {
+        ranges::draw(placing);
+    }
 
     if (g_igiMapDragMode == 1 && g_igiDragActive != 0) {
         int x1 = BattleScreenX((int)igi_34706a - g_mapViewX);
@@ -131,6 +134,7 @@ void __fastcall Igidisp_DrawFinalPhase()
         Igidisp_DrawBuildingOverlay(g_igiSelectedBuilding, 0);
     }
 
+    if (Mouse_IsCursorVisible()) hud::draw();
     if (g_igiActiveZone == 0x25 && Mouse_IsCursorVisible()) {
         if (!zoomed && g_igiActionMode == 9) {
             IgiDisp_DrawBuildingPlacementPreview();
@@ -229,6 +233,7 @@ void __fastcall Igidisp_DrawFinalPhase()
             Igidisp_DrawWaypoint(g_igiSelectedWaypoint, 2);
         }
 
+    if (Mouse_IsCursorVisible()) hud::draw();
         if (g_igiActiveZone == 0x25 && Mouse_IsCursorVisible()) {
             if (provisional_sub_56630(&g_igiPendingTrail, 0, 0, 0, 0) == 0 && g_igiSelectedTrail != 0) {
                 g_igiMode3HoverTarget = provisional_Trail_c_routine_at_0x56f40(

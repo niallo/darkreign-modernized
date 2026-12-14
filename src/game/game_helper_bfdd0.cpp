@@ -1,3 +1,4 @@
+#include "battle_hud.h"
 #include "battle_layout.h"
 #include "display_menu.h"
 #include "pending_event.h"
@@ -76,7 +77,7 @@ void __fastcall IgiEvnt_ProcessEvents(void)
 
     Event_CollectPending(&g_eventQueueTail, &g_eventQueueHead);
     while (Event_Dequeue(&g_eventQueueTail, &g_eventQueueHead, &event)) {
-        if (!dr_display_event(event)) IgiEvnt_DispatchInputEvent(&event);
+        if (!dr_display_event(event) && !hud::event(event)) IgiEvnt_DispatchInputEvent(&event);
     }
 
     Gamemsg_UpdateSoundQueue();

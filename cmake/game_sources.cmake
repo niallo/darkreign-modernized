@@ -510,6 +510,7 @@ set(DR_GAME_SOURCES
     "${CMAKE_SOURCE_DIR}/src/game/igidisp_draw_build_button.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/igidisp_draw_building_overlay.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/range_overlay.cpp"
+    "${CMAKE_SOURCE_DIR}/src/game/battle_hud.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/strategic_icons.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/range_overlay_draw.cpp"
     "${CMAKE_SOURCE_DIR}/src/game/range_overlay_legend.cpp"

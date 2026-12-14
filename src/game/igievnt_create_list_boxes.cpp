@@ -13,52 +13,8 @@
 #include "unitlist_layout.h"
 using IgiUnitList = UnitList;
 
-struct IgiUnit {
-    unsigned char pad00[4];
-    unsigned long id;                // +0x04
-    unsigned char pad08[8];
-    unsigned char teamIndex;         // +0x10
-    unsigned char pad11[0x2cb];
-
-
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_0[80];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_1[40];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_2[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_3[24];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_4[16];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_5[16];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_6[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_7[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_8[8];
-#endif
-    unsigned char igiGroupFlags[10]; // +0x2dc
-};
+#include "control_group.h"
+using IgiUnit = GroupUnit;
 
 struct UnitTeamIterator {
     unsigned char opaque[0x40];
@@ -214,7 +170,7 @@ extern "C" void __fastcall IgiEvnt_CreateListBoxes(void)
     UnitTeamIterator_StartAll(&iter);
     while ((u = UnitTeamIterator_Next(&iter)) != 0) {
         for (group = 0; group < UNITS_IGIGROUPS; ++group) {
-            if (u->igiGroupFlags[group]) {
+            if (u->groupMembership[group]) {
                 if (!u) {
                     DR_ASSERT_AT(465, retail_source_path_001f8720,
                         g_igiAssertCondAddGroupUnit, "u");
@@ -228,7 +184,7 @@ extern "C" void __fastcall IgiEvnt_CreateListBoxes(void)
                         g_igiAssertCondAddGroupMax, "group < UNITS_IGIGROUPS");
                 }
                 provisional_ListInsert(&g_igiUnitGroups[group], u, u->id, u->teamIndex);
-                u->igiGroupFlags[group] = 1;
+                u->groupMembership[group] = 1;
             }
         }
     }

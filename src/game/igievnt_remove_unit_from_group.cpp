@@ -1,20 +1,14 @@
 // RVA 0xabe40 (142 B), profile vc42-squad, Igievnt.c (queue symbol: provisional_sub_abe40).
 // Removes a unit from one of the 10 IGI unit groups and clears its membership flag.
-// LP64 override: IgiUnitList is 24 bytes (UnitList) and groupMembership is at LP64 offset 948.
+// LP64 override: IgiUnitList is 24 bytes (UnitList) and groupMembership is at LP64 offset 960.
 
 #include "retail_strings.h"
 #include "unitlist_layout.h"
 
 #define UNITS_IGIGROUPS 10
 
-struct IgiGroupUnit {
-#ifdef DR_PORT_LP64
-    unsigned char pad00[948];
-#else
-    unsigned char pad00[0x2dc];
-#endif
-    unsigned char groupMembership[UNITS_IGIGROUPS]; // +0x2dc (LP64: 948)
-};
+#include "control_group.h"
+using IgiGroupUnit = GroupUnit;
 
 struct IgiUnitListNode {
     IgiGroupUnit *unit;

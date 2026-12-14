@@ -1,3 +1,5 @@
+#include "control_group.h"
+#include "battle_hud.h"
 #include "battle_interaction.h"
 #include "trail.h"
 // GOG 2.1.0.46 DKREIGN.EXE, RVA [0xbb9a0, 0xbda54) (8372 bytes).
@@ -74,7 +76,7 @@ struct IgiUnit {
     int tileY;                       // LP64: offsetof(SquadMember, y)
     unsigned char pad134[offsetof(SquadMember, destinationBuilding) - (offsetof(SquadMember, y) + 4)];
     unsigned char buildId[16];       // LP64: 16B BuildId
-    unsigned char pad178[948 - (offsetof(SquadMember, destinationBuilding) + 16)];
+    unsigned char pad178[groupOffset - (offsetof(SquadMember, destinationBuilding) + 16)];
 #else
     unsigned char pad08[0x10 - 0x08];
     unsigned char teamIndex;         // +0x010
@@ -87,7 +89,7 @@ struct IgiUnit {
     unsigned char buildId[8];        // +0x170
     unsigned char pad178[0x2dc - 0x178];
 #endif
-    unsigned char groupMembership[UNITS_IGIGROUPS]; // +0x2dc (LP64: 948)
+    unsigned char groupMembership[UNITS_IGIGROUPS]; // +0x2dc (LP64: 960)
 };
 
 struct IgiUnitListNode {
@@ -650,6 +652,9 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
         return;
 
     switch (mappedKey) {
+    case 0x43: // F9
+        hud::selectMilitary();
+        return;
     case 0x01: // Esc
         if (provisional_Igizone_066b80(4)) {
             IgiZone_SetStatus(4, 0);
@@ -720,7 +725,7 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
 
                 tileX = g_igiSelectedUnit->tileX;
                 tileY = g_igiSelectedUnit->tileY;
-                if (g_igiSelectedUnit && (igi_346fcc & 0x03)) {
+                if (g_igiSelectedUnit && ((igi_346fcc & 0x03) || hud::doubleTap(index))) {
                     MapView_JumpToPosition(BattleCenterOnTileX(tileX), BattleCenterOnTile(tileY));
                     IgiMinimap_KeepViewportVisible();
                 }

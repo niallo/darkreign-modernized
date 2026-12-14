@@ -1,3 +1,4 @@
+#include "battle_hud.h"
 #include "range_overlay.h"
 #include "dr_types.h"
 // Independent reconstruction of decoded GOG 2.1.0.46 DKREIGN.EXE
@@ -117,6 +118,7 @@ void __fastcall Igi_SetAllianceSlotState(int slotIndex, int state);
 }
 
 extern "C" void __fastcall Igi_InitSession() {
+    hud::reset();
     ranges::reset();
     g_igiOrderMode = 0;
     g_igiActionMode = 0;

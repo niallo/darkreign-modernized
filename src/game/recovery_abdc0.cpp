@@ -13,23 +13,8 @@ typedef UnitList IgiUnitGroupList;
 static_assert(sizeof(IgiUnitGroupList) == 24, "IgiUnitGroupList LP64 stride");
 #endif
 
-struct IgiUnit {
-    unsigned char pad00[0x04];
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_4_0[4];
-#endif
-    int id;
-    unsigned char pad08[0x08];
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_16_1[4];
-#endif
-    unsigned char team;
-    unsigned char pad11[0x2cb];
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_all[208];
-#endif
-    unsigned char groupMembership[10];
-};
+#include "control_group.h"
+using IgiUnit = GroupUnit;
 
 extern "C" {
 void __fastcall Game_Assert(int line, const char *file, const char *condition);
@@ -56,6 +41,6 @@ extern "C" void __fastcall Igi_AddUnitToGroup(int group, IgiUnit *unit)
         DR_ASSERT_AT(467, retail_source_path_001f878c, g_igiAssertCondAddGroupMax, "group < UNITS_IGIGROUPS");
     }
 
-    provisional_ListInsert(&g_igiUnitGroups[group], unit, unit->id, unit->team);
+    provisional_ListInsert(&g_igiUnitGroups[group], unit, unit->id, unit->teamIndex);
     unit->groupMembership[group] = 1;
 }

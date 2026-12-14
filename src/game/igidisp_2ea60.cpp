@@ -1,3 +1,4 @@
+#include "control_group.h"
 #include "battle_camera.h"
 #include <stdio.h>
 #include <string.h>
@@ -128,6 +129,9 @@ struct UnitView {
     unsigned char unknown21c[0x2d8 - 0x21c];
 #endif
     int field_2d8;
+#ifdef DR_PORT_LP64
+    unsigned char homeRest[12];
+#endif
     unsigned char groups[10];
 };
 #ifdef DR_PORT_LP64
@@ -141,7 +145,7 @@ static_assert(offsetof(UnitView, tileX) == 400, "UnitView::tileX");
 static_assert(offsetof(UnitView, buildId) == 488, "UnitView::buildId");
 static_assert(offsetof(UnitView, basepart) == 704, "UnitView::basepart");
 static_assert(offsetof(UnitView, field_2d8) == 944, "UnitView::field_2d8");
-static_assert(offsetof(UnitView, groups) == 948, "UnitView::groups");
+static_assert(offsetof(UnitView, groups) == groupOffset, "UnitView::groups");
 #endif
 
 extern "C" {

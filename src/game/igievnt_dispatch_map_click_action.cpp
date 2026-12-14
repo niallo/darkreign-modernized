@@ -1,3 +1,4 @@
+#include "battle_hud.h"
 #include "battle_camera.h"
 #include "trail.h"
 #include "overlay.h"
@@ -608,7 +609,7 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
         }
         if ((igi_346fcc & 8) && (igi_346fcc & 4)) {
             IgiEvnt_SelectUnitsInBox(0, 0, g_mapWidth - 1, g_mapHeight - 1, igi_346fdc->type);
-        } else if (igi_346fcc & 8) {
+        } else if ((igi_346fcc & 8) || (!igi_346fcc && hud::doubleClick(igi_346fdc->id))) {
             IgiEvnt_SelectUnitsInBox(g_mapViewTileX, g_mapViewTileY,
                 g_mapViewTileX + BattleTilesX() - 1, g_mapViewTileY + BattleTiles() - 1, igi_346fdc->type);
         } else if (igi_346fcc & 3) {

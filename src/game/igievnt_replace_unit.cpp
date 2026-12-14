@@ -16,52 +16,8 @@ enum {
 #include "unitlist_layout.h"
 using IgiUnitList = UnitList;
 
-struct IgiUnit {
-    void *type;
-    unsigned long id;
-    unsigned char pad08[0x10 - 0x08];
-    unsigned char teamIndex;
-    unsigned char pad11[0x2dc - 0x11];
-
-
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_0[80];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_1[40];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_2[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_3[24];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_4[16];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_5[16];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_6[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_7[8];
-#endif
-
-#ifdef DR_PORT_LP64
-    unsigned char _dr_lp64_align_732_8[8];
-#endif
-    unsigned char groupMembership[UNITS_IGIGROUPS];
-};
+#include "control_group.h"
+using IgiUnit = GroupUnit;
 
 struct IgiUnitListNode {
     IgiUnit *unit;

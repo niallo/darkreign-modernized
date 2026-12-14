@@ -103,6 +103,14 @@ Settings read(const std::string &path) {
             continue;
         }
         if (section != "[Display]") continue;
+        for (int i = 0; i < 3; ++i)
+            if (key == "StrategicIcons" && value == iconNames[i]) result.icons = Icons(i);
+        if (key == "IconZoom") {
+            std::istringstream input(value);
+            int percent;
+            if ((input >> percent) && input.eof() && percent >= 33 && percent <= 99)
+                result.iconZoom = percent;
+        }
         for (int i = 0; i < 4; ++i)
             if (key == "Battlefield" && value == aspectNames[i]) result.aspect = BattleAspect(i);
         for (int i = 0; i < 3; ++i)
@@ -161,6 +169,8 @@ bool write(const std::string &path, const Settings &s) {
         }
         out << "[Display]\nScalingMode=" << scaleKeys[int(s.scale)] << "\nFullscreen=" << s.fullscreen
             << "\nBattlefield=" << aspectNames[int(s.aspect)]
+            << "\nStrategicIcons=" << iconNames[int(s.icons)]
+            << "\nIconZoom=" << s.iconZoom
             << "\nRangeOverlay=" << rangeNames[int(s.range)]
             << "\nBattleZoom=" << zoomNames[int(s.zoom)]
             << "\nScrollMode=" << scrollNames[int(s.scroll)] << "\nVSync=" << s.vsync << "\nCRTMode=" << crtKeys[int(s.crt)]

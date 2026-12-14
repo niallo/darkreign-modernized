@@ -216,6 +216,23 @@ int __fastcall Unit_GetTransportPassengerCount(UnitView *u);
 
 extern "C" int __fastcall Igievnt_HasSingleSelectedUnit();
 
+// The strategic overlay shares the legacy group numbering and multi-group marker.
+extern "C" int IgiDisp_ControlGroup(const void *unit) {
+    auto u = static_cast<const UnitView *>(unit);
+    int group = -1;
+    for (int i = 0; i < 10 && group != -2; ++i) {
+        if (u->groups[i]) {
+            if (group == -1) {
+                group = i;
+            } else {
+                group = -2;
+            }
+        }
+    }
+
+    return group;
+}
+
 extern "C" void __fastcall provisional_sub_2ea60(UnitView *u, unsigned char highlight) {
     Building *building = BuildId_Get(&u->buildId);
     if (building) {
@@ -498,17 +515,7 @@ extern "C" void __fastcall provisional_sub_2ea60(UnitView *u, unsigned char high
         }
     }
 
-    int group = -1;
-    for (int i = 0; i < 10 && group != -2; ++i) {
-        if (u->groups[i]) {
-            if (group == -1) {
-                group = i;
-            } else {
-                group = -2;
-            }
-        }
-    }
-
+    int group = IgiDisp_ControlGroup(u);
     igidisp_textBuf_217500[0] = '\0';
     if (group >= 0) {
         int displayGroup = group + 1;

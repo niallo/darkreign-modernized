@@ -1,3 +1,4 @@
+#include "strategic_icons.h"
 #include "range_overlay.h"
 #include "battle_interaction.h"
 #include "trail.h"
@@ -101,6 +102,7 @@ void __fastcall Igidisp_DrawFinalPhase()
     if (zoomed && placing)
         IgiDisp_DrawBuildingPlacementPreview();
     BattleEndDraw();
+    strategic::draw();
     if (Mouse_IsCursorVisible()) ranges::draw(placing);
 
     if (g_igiMapDragMode == 1 && g_igiDragActive != 0) {
@@ -119,10 +121,10 @@ void __fastcall Igidisp_DrawFinalPhase()
         provisional_rectangle(Graph_GetDrawBitmap(), g_graphWorldClip, 0, x1, y1, x2 - x1, y2 - y1, 0x5c);
     }
 
-    provisional_sub_6b7d0(iterBuf, g_igiSelectedUnits);
-    SquadMember *unit;
-    while ((unit = provisional_Iterate_06b7e0(iterBuf)) != 0) {
-        provisional_sub_2ea60(unit, 0);
+    if (!strategic::active() || Igievnt_HasSingleSelectedUnit()) {
+        provisional_sub_6b7d0(iterBuf, g_igiSelectedUnits);
+        while (auto unit = provisional_Iterate_06b7e0(iterBuf))
+            provisional_sub_2ea60(unit, 0);
     }
 
     if (g_igiSelectedBuilding != 0) {
@@ -142,7 +144,8 @@ void __fastcall Igidisp_DrawFinalPhase()
 
         const unsigned short px = MapView_ScreenToWorldX(g_igiMouseX);
         const unsigned short py = MapView_ScreenToWorldY(g_igiMouseY);
-        provisional_mouse_unit_346f70 = MapView_FindUnitAtPixel(px, py);
+        provisional_mouse_unit_346f70 = strategic::pick(g_igiMouseX, g_igiMouseY);
+        if (!provisional_mouse_unit_346f70) provisional_mouse_unit_346f70 = MapView_FindUnitAtPixel(px, py);
         provisional_mouse_building_346f74 = 0;
 
         if (g_igiMode3HoverTarget == 0 && g_igiActionMode != 9) {

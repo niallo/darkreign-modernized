@@ -6,6 +6,10 @@ The demo below shows **tactical zoom**, one of the features we've added to moder
 
 https://github.com/user-attachments/assets/289b4fc4-8872-4b59-8f77-bf5b042127c2
 
+At 55% zoom and below, [strategic icons](docs/display.md#strategic-icons) show unit and building classes in team colors. You can select units and issue orders directly on the icons. Choose **Game Options → Icons** to change when they appear.
+
+![Strategic icons at half zoom with two armies and a base on a widescreen battlefield](docs/images/strategic-half.png)
+
 ## Quick Start
 
 **Both installers require original Dark Reign game data.** Install your copy from GOG or the original retail CDs first. The installers include the modernized engine only. On macOS, you can also [extract a GOG offline installer](docs/setup.md#install-game-assets).

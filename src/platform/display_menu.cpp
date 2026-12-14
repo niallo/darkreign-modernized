@@ -15,9 +15,9 @@ namespace {
 using namespace display;
 using namespace redwin;
 
-enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, BattleZoom, OverlayMode, Pathfinding, ScrollMode, CameraMode, Aspect, Defaults, Cancel, Ok, Count };
+enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, BattleZoom, OverlayMode, Pathfinding, ScrollMode, CameraMode, Aspect, IconMode, Defaults, Cancel, Ok, Count };
 constexpr const char *labels[] = {"Scaling",    "CRT",   "Scanlines", "Curvature", "Bloom",
-                                  "Fullscreen", "VSync", "Zoom", "Range + LOS (G)", "Pathfinding", "Scroll", "Camera", "Battlefield", "Defaults",  "Cancel",    "OK"};
+                                  "Fullscreen", "VSync", "Zoom", "Range + LOS (G)", "Pathfinding", "Scroll", "Camera", "Battlefield", "Icons", "Defaults",  "Cancel",    "OK"};
 void change(int item) {
     Settings s = current();
     auto step = [](float v) { return float((int(std::round(v * 20)) + 1) % 21) / 20; };
@@ -59,6 +59,9 @@ void change(int item) {
     case CameraMode:
         s.cameraKeys = CameraKeys((int(s.cameraKeys) + 1) % 2);
         break;
+    case IconMode:
+        s.icons = Icons((int(s.icons) + 1) % 3);
+        break;
     case Aspect:
         s.aspect = BattleAspect((int(s.aspect) + 1) % 4);
         break;
@@ -78,6 +81,8 @@ const char *value(int item) {
     case OverlayMode:
         return s.range == Range::Smart ? "Smart (Build + G)" :
                s.range == Range::Always ? "Always Selected" : "Off";
+    case IconMode:
+        return iconNames[int(s.icons)];
     case BattleZoom:
         return zoomNames[int(s.zoom)];
     case ScrollMode:
@@ -184,7 +189,8 @@ struct Box {
 constexpr Box launch{534, 72, 100, 20};
 Box row(int i) {
     if (i >= Defaults) return {65 + 106 * (i - Defaults), 367, 100, 24};
-    if (i == Aspect) return {65, 342, 310, 20};
+    if (i == IconMode) return {225, 342, 150, 20};
+    if (i == Aspect) return {65, 342, 159, 20};
     if (i == ScrollMode) return {65, 322, 152, 18};
     if (i == CameraMode) return {225, 322, 150, 18};
     return {65, 112 + i * 21, 310, 20};
@@ -238,7 +244,7 @@ void dr_display_draw() {
         text(box.x, box.y + 5, labels[i], font);
         if (i < Defaults) {
             bool locked = i == Pathfinding && PlayerPath::locked();
-            const int valX = i == ScrollMode ? 124 : i == CameraMode ? 286 : 204;
+            const int valX = i == ScrollMode ? 124 : i == CameraMode ? 286 : i == IconMode ? 276 : i == Aspect ? 153 : 204;
             std::snprintf(line, sizeof(line), "%s%s", value(i), locked ? "" : "   >");
             text(valX, box.y + 5, line, font);
         }

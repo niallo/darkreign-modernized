@@ -1,3 +1,4 @@
+#include "strategic_icons.h"
 #include "battle_interaction.h"
 #include "pending_event.h"
 #include "trail.h"
@@ -78,7 +79,8 @@ extern "C" void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *event)
     {
         unsigned short worldPixelX = MapView_ScreenToWorldX(g_igiInputMouseX);
         unsigned short worldPixelY = MapView_ScreenToWorldY(g_igiInputMouseY);
-        igi_346fdc = MapView_FindUnitAtPixel(worldPixelX, worldPixelY);
+        igi_346fdc = strategic::pick(g_igiInputMouseX, g_igiInputMouseY);
+        if (!igi_346fdc) igi_346fdc = MapView_FindUnitAtPixel(worldPixelX, worldPixelY);
         igi_346fe0 = MapView_FindBuildingAtPixel(worldPixelX, worldPixelY);
 
         igi_346fd4 = worldPixelX;

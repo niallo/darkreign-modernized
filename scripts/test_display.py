@@ -49,8 +49,8 @@ def main():
     # The Build tab has buttons under the Options panel's Game Options link.
     match = (start + click(1480, 292, 202) + click(1510, 822, 87) + "flip:1570:shot:build.png;" +
              "flip:1640:key:pause;" + click(1700, 819, 17) + click(1760, 792, 82) + click(1790, 250, 130) +
-             click(1795, 250, 290) + click(1800, 250, 310) + "flip:1810:present:options.png;" + click(1840, 300, 376) + "flip:1860:key:pause;flip:1900:quit")
-    menu = click(980, 320, 44) + click(1080, 212, 165) + click(1100, 200, 185) + click(1110, 200, 293) + click(1120, 200, 320)
+             click(1795, 250, 290) + click(1800, 250, 310) + click(1805, 300, 350) + "flip:1810:present:options.png;" + click(1840, 300, 376) + "flip:1860:key:pause;flip:1900:quit")
+    menu = click(980, 320, 44) + click(1080, 212, 165) + click(1100, 200, 185) + click(1110, 200, 293) + click(1120, 200, 320) + click(1125, 441, 324)
     for case, script, expected in [
         ("match", match, ("classic", "off", "classic")),
         ("shell", menu + "flip:1130:present:shell.png;" + click(1170, 440, 358) + "flip:1250:quit",
@@ -62,6 +62,7 @@ def main():
         profile = run(args, root, case, script)
         ini = ConfigParser()
         if ini.read(profile / "modernized.ini"):
+            assert ini["Display"]["StrategicIcons"] == ("Automatic" if case == "defaults" else "Always")
             assert ini["Display"]["RangeOverlay"] == ("Smart" if case == "defaults" else "Always")
             actual = ini["Display"]["ScalingMode"], ini["Display"]["CRTMode"], ini["Game"]["Pathfinding"]
         else:

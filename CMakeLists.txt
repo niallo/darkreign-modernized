@@ -307,6 +307,7 @@ if(DR_BUILD_TESTS)
 
     add_executable(test_battle_interaction
         tests/test_battle_interaction.cpp
+        src/game/strategic_icons.cpp
         src/game/map_view.cpp
         src/game/map_view_screen_to_world_x.cpp
         src/game/mapview_screen_to_world_y.cpp
@@ -316,6 +317,7 @@ if(DR_BUILD_TESTS)
         src/game/igievnt_scroll_map.cpp
         src/game/recovery_af180.cpp
     )
+    target_include_directories(test_battle_interaction PRIVATE src/platform)
     target_compile_options(test_battle_interaction PRIVATE -include "${DR_COMPAT_HEADER}")
     target_link_libraries(test_battle_interaction PRIVATE dr_port_core dr_port_warnings)
     add_test(NAME test_battle_interaction COMMAND test_battle_interaction)

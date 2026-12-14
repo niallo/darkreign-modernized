@@ -3,6 +3,8 @@
 #include "battle_layout.h"
 
 namespace display {
+enum class Icons { Automatic, Always, Off };
+inline constexpr const char *iconNames[] = {"Automatic", "Always", "Off"};
 enum class Range { Smart, Always, Off };
 inline constexpr const char *rangeNames[] = {"Smart", "Always", "Off"};
 enum class Zoom { Smooth, Instant, Off };
@@ -36,6 +38,8 @@ const char *hotkeyName(int dik);
 inline constexpr const char *aspectNames[] = {"Auto", "4:3", "16:10", "16:9"};
 struct Settings {
     BattleAspect aspect = BattleAspect::Auto;
+    Icons icons = Icons::Automatic;
+    int iconZoom = 55;
     Range range = Range::Smart;
     Zoom zoom = Zoom::Smooth;
     Scroll scroll = Scroll::Auto;

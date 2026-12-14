@@ -89,6 +89,14 @@ def main():
         check_span(wide, name, expected)
     require(Snapshot(control / "dense.sav").simulation == Snapshot(wide / "dense.sav").simulation,
             "Dense simulation diverged")
+    disabled = run("no-icons", actions, True, cfg="StrategicIcons=Off")
+    for capture in ("logical", "fractional", "half", "wide", "reset"):
+        file = capture + ".png"
+        same = (wide / file).read_bytes() == (disabled / file).read_bytes()
+        require(same == (capture in ("logical", "fractional", "reset")), ("icon transition", file))
+    require(Snapshot(disabled / "dense.sav").simulation == Snapshot(wide / "dense.sav").simulation,
+            "Strategic icons changed simulation")
+    print("PASS strategic icon transitions and simulation parity", flush=True)
     for mode, expected in [("Off", 448), ("Instant", 896)]:
         result = run(mode, "tick:30:move:224,256;tick:40:wheel:-6;tick:44:shot:mode.png;tick:80:quit",
                      True, cfg="BattleZoom=" + mode)
@@ -105,7 +113,8 @@ def main():
     print("PASS corner pinch round trip", flush=True)
     if args.multiplayer:
         loopback(base, root, args.port, "tick:20:move:224,256;tick:30:wheel:-10;tick:145:shot:wide.png;"
-                 "tick:190:wheel:5;tick:230:wheel:-5;tick:300:shot:again.png;")
+                 "tick:190:wheel:5;tick:230:wheel:-5;tick:300:shot:again.png;",
+                 icon_modes={"host": "Always", "client": "Off"})
         for name in ("wide", "again"):
             check_span(root / "host", name, 1344)
         print("PASS maximum zoom host versus unzoomed client", flush=True)

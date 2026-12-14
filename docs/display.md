@@ -32,6 +32,24 @@ The range runs from 100% to 33⅓%, or until either map dimension fits. At 50% y
 
 Choose **Zoom** in Game Options to switch between **Smooth** (default), **Instant** and **Off**. Off returns to 100% in the current layout. This preference stays local. A saved game records the camera location in the original coordinates and carries no zoom setting. Native Mac pinch requires a build with SDL 3.4 or later. Wheel and keyboard work with earlier supported SDL3 versions.
 
+## Strategic icons
+
+Choose **Game Options → Icons**. **Automatic** adds team-colored symbols at 55% zoom and below. **Always** shows them even at 100%. **Off** keeps the original sprites and selection indicators at every zoom level. To change the automatic threshold, set `IconZoom` under `[Display]` in `modernized.ini` to a whole percentage from 33 through 99. The game rounds zoom to the nearest percent, so 33 includes the 33⅓% view.
+
+| Symbol | Class | Symbol | Class |
+| --- | --- | --- | --- |
+| X | Infantry | Ring | Vehicle |
+| Plane | Aircraft | Diamond with a dot | Scout |
+| Cross | Construction rig | Drop | Freighter |
+| Tower | Defense | Factory | Production |
+| Lightning bolt | Power producer | House | Other building |
+
+Hover to inspect a unit. Click its marker or drag a box around a formation, then issue orders as usual. A white outline marks selected units. Selected and damaged units have a health bar. Small numbers show the selection's control groups, with a plus for multiple groups. Nearby members of the same group share a label.
+
+Unit markers normally occupy 11 × 11 logical pixels. In tight formations they shrink to as little as 7 × 7 without moving the unit's center. If units overlap, the nearest icon center wins. Buildings retain their normal footprint for picking. Icons use the viewing player's visibility and team colors. A camouflaged enemy has no marker, and disguised units use their visible appearance. Unrecognized disguises keep their sprite alone.
+
+![Widescreen battlefield at minimum zoom with compact infantry formations and defensive structures](images/strategic-far.png)
+
 ## Camera panning
 
 Hold the **middle mouse button** over the battlefield and drag to grab-pan the map 1:1 at any tactical zoom level. Edge-scrolling pauses while you drag, and clicking without moving past a small threshold (3 logical pixels) still performs the original Dark Reign middle-click action (such as setting a primary factory or triggering a unit special). Dragging releases cleanly if the window loses focus, toggles fullscreen, or opens a menu.
@@ -126,6 +144,8 @@ CameraKeys=Classic
 [Display]
 Battlefield=Auto
 BattleZoom=Smooth
+StrategicIcons=Automatic
+IconZoom=55
 ScrollMode=Auto
 RangeOverlay=Smart
 ScalingMode=auto
@@ -198,6 +218,6 @@ The widescreen script checks eight output sizes, both sides of the sidebar bound
 
 The overlay script uses a private Burn fixture and the SH1 mission. Compare `control/low.png`, `placement/low.png`, `placement/high.png` and `placement/built.png` under the printed output folder. The script also compares simulation records excluding the two camera coordinates, checks G press and release against Off and Always captures, and reports overlay timings. Inspect `scouts/hint.png`, `scouts/vision.png` and `Smart/group.png` for the hint and both ends of the legend size range. Pass `--baseline <previous-range-output-folder>` to the range script to compare saved simulation records across builds. Set `DR_PROFILE_RANGE=1` to log changed source counts, camera span, the legend entry mask (`keys`) and times in microseconds for evaluation, legend drawing (`legend`) and the entire overlay.
 
-The zoom scripts use English expansion data and SDL 3.4+ for pinch coverage. Add `--baseline /path/to/previous/darkreign` to the last command to compare both 100% captures and a save byte for byte. In scripted input, use `tick:20:move:224,256;tick:30:wheel:-6;tick:130:pinch:0.8;tick:230:zoomreset` to exercise both gestures and reset. Set `DR_PROFILE_FRAMES=1` to log frame intervals in microseconds with the current tick and span. Exclude screenshot and save operations when measuring steady play.
+The zoom suite compares automatic and disabled icons at multiple spans and checks that both produce the same simulation records. Its multiplayer run pairs an Always host with an Off client. The zoom scripts use English expansion data and SDL 3.4+ for pinch coverage. Add `--baseline /path/to/previous/darkreign` to the last command to compare both 100% captures and a save byte for byte. In scripted input, use `tick:20:move:224,256;tick:30:wheel:-6;tick:130:pinch:0.8;tick:230:zoomreset` to exercise both gestures and reset. Set `DR_PROFILE_FRAMES=1` to log frame intervals in microseconds with the current tick and span. Exclude screenshot and save operations when measuring steady play.
 
 The display script creates fresh profiles and compares logical frames, scaling modes, CRT presets, movie frames and menu actions. Keep the output private because it contains game artwork. The presentation test exercises window resizing, fullscreen and pointer mapping. The optional `--display` test also needs an unlocked desktop and keyboard focus. The benchmark times batches of 120 frames at 1080p, including texture uploads and a final readback, without waiting for display refresh.

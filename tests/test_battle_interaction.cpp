@@ -2,6 +2,15 @@
 #include "pending_event.h"
 #include "trail.h"
 #include "unit.h"
+#include "strategic_icons.h"
+#include "building_full.h"
+#include "display.h"
+#include "graph_draw.h"
+#include "part_type.h"
+#include "sortdisp.h"
+#include "team_data_full.h"
+#include "unit_part_draw.h"
+#include "unit_type.h"
 
 #include <cassert>
 #include <cstring>
@@ -72,6 +81,34 @@ int __fastcall Minimap_ScreenToTileX(int) { assert(false); return 0; }
 int __fastcall Minimap_ScreenToTileY(int) { assert(false); return 0; }
 }
 
+struct UnitListNode {
+    UnitId id;
+    UnitListNode *next;
+};
+static display::Settings settings;
+const display::Settings &display::current() { return settings; }
+static unsigned char pixels[480][640];
+static GraphBitmap bitmap{pixels[0], 1, 640, 480};
+static GraphClipRect clip{0, 32, 448, 448};
+static Building building;
+static bool visible;
+extern "C" {
+GraphBitmap *Graph_GetDrawBitmap() { return &bitmap; }
+GraphClipRect *g_graphWorldClip = &clip;
+GraphRgb g_graphPalette[256];
+TeamData g_teamData[9];
+Building *g_igiSelectedBuilding;
+UnitList g_igiSelectedUnits;
+UnitType g_unitTypes[200];
+int g_unitTypeCount;
+int IgiDisp_ControlGroup(const void *) { return 0; }
+void UnitTeamIterator_StartAll(unsigned *i) { *i = 0; }
+SquadMember *UnitTeamIterator_Next(unsigned *i) { return (*i)++ ? nullptr : &unit; }
+void BuildTeamIterator_Start(unsigned *i, int, int) { *i = 0; }
+Building *BuildTeamIterator_Next(unsigned *i) { return (*i)++ ? nullptr : &building; }
+int MapTile_IsVisible(int, int, int) { return visible; }
+}
+
 static void click(int x, int y) {
     PendingEvent event{};
     event.x = x;
@@ -80,7 +117,123 @@ static void click(int x, int y) {
     IgiEvnt_DispatchInputEvent(&event);
 }
 
+static void testIcons() {
+    assert(!strategic::active());
+    settings.icons = display::Icons::Always;
+    assert(strategic::active());
+    testSpan = BattleMaxSpan;
+    settings.icons = display::Icons::Off;
+    assert(!strategic::active());
+    settings.icons = display::Icons::Automatic;
+    settings.iconZoom = 33;
+    assert(strategic::active());
+    testSpan = 896;
+    assert(!strategic::active());
+    settings = {};
+    assert(strategic::active());
+    SortDisplayElement sprite{};
+    UnitPart part{};
+    part.display = &sprite;
+    sprite.field0Bit24 = 1;
+    unit.parts = &part;
+    unit.type = g_unitTypes;
+    unit.type->moveMode = 3;
+    unit.type->maxHealth = unit.health = 100;
+    unit.flags = 2;
+    unit.teamIndex = 1;
+    unit.displayTeamForViewer[0] = 1;
+    g_teamData[1].paletteRamp = 39;
+    g_teamData[0].paletteRamp = 47;
+    unit.x = unit.y = 10;
+    int xy[] = {240, 240};
+    std::memcpy(unit.unknown134, xy, sizeof xy);
+    auto symbol = [] {
+        std::memset(pixels, 0, sizeof pixels);
+        strategic::draw();
+        int bits = 0;
+        for (int y = 150; y <= 154; ++y)
+            for (int x = 118; x <= 122; ++x)
+                bits = bits * 2 + (pixels[y][x] == 15);
+        return bits;
+    };
+    assert(!symbol() && !strategic::pick(120, 152));
+    unit.visibleToTeam[0] = 1;
+    int vehicle = symbol();
+    assert(vehicle && pixels[152][120] == 39);
+    click(120, 152);
+    assert(igi_346fdc == &unit);
+    // At minimum zoom the edge of an isolated icon extends beyond
+    // the native unit hit box. Hover and click must still agree.
+    testSpan = BattleMaxSpan;
+    assert(strategic::pick(85, 112) == &unit);
+    click(85, 112);
+    assert(igi_346fdc == &unit);
+    settings.icons = display::Icons::Off;
+    click(85, 112);
+    assert(!igi_346fdc);
+    settings = {};
+    testSpan = 896;
+    unit.specialMode = 3;
+    assert(!symbol() && !strategic::pick(120, 152));
+    unit.specialMode = 2;
+    assert(!symbol());
+    PartType base{};
+    Sprite *token = reinterpret_cast<Sprite *>(&base);
+    std::memcpy(base.unknown00 + 16, &token, sizeof token);
+    partDrawView(&part).draw.sprite = token;
+    auto &mask = g_unitTypes[1];
+    mask.flags = 8 | 0x400;
+    mask.moveMode = 3;
+    mask.partinfo.count = 1;
+    mask.partinfo.types[0] = &base;
+    g_unitTypeCount = 2;
+    unit.displayTeamForViewer[0] = 0;
+    int infantry = symbol();
+    assert(infantry && infantry != vehicle && pixels[152][117] == 47);
+    unit.specialMode = 0;
+    unit.type->flags = 0x400;
+    assert(symbol() == infantry);
+    unit.type->flags = 2;
+    int scout = symbol();
+    unit.type->flags = 0x100;
+    int rig = symbol();
+    unit.type->flags = 0;
+    unit.type->buildingSrcDstCount = 1;
+    int freight = symbol();
+    unit.type->buildingSrcDstCount = 0;
+    unit.type->moveMode = 0;
+    int air = symbol();
+    int classes[] = {vehicle, infantry, scout, rig, freight, air};
+    std::sort(classes, classes + 6);
+    assert(classes[0] && std::adjacent_find(classes, classes + 6) == classes + 6);
+    unit.teamIndex = 0;
+    UnitListNode node{{&unit, unit.id}, nullptr};
+    g_igiSelectedUnits = {1, &node, &node};
+    symbol();
+    assert(pixels[152][115] == 15 && pixels[146][115] == 25);
+    g_igiSelectedUnits = {};
+    sprite.field0Bit24 = 0;
+    assert(!symbol());
+    unit = {};
+    BuildingType type{}, original{};
+    type.width = type.height = original.width = original.height = 1;
+    building.type = &type;
+    building.tileX = building.tileY = 10;
+    building.team = 1;
+    building.health = 100;
+    assert(!symbol());
+    visible = true;
+    type.flags = 0x40;
+    int factory = symbol();
+    original.turrets[0].unitType = g_unitTypes;
+    type.original = &original;
+    int defence = symbol();
+    assert(defence && factory && defence != factory);
+    building = {};
+}
+
 int main() {
+    testIcons();
     for (testSpan = BattleSize; testSpan <= BattleMaxSpan; ++testSpan) {
         // Off-grid camera origin exercises partial terrain tiles. Pick an
         // actual object in the lower-right portion of each zoomed view.

@@ -76,7 +76,7 @@ static void testSettings() {
     auto file = dir.path() + "/modernized.ini";
     assert(display::read(file) == Settings{});
     std::ofstream fixture{std::filesystem::path(file)};
-    fixture << "[Other]\nValue=3\n[Display]\nBattlefield=bad\nRangeOverlay=bad\nScrollMode=bogus\nScalingMode=invalid\nFullscreen=4\n"
+    fixture << "[Other]\nValue=3\n[Display]\nBattlefield=bad\nStrategicIcons=bad\nIconZoom=100\nRangeOverlay=bad\nScrollMode=bogus\nScalingMode=invalid\nFullscreen=4\n"
             << "CRTScanlineIntensity=0.35\nCRTMode=strong\nCRTCurvature=nan\n"
             << "CRTBloom=-1\nVSync=0\n[Game]\nPathfinding=classic\nCameraKeys=invalid\nOtherOption=1\n"
             << "[Hotkeys]\nPanUp=i\nAlertJump=boguskey\nBookmark1=f9\n";
@@ -86,6 +86,12 @@ static void testSettings() {
     assert(s.aspect == BattleAspect::Auto);
     for (auto mode : {BattleAspect::Classic, BattleAspect::Wide10, BattleAspect::Wide9, BattleAspect::Auto}) {
         s.aspect = mode;
+        assert(display::write(file, s) && display::read(file) == s);
+    }
+    assert(s.icons == Icons::Automatic && s.iconZoom == 55);
+    for (auto mode : {Icons::Always, Icons::Off, Icons::Automatic}) {
+        s.icons = mode;
+        s.iconZoom = 68;
         assert(display::write(file, s) && display::read(file) == s);
     }
     assert(s.crt == CRT::Strong);

@@ -23,6 +23,12 @@ struct UnitListNode {
 extern "C" {
 extern int g_mapViewX, g_mapViewY;
 extern unsigned g_gameTick;
+extern int g_igiSelectionBehaviorA, g_igiSelectionBehaviorB, g_igiSelectionBehaviorC;
+extern unsigned char g_igiOrdersTab;
+unsigned char __fastcall IgiEvnt_SetMfdMode(int);
+void __fastcall provisional_Orders_c_routine_at_0xd3590(int, UnitList *, int);
+void __fastcall provisional_Orders_c_routine_at_0xd3210(int, UnitList *, int);
+void __fastcall provisional_Orders_c_routine_at_0xd33d0(int, UnitList *, int);
 void __fastcall BuildTeamIterator_Start(void *, int, int);
 Building *__fastcall BuildTeamIterator_Next(void *);
 int __fastcall MapTile_IsVisible(int, int, int);
@@ -103,7 +109,7 @@ struct Route {
     Stop *head, *tail;
 };
 
-enum Action { None, Group, Portrait, More, Rig, Freighter, Stalled, Dry, Economy };
+enum Action { None, Group, Portrait, More, Rig, Freighter, Stalled, Dry, Economy, Preset };
 struct Button {
     int x, y, w, h;
     Action action;
@@ -316,8 +322,92 @@ void portraits() {
             health(x + 2, 444, 28, u->health, u->type->maxHealth);
         }
 }
+struct Behavior {
+    int pursuit, autonomy, preservation;
+    bool operator==(const Behavior &) const = default;
+};
+struct PresetRow {
+    const char *name;
+    Behavior values;
+};
+constexpr PresetRow presets[] = {{"Hold position", {0, 0, 0}},
+                                 {"Defensive", {1, 1, 1}},
+                                 {"Aggressive", {2, 2, 0}},
+                                 {"Cautious", {0, 1, 2}},
+                                 {"Independent", {2, 2, 1}}};
+void applyPreset(int index) {
+    if (g_igiOrderMode != 2 || !g_igiSelectedUnit || g_igiSelectedUnit->teamIndex != g_viewTeam) return;
+    if (index == 5) {
+        g_igiOrdersTab = 1;
+        IgiEvnt_SetMfdMode(2);
+        return;
+    }
+    // Use the same three orders as Guard and Pursue. Local writes to unit
+    // state would bypass the multiplayer command chain and save journal.
+    auto v = presets[index].values;
+    provisional_Orders_c_routine_at_0xd3590(g_viewTeam, &g_igiSelectedUnits, v.pursuit);
+    provisional_Orders_c_routine_at_0xd33d0(g_viewTeam, &g_igiSelectedUnits, v.preservation);
+    provisional_Orders_c_routine_at_0xd3210(g_viewTeam, &g_igiSelectedUnits, v.autonomy);
+}
+const char *activity(const SquadMember &u) {
+    switch (u.order) {
+    case 0:
+        return u.motionState ? "Moving" : "Idle";
+    case 1:
+        return u.queuedOrderType ? "Engaged / resume" : "Engaged";
+    case 2:
+        return "Moving";
+    case 3:
+        return "Building";
+    case 9:
+        return "On route";
+    case 13:
+        return "Seeking repairs";
+    case 14:
+        return "Rearming";
+    case 18:
+        return "Auto orders";
+    default:
+        return "Active";
+    }
+}
+void behaviorPanel() {
+    if (g_igiOrderMode != 2 || !g_igiSelectedUnit || g_igiSelectedUnit->teamIndex != g_viewTeam) return;
+    Behavior current{g_igiSelectionBehaviorA, g_igiSelectionBehaviorB, g_igiSelectionBehaviorC};
+    int active = 5;
+    for (int i = 0; i < 5; ++i)
+        if (presets[i].values == current) active = i;
+    bool mixed = current.pursuit == 3 || current.autonomy == 3 || current.preservation == 3;
+    const char *status = activity(*g_igiSelectedUnit);
+    for (auto n = g_igiSelectedUnits.head; n; n = n->next)
+        if (auto u = own(n->id); u && std::strcmp(activity(*u), status)) {
+            status = "Mixed orders";
+            break;
+        }
+    int x = BattleWidth() - 144, y = 223;
+    box(x, y, 138, 182, 1);
+    label(x + 6, y + 6, "UNIT BEHAVIOR");
+    for (int i = 0; i < 6; ++i) {
+        int row = y + 22 + i * 19;
+        button({x + 4, row, 130, 18, Preset, i});
+        if (i == active && !mixed) box(x + 6, row + 3, 3, 12, 25);
+        label(x + 13, row + 4, i < 5 ? presets[i].name : "Custom  >");
+    }
+    char text[64];
+    if (mixed)
+        label(x + 6, y + 140, "Mixed settings");
+    else {
+        std::snprintf(text, sizeof text, "Pursue %d  Auto %d", current.pursuit, current.autonomy);
+        label(x + 6, y + 140, text);
+        std::snprintf(text, sizeof text, "Retreat %d", current.preservation);
+        label(x + 6, y + 153, text);
+    }
+    label(x + 6, y + 166, status);
+}
 void activate(Button b, unsigned mods) {
-    if (b.action == Economy)
+    if (b.action == Preset)
+        applyPreset(b.id);
+    else if (b.action == Economy)
         economy.expanded = !economy.expanded;
     else if (b.action >= Rig && b.action <= Dry)
         economyStatus(b.action);
@@ -441,6 +531,7 @@ void drawOrders() {
 void draw() {
     buttons.clear();
     if (!available()) return;
+    behaviorPanel();
     economyStatus();
     groups();
     portraits();

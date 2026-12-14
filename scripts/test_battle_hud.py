@@ -58,3 +58,11 @@ economy = run("economy", start + "tick:40:key:f10;tick:60:shot:income.png;tick:7
 require(Snapshot(economy/"first.sav").camera != Snapshot(economy/"next.sav").camera, economy)
 require(Snapshot(economy/"end.sav").simulation == Snapshot(control/"end.sav").simulation, economy)
 print("PASS idle rig cycling by keyboard and panel, simulation parity", flush=True)
+
+behavior = run("behavior", pair + "tick:180:key:o;" +
+               "".join(click(210+i*45, 342, 253+i*19) for i in range(6)) +
+               "tick:462:shot:custom.png;tick:470:save:end.sav;tick:485:quit", "Burn")
+journal = Snapshot(behavior/"end.sav")
+for command, values in [(26, [0,1,2,0,2]), (27, [0,1,0,2,1]), (28, [0,1,2,1,2])]:
+    require(journal.commands(command) == [bytes([v]) for v in values], behavior)
+print("PASS five behavior presets and Custom without extra orders", flush=True)

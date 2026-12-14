@@ -239,3 +239,22 @@ For a multi-stop route, open **Paths** with P. Drag waypoints to adjust them or 
 Press F10 for income from launches in the last game minute, current power demand/supply and spare power. Comma cycles through idle rigs, period through idle freighters. Click a count to jump to the next match. After five game seconds, nonempty alerts and low power also appear with the panel closed.
 
 **Empty wells** counts visible empty water sources. Water regenerates, so the alert clears when supply returns. **Check route** flags freighters on routes with no tile or water cargo change for 15 game seconds. A freighter waiting for a load can trigger this reminder. The panel never redirects it automatically.
+
+### Unit behavior
+
+Select your units and open Orders (O). The panel highlights the matching
+preset and shows current activity, including mixed orders and settings.
+Custom opens the original Advanced controls. Values run from 0 (least)
+to 2 (most), with higher retreat values seeking repairs earlier.
+
+| Preset | Pursuit | Autonomy | Retreat |
+| --- | --- | --- | --- |
+| Hold position | 0 | 0 | 0 |
+| Defensive | 1 | 1 | 1 |
+| Aggressive | 2 | 2 | 0 |
+| Cautious | 0 | 1 | 2 |
+| Independent | 2 | 2 | 1 |
+
+These issue the game's behavior orders. Changing behavior can clear a
+queued secondary order or interrupt an automatic order. Hold position
+sets behavior and does not issue a Stop command.

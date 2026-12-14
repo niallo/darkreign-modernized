@@ -55,10 +55,7 @@ struct BuildingUnit {
     int id;
 };
 
-struct BuildQueueEntry {
-    int bucket;
-    int buildingId;
-};
+#include "production_queue.h"
 
 struct OverlayInstance {
     int field_00;
@@ -97,7 +94,6 @@ extern PartInstance *g_freePart;                          // RVA 0x1e3c0c
 extern int g_allocatedPartCount;                          // RVA 0x1e3c10
 extern PartType provisional_parts[600];                   // RVA 0x235748
 extern int g_provisional_lineCount;                       // RVA 0x2441c0
-extern int g_provisional_lineBuckets[200];                // RVA 0x2441c4
 BuildQueueEntry g_buildQueueEntries[200] = {};          // RVA 0x2444e4
 
 // RVA 0x66280 (89 B) - retail @_dr_dup_SaveBlock_FreeAllocatedBlocks@0
@@ -168,7 +164,7 @@ void __fastcall _dr_dup_Unitmisc_RemoveBuildingRefs(BuildingUnit *building) {
     int i = 0;
     while (i < g_provisional_lineCount) {
         if (g_buildQueueEntries[i].buildingId == building->id) {
-            g_provisional_lineBuckets[g_buildQueueEntries[i].bucket]--;
+            g_provisional_lineBuckets[g_buildQueueEntries[i].unitTypeIndex]--;
             for (int j = i; j < g_provisional_lineCount - 1; j++) {
                 g_buildQueueEntries[j] = g_buildQueueEntries[j + 1];
             }

@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import time
 
+from test_zoom_orders import Snapshot
+
 
 def require(condition, detail):
     if not condition:
@@ -195,6 +197,30 @@ def main():
          "saved tick=5000 .*units=24 buildings=15"])
     if (folder / "continuous.sav").read_bytes() != (folder / "resumed.sav").read_bytes():
         failures.append("production queue after menu load")
+
+    # Start one rig and queue four. Repeat, reorder and cancel one from
+    # each UI, then compare several production cycles across a menu load.
+    batch = (start + clicks([(1480, 292, 202), (1510, 479, 84)]) +
+             "flip:1530:move:322,143;" + clicks([(1550, 322, 143), (1860, 328, 165)]) +
+             "flip:1900:keydown:shift;" + clicks([(1910, 479, 84)]) +
+             "flip:1920:keyup:shift;" + clicks([(1940, 55, 47), (1970, 221, 89)]) +
+             "flip:1990:mousedown:40,89;flip:1995:move:40,130;flip:2000:mouseup:40,130;"
+             "flip:2020:rclick:40,89;flip:2040:rclick:479,84;")
+    run("batch", [*ui_flags, menu(batch, 2060, True) +
+                  "tick:5000:save:continuous.sav;tick:5020:quit"], [settings, "saved tick=5000"])
+    run("batch", [*ui_flags, load_screen + "tick:5000:save:resumed.sav;tick:5020:quit"],
+        [settings, "restored tick=1660", "saved tick=5000"])
+    folder = output / "batch"
+    before = Snapshot(folder / "save" / "darkx.sav")
+    edits = [struct.unpack("<iHBB", cmd) for cmd in before.commands(72)]
+    require([e[2] for e in edits] == [0, 0, 0, 0, 7, 5, 6, 6], edits)
+    require(edits[5][:2] == (2, 0) and len(before.commands(15)) == 1, edits)
+    after = Snapshot(folder / "continuous.sav")
+    # Only the initial order comes from the player. Factory starts are internal.
+    produced = [u for key, u in after.units.items() if u[1] == 0 and key not in before.units]
+    require(len(produced) > 3, "repeat did not replenish queue")
+    require((folder / "continuous.sav").read_bytes() == (folder / "resumed.sav").read_bytes(),
+            "batch production after menu load")
 
     # Timings use rendered flips during the shell because simulation ticks
     # start after the mission briefing. These match the combined English GOG data.

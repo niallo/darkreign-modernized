@@ -240,7 +240,7 @@ Press F10 for income from launches in the last game minute, current power demand
 
 **Empty wells** counts visible empty water sources. Water regenerates, so the alert clears when supply returns. **Check route** flags freighters on routes with no tile or water cargo change for 15 game seconds. A freighter waiting for a load can trigger this reminder. The panel never redirects it automatically.
 
-### Unit behavior
+## Unit behavior
 
 Select your units and open Orders (O). The panel highlights the matching
 preset and shows current activity, including mixed orders and settings.
@@ -258,3 +258,32 @@ to 2 (most), with higher retreat values seeking repairs earlier.
 These issue the game's behavior orders. Changing behavior can clear a
 queued secondary order or interrupt an automatic order. Hold position
 sets behavior and does not issue a Stop command.
+
+## Production
+
+Open Build and click **Production** at the top left. The count shows waiting
+units. The panel lists five at a time, followed by active factories. Click
+a factory row to center the camera. Progress bars appear above working
+factories. Estimated seconds use recent progress in game time, so power and
+funding changes can affect them. An ellipsis means there is no recent rate.
+
+- Shift-click a unit in Build to request five, subject to queue limits.
+  Clicking a paused entry can resume it first.
+- Right-click a Build icon to cancel one waiting unit, or the active build
+  if none are waiting. Select a factory first to limit the cancellation to
+  that producer. Shift-right-click removes all waiting units of that type.
+  Ctrl-right-click retains the pause controls when automatic production is enabled.
+- Drag a waiting row onto another to reorder it, or onto the arrow to
+  move it to the next page. Right-click a row to remove that exact entry.
+  Factories take the first eligible job, so different producers can work in parallel.
+- **Repeat** applies to all waiting entries of that unit type. Each time a
+  factory takes one, a replacement joins the end with the same assignment.
+  Toggle it off to finish the remaining queue. The setting lasts for the
+  match and is restored with single-player saves.
+
+Run the installed-data checks with English expansion data.
+
+```sh
+python3 scripts/test_battle_hud.py build/release/darkreign "$game"
+python3 scripts/test_gameplay.py build/release/darkreign "$game" --output build
+```

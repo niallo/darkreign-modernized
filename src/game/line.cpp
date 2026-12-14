@@ -173,6 +173,7 @@ extern "C" const double g_hypotenuseScale = 100.0;
 // Provisional identity: bounded retail routine at RVA 0x6cb40.
 // Independent globals: relationships between these storage objects remain unknown.
 #include <string.h>
+#include "production_queue.h"
 extern "C" {
 int g_provisional_lineLimit;
 int g_provisional_lineStep;
@@ -181,6 +182,7 @@ unsigned g_provisional_lineBuckets[200];
 void __fastcall Line_ResetBuckets() {
     g_provisional_lineLimit = 80;
     g_provisional_lineStep = 10;
+    memset(repeatProduction, 0, sizeof(repeatProduction));
     g_provisional_lineCount = 0;
     memset(g_provisional_lineBuckets, 0, sizeof(g_provisional_lineBuckets));
 }

@@ -1,4 +1,6 @@
 #include "save_orders.h"
+#include "production_queue.h"
+#include <algorithm>
 #include "player_path.h"
 #include "orders_payload_views.h"
 #include "unit_id_handle.h"
@@ -61,7 +63,7 @@ bool valid(Command cmd, const unsigned char *data) {
         if (cmd.size != sizeof(QueueChange) || cmd.team) return false;
         QueueChange edit;
         memcpy(&edit, data, sizeof(edit));
-        return edit.type < 200 && edit.action <= ProductionEdit::Resume &&
+        return edit.type < 200 && edit.action <= ProductionEdit::Repeat &&
                edit.buildingId >= -1 && !edit.reserved;
     }
     if (cmd.team >= 9 || cmd.kind > 71 || (cmd.kind >= 66 && cmd.kind <= 68))
@@ -86,10 +88,31 @@ bool valid(Command cmd, const unsigned char *data) {
 }
 
 bool applyProductionEdit(QueueChange edit) {
+    // Position edits reuse the two integer fields as source and destination.
+    if (edit.action == ProductionEdit::Move || edit.action == ProductionEdit::RemoveAt) {
+        int from = edit.type, to = edit.buildingId;
+        if (from >= g_provisional_lineCount) return false;
+        auto line = g_buildQueueEntries;
+        if (edit.action == ProductionEdit::RemoveAt) {
+            --g_provisional_lineBuckets[line[from].unitTypeIndex];
+            std::move(line + from + 1, line + g_provisional_lineCount, line + from);
+            --g_provisional_lineCount;
+        } else {
+            if (to < 0 || to >= g_provisional_lineCount || from == to) return false;
+            if (from < to) std::rotate(line + from, line + from + 1, line + to + 1);
+            else std::rotate(line + to, line + from, line + from + 1);
+        }
+        return true;
+    }
     if (edit.type >= Units_UnitTypeCount()) return false;
     auto *building = Resource_FindById(edit.buildingId);
     if (edit.buildingId != -1 && !building) return false;
     switch (edit.action) {
+    case ProductionEdit::Repeat:
+        repeatProduction[edit.type] = !repeatProduction[edit.type];
+        break;
+    case ProductionEdit::Move:
+    case ProductionEdit::RemoveAt: return false;
     case ProductionEdit::Add: return BuildQueue_Enqueue(edit.type, edit.buildingId) != 0;
     case ProductionEdit::RemoveOne: BuildQueue_RemoveUnit(edit.type, building); break;
     case ProductionEdit::RemoveType: BuildQueue_RemoveType(edit.type); break;

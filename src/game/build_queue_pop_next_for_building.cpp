@@ -6,19 +6,13 @@
 #include "team_data_full.h"
 #include "unit_type.h"
 
-struct BuildQueueEntry {
-    int unitTypeIndex;
-    int buildingId;
-};
+#include "production_queue.h"
 
 static inline unsigned short unitTypeCost(const UnitType *ut) {
     return *reinterpret_cast<const unsigned short *>(ut->unknown1a0 + 8);
 }
 
 extern "C" {
-extern int g_provisional_lineCount;
-extern unsigned int g_provisional_lineBuckets[200];
-extern BuildQueueEntry g_buildQueueEntries[];
 extern unsigned char g_apEnabledFlag;
 
 UnitType *__fastcall Units_GetUnitType(int unitTypeIndex);
@@ -60,6 +54,8 @@ extern "C" int __fastcall BuildQueue_PopNextForBuilding(Building *building) {
                 g_buildQueueEntries[j] = g_buildQueueEntries[j + 1];
             }
             --g_provisional_lineCount;
+            if (repeatProduction[unitTypeIndex])
+                BuildQueue_Enqueue(unitTypeIndex, targetBuildingId);
             return unitTypeIndex;
         }
     }

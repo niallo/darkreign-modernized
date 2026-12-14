@@ -7,7 +7,7 @@ namespace display {
 struct WorldLayer {
     const Uint8 *pixels = nullptr;
     const Uint32 *palette = nullptr;
-    int stride = 0, span = 0;
+    int stride = 0, span = 0, columns = span;
 };
 
 class Presentation {

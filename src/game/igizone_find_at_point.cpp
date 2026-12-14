@@ -6,16 +6,19 @@
 // `[lx..rx] x [ly..ry]` contains `(x, y)`, or 0 if none matches.
 
 #include "igizone.h"
+#include "battle_layout.h"
 
 extern "C" {
 extern Zone *activeHead; // RVA 0x346a14 (_activeHead)
 }
 
 extern "C" int __fastcall IgiZone_FindAtPoint(int x, int y) {
+    const bool extension = x >= BattleLayout::classic - BattleLayout::dock && x < BattleWidth();
+    x = battleLayout.widgetX(x);
     Zone *zone = activeHead;
     while (zone) {
         if (zone->flag17 &&
-            zone->lx <= x && zone->rx >= x &&
+            (extension ? zone->id == 0x25 : zone->lx <= x && zone->rx >= x) &&
             zone->ly <= y && zone->ry >= y) {
             return zone->id;
         }

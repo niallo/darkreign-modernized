@@ -645,7 +645,11 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
     }
 
     // Standard in-game hotkey dispatch
-    switch (g_igiEventKeyCode) {
+    const int mappedKey = BattleRemapCommandKey(g_igiEventKeyCode, igi_346fcc);
+    if (mappedKey < 0)
+        return;
+
+    switch (mappedKey) {
     case 0x01: // Esc
         if (provisional_Igizone_066b80(4)) {
             IgiZone_SetStatus(4, 0);
@@ -717,7 +721,7 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
                 tileX = g_igiSelectedUnit->tileX;
                 tileY = g_igiSelectedUnit->tileY;
                 if (g_igiSelectedUnit && (igi_346fcc & 0x03)) {
-                    MapView_JumpToPosition(BattleCenterOnTile(tileX), BattleCenterOnTile(tileY));
+                    MapView_JumpToPosition(BattleCenterOnTileX(tileX), BattleCenterOnTile(tileY));
                     IgiMinimap_KeepViewportVisible();
                 }
 
@@ -805,7 +809,7 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
             if ((igi_346fcc & 0x08) && g_igiSelectedUnit)
                 typeFilter = g_igiSelectedUnit->type;
             IgiEvnt_SelectUnitsInBox(g_mapViewTileX, g_mapViewTileY,
-                    g_mapViewTileX + BattleTiles() - 1, g_mapViewTileY + BattleTiles() - 1, typeFilter);
+                    g_mapViewTileX + BattleTilesX() - 1, g_mapViewTileY + BattleTiles() - 1, typeFilter);
         }
         return;
     }
@@ -921,10 +925,10 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
 
     case 0x23: // H: Ctrl+H set home view, H jump to home view
         if (igi_346fcc & 0x04) {
-            g_igiInitialViewPos.x = g_mapViewX + BattleCenterOffset();
+            g_igiInitialViewPos.x = g_mapViewX + BattleCenterOffsetX();
             g_igiInitialViewPos.y = g_mapViewY + BattleCenterOffset();
         } else {
-            MapView_JumpToPosition(g_igiInitialViewPos.x - BattleCenterOffset(),
+            MapView_JumpToPosition(g_igiInitialViewPos.x - BattleCenterOffsetX(),
                                    g_igiInitialViewPos.y - BattleCenterOffset());
             IgiMinimap_KeepViewportVisible();
         }
@@ -1025,7 +1029,7 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
         }
 
         if (g_igiSelectedUnit) {
-            MapView_JumpToPosition(BattleCenterOnTile(g_igiSelectedUnit->tileX),
+            MapView_JumpToPosition(BattleCenterOnTileX(g_igiSelectedUnit->tileX),
                                    BattleCenterOnTile(g_igiSelectedUnit->tileY));
             IgiMinimap_KeepViewportVisible();
         }
@@ -1056,17 +1060,17 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
             if (provisional_sub_55ec0(&eventX, &eventY) &&
                 (igi_347058 != eventX || igi_34705c != eventY)) {
                 if (igi_347050 == -1 && igi_347054 == -1) {
-                    igi_347050 = g_mapViewX + BattleCenterOffset();
+                    igi_347050 = g_mapViewX + BattleCenterOffsetX();
                     igi_347054 = g_mapViewY + BattleCenterOffset();
                     igi_347064 = Timer_ReadMilliseconds();
                 }
                 igi_347058 = eventX;
                 igi_34705c = eventY;
-                destX = BattleCenterOnTile(eventX);
+                destX = BattleCenterOnTileX(eventX);
                 destY = BattleCenterOnTile(eventY);
                 shouldJump = 1;
             } else if (igi_347050 != -1 && igi_347054 != -1) {
-                destX = igi_347050 - BattleCenterOffset();
+                destX = igi_347050 - BattleCenterOffsetX();
                 destY = igi_347054 - BattleCenterOffset();
                 igi_347050 = -1;
                 igi_347054 = -1;

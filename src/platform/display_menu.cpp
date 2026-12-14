@@ -15,9 +15,9 @@ namespace {
 using namespace display;
 using namespace redwin;
 
-enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, BattleZoom, Pathfinding, Defaults, Cancel, Ok, Count };
+enum Item { Scaling, Filter, Scan, Curve, Bloom, Fullscreen, Vsync, BattleZoom, OverlayMode, Pathfinding, ScrollMode, CameraMode, Aspect, Defaults, Cancel, Ok, Count };
 constexpr const char *labels[] = {"Scaling",    "CRT",   "Scanlines", "Curvature", "Bloom",
-                                  "Fullscreen", "VSync", "Zoom", "Pathfinding", "Defaults",  "Cancel",    "OK"};
+                                  "Fullscreen", "VSync", "Zoom", "Range + LOS (G)", "Pathfinding", "Scroll", "Camera", "Battlefield", "Defaults",  "Cancel",    "OK"};
 void change(int item) {
     Settings s = current();
     auto step = [](float v) { return float((int(std::round(v * 20)) + 1) % 21) / 20; };
@@ -47,8 +47,20 @@ void change(int item) {
         if (PlayerPath::locked()) return;
         s.enhancedPaths = !s.enhancedPaths;
         break;
+    case OverlayMode:
+        s.range = Range((int(s.range) + 1) % 3);
+        break;
     case BattleZoom:
         s.zoom = Zoom((int(s.zoom) + 1) % 3);
+        break;
+    case ScrollMode:
+        s.scroll = Scroll((int(s.scroll) + 1) % 3);
+        break;
+    case CameraMode:
+        s.cameraKeys = CameraKeys((int(s.cameraKeys) + 1) % 2);
+        break;
+    case Aspect:
+        s.aspect = BattleAspect((int(s.aspect) + 1) % 4);
         break;
     case Defaults:
         s = {};
@@ -63,8 +75,17 @@ void change(int item) {
 const char *value(int item) {
     const auto &s = current();
     switch (item) {
+    case OverlayMode:
+        return s.range == Range::Smart ? "Smart (Build + G)" :
+               s.range == Range::Always ? "Always Selected" : "Off";
     case BattleZoom:
         return zoomNames[int(s.zoom)];
+    case ScrollMode:
+        return scrollNames[int(s.scroll)];
+    case CameraMode:
+        return cameraKeyNames[int(s.cameraKeys)];
+    case Aspect:
+        return aspectNames[int(s.aspect)];
     case Scaling:
         return scaleNames[int(s.scale)];
     case Filter:
@@ -111,10 +132,10 @@ int __fastcall dialog(DrShellDialogWindow *win, dr_uptr msg, dr_iptr a, dr_iptr 
         info = createNativeText(win, 76, 114, 456, 24, "", 0xa3, 2);
         for (int i = 0; i < Defaults; ++i) {
             // Keep the right column clear of the circular panel artwork.
-            bool left = i < Fullscreen || i == Pathfinding;
-            int index = i == Pathfinding ? 5 : left ? i : i - Fullscreen;
-            createNativeButton(win, left ? 80 : 380, left ? 147 + 32 * index : 144 + 28 * index,
-                               left ? 262 : 152, left ? 28 : 27, baseId + i, "", &controls[i]);
+            bool left = i < Fullscreen || (i >= OverlayMode && i <= Pathfinding);
+            int index = i >= ScrollMode ? 3 + (i - ScrollMode) : i >= OverlayMode ? 5 + i - OverlayMode : left ? i : i - Fullscreen;
+            createNativeButton(win, left ? 80 : 380, left ? 147 + 27 * index : 144 + 28 * index,
+                               left ? 262 : 152, 27, baseId + i, "", &controls[i]);
         }
         createNativeButton(win, 62, 344, 144, 30, baseId + Defaults, "DEFAULTS");
         createNativeButton(win, 215, 344, 144, 30, baseId + Cancel, "CANCEL");
@@ -162,8 +183,11 @@ struct Box {
 };
 constexpr Box launch{534, 72, 100, 20};
 Box row(int i) {
-    if (i >= Defaults) return {65 + 106 * (i - Defaults), 330, 100, 26};
-    return {65, 112 + i * 23, 310, 22};
+    if (i >= Defaults) return {65 + 106 * (i - Defaults), 367, 100, 24};
+    if (i == Aspect) return {65, 342, 310, 20};
+    if (i == ScrollMode) return {65, 322, 152, 18};
+    if (i == CameraMode) return {225, 322, 150, 18};
+    return {65, 112 + i * 21, 310, 20};
 }
 void text(int x, int y, const char *str, int font = 1) {
     provisional_sub_5a900(x, y, str, 0, 1, g_paletteRemaps + (font == 2 ? 512 : 0), nullptr, nullptr);
@@ -203,7 +227,7 @@ void dr_display_draw() {
     }
     text(launch.x, launch.y + 5, "[ Game Options ]", launch.hit(g_igiMouseX, g_igiMouseY) ? 1 : 2);
     if (!matchOpen) return;
-    Igidisp_DrawPanelFrame(40, 48, 400, 384, 3);
+    Igidisp_DrawPanelFrame(40, 48, 400, 408, 3);
     text(66, 66, "GAME OPTIONS", 2);
     char line[120];
     describe(line, sizeof(line));
@@ -214,8 +238,9 @@ void dr_display_draw() {
         text(box.x, box.y + 5, labels[i], font);
         if (i < Defaults) {
             bool locked = i == Pathfinding && PlayerPath::locked();
+            const int valX = i == ScrollMode ? 124 : i == CameraMode ? 286 : 204;
             std::snprintf(line, sizeof(line), "%s%s", value(i), locked ? "" : "   >");
-            text(204, box.y + 5, line, font);
+            text(valX, box.y + 5, line, font);
         }
     }
 }
@@ -233,7 +258,7 @@ bool dr_display_event(const PendingEvent &ev) {
     if (matchOpen) {
         for (int i = 0; i < Count; ++i)
             if (row(i).hit(ev.x, ev.y)) hit = i;
-    } else if (launch.hit(ev.x, ev.y))
+    } else if (ev.x >= BattleWidth() && launch.hit(battleLayout.widgetX(ev.x), ev.y))
         hit = Count;
     else if (pressed < 0)
         return false;

@@ -37,7 +37,7 @@ extern "C" void __fastcall MapView_ResetDrawState() {
 }
 
 extern "C" void __fastcall MapView_SetPosition(int x, int y) {
-    x = clampViewPosition(x, g_mapWidth * 24 - BattleSpan());
+    x = clampViewPosition(x, g_mapWidth * 24 - BattleSpanX());
     y = clampViewPosition(y, g_mapHeight * 24 - BattleSpan());
     storeViewPosition(x, y);
 }

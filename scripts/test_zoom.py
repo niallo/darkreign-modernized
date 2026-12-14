@@ -43,8 +43,7 @@ def main():
         if mission:
             shutil.copytree(data / "dark/scenario/FIXED/SH2", folder / "dark/scenario/SINGLE/SH2")
             command.extend(["-launch=single", "-map=SH2"])
-        if cfg:
-            (folder / "modernized.ini").write_text("[Display]\n" + cfg + "\n", encoding="ascii")
+        (folder / "modernized.ini").write_text("[Display]\nBattlefield=4:3\n" + cfg + "\n", encoding="ascii")
         env = dict(os.environ, DR_CAPTURE_SIZE="1920x1080")
         if profile:
             env["DR_PROFILE_FRAMES"] = "1"

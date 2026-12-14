@@ -129,11 +129,11 @@ static Uint32 average(Uint32 a, Uint32 b) {
     return (a & b) + (((a ^ b) & 0xfefefefeu) >> 1);
 }
 
-static bool uploadWorld(SDL_Texture *world, const WorldLayer &layer, int n) {
+static bool uploadWorld(SDL_Texture *world, const WorldLayer &layer, int columns, int n) {
     const bool halve = n < layer.span;
     // Duplicate its final row and column so linear taps never sample stale
     // pixels from a larger span at the bottom/right edge.
-    SDL_Rect rect{0, 0, n + 1, n + 1};
+    SDL_Rect rect{0, 0, columns + 1, n + 1};
     void *pixels = nullptr;
     int pitch = 0;
     if (!world || !SDL_LockTexture(world, &rect, &pixels, &pitch)) return false;
@@ -143,19 +143,19 @@ static bool uploadWorld(SDL_Texture *world, const WorldLayer &layer, int n) {
         const auto row = layer.pixels + (halve ? 2 * y : y) * layer.stride;
         if (halve) {
             const auto next = 2 * y + 1 < layer.span ? row + layer.stride : row;
-            for (int x = 0; x < n; ++x) {
-                int i = 2 * x, j = std::min(i + 1, layer.span - 1);
+            for (int x = 0; x < columns; ++x) {
+                int i = 2 * x, j = std::min(i + 1, layer.columns - 1);
                 dst[x] = average(average(pal[row[i]], pal[row[j]]),
                                  average(pal[next[i]], pal[next[j]]));
             }
         } else {
-            for (int x = 0; x < n; ++x)
+            for (int x = 0; x < columns; ++x)
                 dst[x] = pal[row[x]];
         }
-        dst[n] = dst[n - 1];
+        dst[columns] = dst[columns - 1];
         dst += pitch / sizeof(Uint32);
     }
-    std::copy_n(dst - pitch / sizeof(Uint32), n + 1, dst);
+    std::copy_n(dst - pitch / sizeof(Uint32), columns + 1, dst);
     SDL_UnlockTexture(world);
     return true;
 }
@@ -165,33 +165,36 @@ bool Presentation::drawWorld(SDL_Renderer *r, SDL_Texture *ui, const WorldLayer 
     if (!SDL_GetRenderLogicalPresentationRect(r, &view)) return false;
     const float extent = view.h * BattleSize / height;
     const int n = layer.span > 2 * extent ? (layer.span + 1) / 2 : layer.span;
+    const int columns = n < layer.span ? (layer.columns + 1) / 2 : layer.columns;
+    const float field = float(width - BattleLayout::dock);
     // Reuse a single native texture through the entire zoom animation.
     if (!world)
         world = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
-                                  BattleMaxSpan + 1, BattleMaxSpan + 1);
-    if (!uploadWorld(world, layer, n)) return false;
+                                  BattleMaxWidth + 1, BattleMaxSpan + 1);
+    if (!uploadWorld(world, layer, columns, n)) return false;
     // Keep whole pixel multiples sharp. Fractional zoom uses interpolation
     // to avoid shimmer, except for explicitly requested nearest magnification.
     int multiple = int(extent / n);
     bool nearest = multiple > 0 && (effective == Scale::Classic || multiple * n == extent);
     SDL_Texture *map = world;
-    SDL_FRect src{0, 0, float(n), float(n)};
-    SDL_FRect dstRect{0, 32, BattleSize, BattleSize};
+    SDL_FRect src{0, 0, float(columns), float(n)};
+    SDL_FRect dstRect{0, 32, field, BattleSize};
     // Match Sharp Bilinear on HiDPI screens. Pre-enlarge by a whole number
     // before the final fractional step, avoiding a sudden blur near 100%.
     if (!nearest && multiple >= 2 && canUpscaleWorld) {
         int side = int(std::ceil(extent)) + 1;
-        if (!worldUp) worldUp = target(r, side, side);
+        if (!worldUp) worldUp = target(r, int(std::ceil(view.w)) + 4, side + multiple);
         if (!worldUp) {
             canUpscaleWorld = false;
         } else {
             if (!SDL_SetRenderTarget(r, worldUp)) return false;
             SDL_SetTextureScaleMode(world, SDL_SCALEMODE_NEAREST);
-            SDL_FRect padded{0, 0, float(n + 1), float(n + 1)};
+            SDL_FRect padded{0, 0, float(columns + 1), float(n + 1)};
             SDL_FRect enlarged{0, 0, padded.w * multiple, padded.h * multiple};
             bool ok = SDL_RenderTexture(r, world, &padded, &enlarged);
             if (!SDL_SetRenderTarget(r, nullptr) || !ok) return false;
-            src.w = src.h = float(n * multiple);
+            src.w = float(columns * multiple);
+            src.h = float(n * multiple);
             map = worldUp;
         }
     }
@@ -201,7 +204,7 @@ bool Presentation::drawWorld(SDL_Renderer *r, SDL_Texture *ui, const WorldLayer 
         int w = std::max(1, int(std::round(view.w))), h = std::max(1, int(std::round(view.h)));
         if (!composite) composite = target(r, w, h);
         if (!composite || !SDL_SetRenderTarget(r, composite) || !SDL_RenderClear(r)) return false;
-        dstRect = {0, 32.f * h / height, float(BattleSize * w) / width, float(BattleSize * h) / height};
+        dstRect = {0, 32.f * h / height, field * w / width, float(BattleSize * h) / height};
     }
     bool ok = SDL_RenderTexture(r, map, &src, &dstRect) &&
               SDL_SetTextureBlendMode(ui, SDL_BLENDMODE_BLEND) &&

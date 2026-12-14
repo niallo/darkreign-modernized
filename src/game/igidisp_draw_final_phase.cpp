@@ -1,3 +1,4 @@
+#include "range_overlay.h"
 #include "battle_interaction.h"
 #include "trail.h"
 #include "font_draw.h"
@@ -96,9 +97,11 @@ void __fastcall Igidisp_DrawFinalPhase()
     // The placement sprite shades native terrain. Keep text, drag outlines,
     // waypoint numbers and life bars at UI resolution even at 1/3 scale.
     const bool zoomed = BattleSpan() != BattleSize;
-    if (zoomed && g_igiActiveZone == 0x25 && Mouse_IsCursorVisible() && g_igiActionMode == 9)
+    const bool placing = g_igiActionMode == 9 && g_igiActiveZone == 0x25 && Mouse_IsCursorVisible();
+    if (zoomed && placing)
         IgiDisp_DrawBuildingPlacementPreview();
     BattleEndDraw();
+    if (Mouse_IsCursorVisible()) ranges::draw(placing);
 
     if (g_igiMapDragMode == 1 && g_igiDragActive != 0) {
         int x1 = BattleScreenX((int)igi_34706a - g_mapViewX);

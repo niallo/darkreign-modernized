@@ -17,27 +17,32 @@ void __fastcall IgiZone_RefreshSlider(int zoneId);  // RVA 0xb2790
 
 void __fastcall IgiEvnt_ScrollMap(int left, int right, int top, int bottom)
 {
-    if (g_igiScrolledThisTick)
+    if (g_igiScrolledThisTick || BattleIsPanning())
         return;
     int previousX = g_mapViewX;
     int previousY = g_mapViewY;
     const int step = BattleScrollDelta(g_igiScrollSpeed);
     if (left >= g_igiMouseX)
         MapView_MovePosition(-step, 0);
-    else if (right <= g_igiMouseX)
+    else if (right <= g_igiMouseX && (top != 0 || g_igiActiveZone != 0x25))
         MapView_MovePosition(step, 0);
     if (top >= g_igiMouseY)
         MapView_MovePosition(0, -step);
     else if (bottom <= g_igiMouseY)
         MapView_MovePosition(0, step);
     if (!g_igiCapturedZone) {
-        if (Input_IsScanCodeDown(0xcb))
+        int panUp = 0, panLeft = 0, panDown = 0, panRight = 0;
+        const bool modsHeld = Input_IsScanCodeDown(0x1d) || Input_IsScanCodeDown(0x9d) ||
+                              Input_IsScanCodeDown(0x38) || Input_IsScanCodeDown(0xb8) ||
+                              Input_IsScanCodeDown(0x2a) || Input_IsScanCodeDown(0x36);
+        const bool wasd = !modsHeld && BattleWasdPanKeys(panUp, panLeft, panDown, panRight);
+        if (Input_IsScanCodeDown(0xcb) || (wasd && Input_IsScanCodeDown(panLeft)))
             MapView_MovePosition(-step, 0);
-        else if (Input_IsScanCodeDown(0xcd))
+        else if (Input_IsScanCodeDown(0xcd) || (wasd && Input_IsScanCodeDown(panRight)))
             MapView_MovePosition(step, 0);
-        if (Input_IsScanCodeDown(0xc8))
+        if (Input_IsScanCodeDown(0xc8) || (wasd && Input_IsScanCodeDown(panUp)))
             MapView_MovePosition(0, -step);
-        else if (Input_IsScanCodeDown(0xd0))
+        else if (Input_IsScanCodeDown(0xd0) || (wasd && Input_IsScanCodeDown(panDown)))
             MapView_MovePosition(0, step);
     }
     if (previousX == g_mapViewX && previousY == g_mapViewY) {

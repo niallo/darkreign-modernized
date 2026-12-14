@@ -610,7 +610,7 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
             IgiEvnt_SelectUnitsInBox(0, 0, g_mapWidth - 1, g_mapHeight - 1, igi_346fdc->type);
         } else if (igi_346fcc & 8) {
             IgiEvnt_SelectUnitsInBox(g_mapViewTileX, g_mapViewTileY,
-                g_mapViewTileX + BattleTiles() - 1, g_mapViewTileY + BattleTiles() - 1, igi_346fdc->type);
+                g_mapViewTileX + BattleTilesX() - 1, g_mapViewTileY + BattleTiles() - 1, igi_346fdc->type);
         } else if (igi_346fcc & 3) {
             IgiUnit *u = igi_346fdc;
             if (!u)

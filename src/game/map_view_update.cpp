@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <limits>
 
-static_assert(TerrainCache::viewTiles(BattleMaxSpan) <= TerrainCache::Side);
+static_assert(TerrainCache::viewTiles(BattleMaxWidth) <= TerrainCache::Side);
 
 extern "C" {
 extern int g_mapWidth;
@@ -41,12 +41,12 @@ extern "C" void __fastcall provisional_sub_3e400(int left, int top, int mode) {
     const int extent = TerrainCache::viewTiles(span);
     // A partially updated viewport skips *all* subsequent world drawing.
     // Keep retail refinement at 1:1, but complete each zoom frame in one pass.
-    const bool zoom = span != BattleSize;
+    const bool zoom = BattleSpanX() != BattleSize;
     const int budget = zoom ? std::numeric_limits<int>::max() : g_mapViewCosts[0] * 80;
     int cost = 0;
     left = std::max(0, left);
     top = std::max(0, top);
-    const int columns = std::clamp(g_mapWidth - left, 0, extent);
+    const int columns = std::clamp(g_mapWidth - left, 0, TerrainCache::viewTiles(BattleSpanX()));
     const int rows = std::clamp(g_mapHeight - top, 0, extent);
     const int right = left + columns;
     const int bottom = top + rows;

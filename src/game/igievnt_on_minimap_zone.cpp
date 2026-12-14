@@ -1,3 +1,4 @@
+#include "battle_layout.h"
 #include "battle_interaction.h"
 #include "trail.h"
 #include <stdlib.h>
@@ -158,19 +159,19 @@ void __fastcall IgiEvnt_OnMinimapZone(int event)
                 int centerY = ly + (ry - ly + 1) / 2;
                 minimapOffsetX += g_igiPollMouseX - centerX;
                 minimapOffsetY += g_igiPollMouseY - centerY;
-                Mouse_SetPosition(centerX, centerY);
+                Mouse_SetPosition(battleLayout.extra() + centerX, centerY);
             } else if (abs(g_igiPollMouseX - (int)g_igiDragAnchorX) > 2 ||
                        abs(g_igiPollMouseY - (int)g_igiDragAnchorY) > 2) {
                 g_igiDragAnchorX = (unsigned short)g_igiPollMouseX;
                 g_igiDragAnchorY = (unsigned short)g_igiPollMouseY;
                 Mouse_HideCursor();
-                Mouse_SetPosition(zones[0x24].lx + (zones[0x24].rx - zones[0x24].lx + 1) / 2,
+                Mouse_SetPosition(battleLayout.extra() + zones[0x24].lx + (zones[0x24].rx - zones[0x24].lx + 1) / 2,
                                   zones[0x24].ly + (zones[0x24].ry - zones[0x24].ly + 1) / 2);
                 g_igiDragActive = 1;
             }
         } else if (g_igiMapDragMode == 4) {
             if (g_igiDragActive) {
-                int newX = BattleCenterOnTile(Minimap_ScreenToTileX(g_igiPollMouseX));
+                int newX = BattleCenterOnTileX(Minimap_ScreenToTileX(g_igiPollMouseX));
                 int newY = BattleCenterOnTile(Minimap_ScreenToTileY(g_igiPollMouseY));
                 if (newX != g_mapViewX || newY != g_mapViewY) {
                     MapView_SetPosition(newX, newY);
@@ -298,7 +299,7 @@ void __fastcall IgiEvnt_OnMinimapZone(int event)
                 Mouse_SetClipBounds(0, 0, 639, 479);
                 g_igiMapDragMode = 0;
                 if (g_igiDragActive) {
-                    Mouse_SetPosition(g_igiDragAnchorX, g_igiDragAnchorY);
+                    Mouse_SetPosition(battleLayout.extra() + g_igiDragAnchorX, g_igiDragAnchorY);
                     Mouse_ShowCursor();
                 } else if (g_igiActionMode == 9) {
                     IgiEvnt_SetMode(0);

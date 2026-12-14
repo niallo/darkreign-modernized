@@ -25,9 +25,9 @@ extern "C" int __fastcall Igidisp_IsUnitInView(const SquadMember *unit)
     int prevTileX = *reinterpret_cast<const int *>(unit->unknown1c8 + 8);
     int prevTileY = *reinterpret_cast<const int *>(unit->unknown1c8 + 12);
 
-    if ((tileX >= g_mapViewTileX && tileX <= g_mapViewTileX + BattleTiles() &&
+    if ((tileX >= g_mapViewTileX && tileX <= g_mapViewTileX + BattleTilesX() &&
          tileY >= g_mapViewTileY && tileY <= g_mapViewTileY + BattleTiles()) ||
-        (prevTileX >= g_mapViewTileX && prevTileX <= g_mapViewTileX + BattleTiles() &&
+        (prevTileX >= g_mapViewTileX && prevTileX <= g_mapViewTileX + BattleTilesX() &&
          prevTileY >= g_mapViewTileY && prevTileY <= g_mapViewTileY + BattleTiles())) {
         return 1;
     }

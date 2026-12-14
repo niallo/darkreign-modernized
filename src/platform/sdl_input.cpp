@@ -1,6 +1,7 @@
 #define DR_PORT_NO_FOPEN_REDIRECT 1
 extern void dr_ai_campaign_on_tick(unsigned tick) __attribute__((weak));
 extern void dr_gameplay_test_on_tick(unsigned tick) __attribute__((weak));
+extern "C" unsigned char g_keyRawState[256];
 #include "sdl_input.h"
 #include "pending_event.h"
 #include "sdl_video.h"
@@ -20,6 +21,9 @@ extern void dr_gameplay_test_on_tick(unsigned tick) __attribute__((weak));
 
 namespace {
 ZoomHandler zoomHandler;
+PanHandler panHandler;
+HotkeyHandler hotkeyHandler;
+bool rangeFocused = true;
 
 
 // Must match include/graph.h GraphBitmap on LP64
@@ -88,6 +92,8 @@ struct SdlInputState {
     uint32_t lastRightDownMs = 0;
     int lastRightDownX = -100;
     int lastRightDownY = -100;
+    bool middlePanDeferred = false;
+    Uint64 lastTrackpadScrollNs = 0;
 
     // Mouse packet ring buffer
     static constexpr int kMaxPackets = 128;
@@ -297,6 +303,18 @@ static uint8_t sdlKeyToAscii(SDL_Keycode key, bool shift) {
     }
 }
 
+static inline void setRawKeyState(int dik, uint8_t value) {
+    if (dik > 0 && dik < 256) {
+        g_in.keyRawState[dik] = value;
+        g_keyRawState[dik] = value;
+    }
+}
+
+static inline void clearRawKeyState() {
+    std::memset(g_in.keyRawState, 0, sizeof(g_in.keyRawState));
+    std::memset(g_keyRawState, 0, sizeof(g_keyRawState));
+}
+
 static void logicalPosition(float &lx, float &ly) {
     const float winX = lx, winY = ly;
     if (g_in.renderer) {
@@ -330,6 +348,12 @@ static SDL_Scancode parseNamedKey(const std::string &name) {
     if (name == "enter" || name == "return") return SDL_SCANCODE_RETURN;
     if (name == "space") return SDL_SCANCODE_SPACE;
     if (name == "tab") return SDL_SCANCODE_TAB;
+    if (name == "minus" || name == "-") return SDL_SCANCODE_MINUS;
+    if (name == "equals" || name == "=") return SDL_SCANCODE_EQUALS;
+    if (name.size() >= 2 && (name[0] == 'f' || name[0] == 'F')) {
+        int fn = std::atoi(name.c_str() + 1);
+        if (fn >= 1 && fn <= 12) return static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + (fn - 1));
+    }
     if (name == "h") return SDL_SCANCODE_H;
     if (name == "b") return SDL_SCANCODE_B;
     if (name == "o") return SDL_SCANCODE_O;
@@ -347,8 +371,23 @@ static SDL_Scancode parseNamedKey(const std::string &name) {
 
 extern "C" {
 
+bool dr_range_focused() { return rangeFocused; }
+bool dr_range_key() { return g_in.keyRawState[0x22] != 0; }
+
 void dr_sdl_input_set_zoom_handler(ZoomHandler handler) {
     zoomHandler = handler;
+}
+
+void dr_sdl_input_set_pan_handler(PanHandler handler) {
+    if (!handler) {
+        g_in.middlePanDeferred = false;
+        g_in.lastTrackpadScrollNs = 0;
+    }
+    panHandler = handler;
+}
+
+void dr_sdl_input_set_hotkey_handler(HotkeyHandler handler) {
+    hotkeyHandler = handler;
 }
 
 void dr_sdl_input_set_renderer(SDL_Window *window, SDL_Renderer *renderer, int logicalW, int logicalH) {
@@ -369,8 +408,7 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
     if (!ev) return;
     switch (ev->type) {
     case SDL_EVENT_MOUSE_WHEEL:
-        if (zoomHandler && ev->wheel.y != 0) {
-            float steps = ev->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -ev->wheel.y : ev->wheel.y;
+        if (ev->wheel.x != 0.0f || ev->wheel.y != 0.0f) {
             int x = g_in.mouseX, y = g_in.mouseY;
             // A physical wheel event can arrive without a preceding motion
             // event after a resize. Reject letterbox coordinates before clipping.
@@ -381,7 +419,33 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
                 x = int(lx + .5f);
                 y = int(ly + .5f);
             }
-            zoomHandler(std::exp2(std::clamp(steps, -12.f, 12.f) / 6.), x, y);
+            const auto scrollMode = display::current().scroll;
+            const bool hasX = ev->wheel.x != 0.0f;
+            const bool hasFrac = std::fabs(ev->wheel.x - std::round(ev->wheel.x)) > 1e-4f ||
+                                 std::fabs(ev->wheel.y - std::round(ev->wheel.y)) > 1e-4f;
+            const Uint64 nowNs = ev->wheel.timestamp ? ev->wheel.timestamp : SDL_GetTicksNS();
+            bool usePan = false;
+            if (scrollMode == display::Scroll::Pan) {
+                usePan = true;
+            } else if (scrollMode == display::Scroll::Auto) {
+                constexpr Uint64 trackpadLatchNs = 400000000ULL;
+                if (hasX || hasFrac) {
+                    g_in.lastTrackpadScrollNs = nowNs;
+                    usePan = true;
+                } else if (g_in.lastTrackpadScrollNs && nowNs >= g_in.lastTrackpadScrollNs &&
+                           (nowNs - g_in.lastTrackpadScrollNs) <= trackpadLatchNs) {
+                    usePan = true;
+                }
+            }
+            if (usePan) {
+                if (panHandler) {
+                    // SDL already applies OS natural-scroll direction to wheel.x/y.
+                    panHandler(PanAction::Scroll, ev->wheel.x, -ev->wheel.y, x, y);
+                }
+            } else if (zoomHandler && ev->wheel.y != 0.0f) {
+                float steps = ev->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -ev->wheel.y : ev->wheel.y;
+                zoomHandler(std::exp2(std::clamp(steps, -12.f, 12.f) / 6.), x, y);
+            }
         }
         break;
 #if SDL_VERSION_ATLEAST(3, 4, 0)
@@ -392,12 +456,16 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
 #endif
     case SDL_EVENT_MOUSE_MOTION:
         updateMouseLogicalPos(ev->motion.x, ev->motion.y);
+        if (g_in.middlePanDeferred && panHandler) {
+            panHandler(PanAction::MiddleMove, 0, 0, g_in.mouseX, g_in.mouseY);
+        }
         pushMousePacket(0x200u);
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN: {
         updateMouseLogicalPos(ev->button.x, ev->button.y);
         uint32_t now = timeGetTime();
         if (ev->button.button == SDL_BUTTON_LEFT) {
+            if (panHandler) panHandler(PanAction::StopInertia, 0, 0, g_in.mouseX, g_in.mouseY);
             g_in.buttons |= 1;
             bool dbl = (now - g_in.lastLeftDownMs <= 350u) &&
                        (std::abs(g_in.mouseX - g_in.lastLeftDownX) <= 4) &&
@@ -407,6 +475,7 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
             g_in.lastLeftDownY = g_in.mouseY;
             pushMousePacket(dbl ? 0x022u : 0x002u);
         } else if (ev->button.button == SDL_BUTTON_RIGHT) {
+            if (panHandler) panHandler(PanAction::StopInertia, 0, 0, g_in.mouseX, g_in.mouseY);
             g_in.buttons |= 2;
             bool dbl = (now - g_in.lastRightDownMs <= 350u) &&
                        (std::abs(g_in.mouseX - g_in.lastRightDownX) <= 4) &&
@@ -416,8 +485,12 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
             g_in.lastRightDownY = g_in.mouseY;
             pushMousePacket(dbl ? 0x048u : 0x008u);
         } else if (ev->button.button == SDL_BUTTON_MIDDLE) {
-            g_in.buttons |= 4;
-            pushMousePacket(0x080u);
+            if (panHandler && panHandler(PanAction::MiddleDown, 0, 0, g_in.mouseX, g_in.mouseY)) {
+                g_in.middlePanDeferred = true;
+            } else {
+                g_in.buttons |= 4;
+                pushMousePacket(0x080u);
+            }
         }
         break;
     }
@@ -428,19 +501,32 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
         } else if (ev->button.button == SDL_BUTTON_RIGHT) {
             releaseMouseButton(2, 0x010u);
         } else if (ev->button.button == SDL_BUTTON_MIDDLE) {
-            releaseMouseButton(4, 0x100u);
+            if (g_in.middlePanDeferred) {
+                g_in.middlePanDeferred = false;
+                const bool consumed =
+                    panHandler && panHandler(PanAction::MiddleUp, 0, 0, g_in.mouseX, g_in.mouseY);
+                if (!consumed) {
+                    g_in.buttons |= 4;
+                    pushMousePacket(0x080u);
+                    releaseMouseButton(4, 0x100u);
+                }
+            } else {
+                releaseMouseButton(4, 0x100u);
+            }
         }
         break;
     case SDL_EVENT_KEY_DOWN: {
         bool hasGui = (ev->key.mod & SDL_KMOD_GUI) != 0;
         bool hasAlt = (ev->key.mod & SDL_KMOD_ALT) != 0;
-        if ((ev->key.mod & SDL_KMOD_CTRL) && (ev->key.mod & SDL_KMOD_SHIFT)) {
-            auto code = ev->key.scancode;
+        bool hasCtrl = (ev->key.mod & SDL_KMOD_CTRL) != 0;
+        bool hasShift = (ev->key.mod & SDL_KMOD_SHIFT) != 0;
+        auto code = ev->key.scancode;
+        if (hasCtrl && hasShift) {
             if (zoomHandler && (code == SDL_SCANCODE_MINUS || code == SDL_SCANCODE_EQUALS ||
                                 code == SDL_SCANCODE_0)) {
                 const double factor = code == SDL_SCANCODE_0 ? 0 :
                     std::exp2((code == SDL_SCANCODE_MINUS ? -1. : 1.) / 6.);
-                if (zoomHandler(factor, 224, 256)) break;
+                if (zoomHandler(factor, BattleWidth() / 2, 256)) break;
             }
             if (code == SDL_SCANCODE_F7 || code == SDL_SCANCODE_F8 || code == SDL_SCANCODE_F9) {
                 if (!ev->key.repeat) {
@@ -450,6 +536,13 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
                 break;
             }
         }
+        // Mac-native Cmd+=/Cmd+-/Cmd+0 zoom aliases.
+        if (hasGui && !hasCtrl && !hasAlt && zoomHandler &&
+            (code == SDL_SCANCODE_MINUS || code == SDL_SCANCODE_EQUALS || code == SDL_SCANCODE_0)) {
+            const double factor = code == SDL_SCANCODE_0 ? 0 :
+                std::exp2((code == SDL_SCANCODE_MINUS ? -1. : 1.) / 6.);
+            if (zoomHandler(factor, BattleWidth() / 2, 256)) break;
+        }
         if (hasGui && (ev->key.key == SDLK_Q)) {
             dr_sdl_video_request_quit();
             break;
@@ -457,26 +550,53 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
         if ((hasGui || hasAlt) &&
             (ev->key.key == SDLK_RETURN || ev->key.key == SDLK_KP_ENTER)) {
             if (!ev->key.repeat) {
+                if (panHandler) panHandler(PanAction::Cancel, 0, 0, g_in.mouseX, g_in.mouseY);
+                g_in.middlePanDeferred = false;
                 dr_sdl_video_toggle_fullscreen();
                 display::commit();
             }
             break;
         }
-        if (ev->key.scancode == SDL_SCANCODE_PAUSE && ev->key.repeat) break;
-        int dik = sdlScancodeToDik(ev->key.scancode);
+        int dik = sdlScancodeToDik(code);
+        if (hotkeyHandler) {
+            // Primary Mac-friendly bookmarks: Option/Alt+1..4 (jump) & Option/Alt+Shift+1..4 (save).
+            if (hasAlt && !hasCtrl && !hasGui &&
+                code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_4) {
+                const int slot = int(code - SDL_SCANCODE_1);
+                const auto action = hasShift ? HotkeyAction::SaveBookmark : HotkeyAction::JumpBookmark;
+                if (ev->key.repeat || hotkeyHandler(action, slot)) break;
+                // Even if slot is empty on jump, swallow Option+1..4 so it does not assign a control group.
+                if (!hasShift) break;
+            }
+            // Secondary desktop / remappable bookmarks (default F5..F8 / Shift+F5..F8).
+            if (!hasCtrl && !hasAlt && !hasGui && dik > 0) {
+                const auto &hk = display::current().hotkeys;
+                bool handled = false;
+                for (int slot = 0; slot < 4; ++slot) {
+                    if (dik == hk.bookmark[slot]) {
+                        const auto action = hasShift ? HotkeyAction::SaveBookmark : HotkeyAction::JumpBookmark;
+                        if (ev->key.repeat || hotkeyHandler(action, slot)) handled = true;
+                        break;
+                    }
+                }
+                if (handled) break;
+                if (!hasShift && dik == hk.alertJump && !ev->key.repeat &&
+                    hotkeyHandler(HotkeyAction::JumpAlert, 0)) {
+                    break;
+                }
+            }
+        }
+        if (code == SDL_SCANCODE_PAUSE && ev->key.repeat) break;
         if (dik > 0 && dik < 256) {
-            g_in.keyRawState[dik] = 0x80u;
-            bool shift = (ev->key.mod & SDL_KMOD_SHIFT) != 0;
-            uint8_t ascii = sdlKeyToAscii(ev->key.key, shift);
+            setRawKeyState(dik, 0x80u);
+            uint8_t ascii = sdlKeyToAscii(ev->key.key, hasShift);
             pushKeyEvent(dik, ascii);
         }
         break;
     }
     case SDL_EVENT_KEY_UP: {
         int dik = sdlScancodeToDik(ev->key.scancode);
-        if (dik > 0 && dik < 256) {
-            g_in.keyRawState[dik] = 0;
-        }
+        setRawKeyState(dik, 0);
         break;
     }
     case SDL_EVENT_RENDER_TARGETS_RESET:
@@ -490,11 +610,16 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
         dr_sdl_video_on_window_resized();
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        rangeFocused = true;
         g_tacticsWindowActive = 1;
         updateOsCursorVisibility();
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
-        std::memset(g_in.keyRawState, 0, sizeof(g_in.keyRawState));
+        rangeFocused = false;
+        if (panHandler) panHandler(PanAction::Cancel, 0, 0, g_in.mouseX, g_in.mouseY);
+        g_in.middlePanDeferred = false;
+        g_in.lastTrackpadScrollNs = 0;
+        clearRawKeyState();
         // The game consumes queued releases as well as the polled mask.
         // SDL can lose capture before the physical button is released.
         releaseMouseButton(1, 0x004u);
@@ -570,7 +695,45 @@ void dr_sdl_input_run_script_for_frame(unsigned tick, unsigned flip) {
         if (act.op == "move") {
             g_in.mouseX = clampInt(act.x, g_in.clipMinX, g_in.clipMaxX);
             g_in.mouseY = clampInt(act.y, g_in.clipMinY, g_in.clipMaxY);
+            if (g_in.middlePanDeferred && panHandler) {
+                panHandler(PanAction::MiddleMove, 0, 0, g_in.mouseX, g_in.mouseY);
+            }
             pushMousePacket(0x200u);
+        } else if (act.op == "mdown") {
+            g_in.mouseX = clampInt(act.x, g_in.clipMinX, g_in.clipMaxX);
+            g_in.mouseY = clampInt(act.y, g_in.clipMinY, g_in.clipMaxY);
+            if (panHandler && panHandler(PanAction::MiddleDown, 0, 0, g_in.mouseX, g_in.mouseY)) {
+                g_in.middlePanDeferred = true;
+            } else {
+                g_in.buttons |= 4;
+                pushMousePacket(0x080u);
+            }
+        } else if (act.op == "mup") {
+            g_in.mouseX = clampInt(act.x, g_in.clipMinX, g_in.clipMaxX);
+            g_in.mouseY = clampInt(act.y, g_in.clipMinY, g_in.clipMaxY);
+            if (g_in.middlePanDeferred) {
+                g_in.middlePanDeferred = false;
+                const bool consumed =
+                    panHandler && panHandler(PanAction::MiddleUp, 0, 0, g_in.mouseX, g_in.mouseY);
+                if (!consumed) {
+                    g_in.buttons |= 4;
+                    pushMousePacket(0x080u);
+                    releaseMouseButton(4, 0x100u);
+                }
+            } else {
+                releaseMouseButton(4, 0x100u);
+            }
+        } else if (act.op == "pan") {
+            SDL_Event event{};
+            event.type = SDL_EVENT_MOUSE_WHEEL;
+            size_t comma = act.arg.find(',');
+            if (comma != std::string::npos) {
+                event.wheel.x = std::strtof(act.arg.substr(0, comma).c_str(), nullptr);
+                event.wheel.y = std::strtof(act.arg.substr(comma + 1).c_str(), nullptr);
+            } else {
+                event.wheel.y = std::strtof(act.arg.c_str(), nullptr);
+            }
+            dr_sdl_input_process_event(&event);
         } else if (act.op == "mousedown") {
             g_in.mouseX = clampInt(act.x, g_in.clipMinX, g_in.clipMaxX);
             g_in.mouseY = clampInt(act.y, g_in.clipMinY, g_in.clipMaxY);
@@ -595,6 +758,12 @@ void dr_sdl_input_run_script_for_frame(unsigned tick, unsigned flip) {
             pushMousePacket(0x008u);
             g_in.buttons &= ~2;
             pushMousePacket(0x010u);
+        } else if (act.op == "keydown" || act.op == "keyup") {
+            SDL_Event event{};
+            event.type = act.op == "keydown" ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+            event.key.scancode = parseNamedKey(act.arg);
+            event.key.key = SDL_GetKeyFromScancode(event.key.scancode, SDL_KMOD_NONE, false);
+            dr_sdl_input_process_event(&event);
         } else if (act.op == "key") {
             SDL_Scancode sc = parseNamedKey(act.arg);
             int dik = sdlScancodeToDik(sc);
@@ -616,6 +785,25 @@ void dr_sdl_input_run_script_for_frame(unsigned tick, unsigned flip) {
             event.pinch.scale = std::strtof(act.arg.c_str(), nullptr);
             dr_sdl_input_process_event(&event);
 #endif
+        } else if (act.op == "hotkey") {
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            SDL_Keymod mod = SDL_KMOD_NONE;
+            std::string rest = act.arg;
+            for (size_t plus = rest.find('+'); plus != std::string::npos; plus = rest.find('+')) {
+                std::string tok = rest.substr(0, plus);
+                rest = rest.substr(plus + 1);
+                if (tok == "alt" || tok == "opt") mod = static_cast<SDL_Keymod>(mod | SDL_KMOD_LALT);
+                else if (tok == "shift") mod = static_cast<SDL_Keymod>(mod | SDL_KMOD_LSHIFT);
+                else if (tok == "ctrl") mod = static_cast<SDL_Keymod>(mod | SDL_KMOD_LCTRL);
+                else if (tok == "cmd" || tok == "gui") mod = static_cast<SDL_Keymod>(mod | SDL_KMOD_LGUI);
+            }
+            event.key.mod = mod;
+            event.key.scancode = parseNamedKey(rest);
+            event.key.key = SDL_GetKeyFromScancode(event.key.scancode, mod, false);
+            dr_sdl_input_process_event(&event);
+            event.type = SDL_EVENT_KEY_UP;
+            dr_sdl_input_process_event(&event);
         } else if (act.op == "zoomreset") {
             SDL_Event event{};
             event.type = SDL_EVENT_KEY_DOWN;
@@ -659,12 +847,12 @@ int Input_Initialize(void) { return 1; }
 void Input_Shutdown(void) {}
 
 int Key_Initialize(void) {
-    std::memset(g_in.keyRawState, 0, sizeof(g_in.keyRawState));
+    clearRawKeyState();
     g_in.keyHead = g_in.keyTail = g_in.keyCount = 0;
     return 1;
 }
 void Key_ResetInput(void) { Key_Initialize(); }
-void Key_Acquire(void) { std::memset(g_in.keyRawState, 0, sizeof(g_in.keyRawState)); }
+void Key_Acquire(void) { clearRawKeyState(); }
 void Key_Unacquire(void) {}
 void Key_ClearEvents(void) { g_in.keyHead = g_in.keyTail = g_in.keyCount = 0; }
 int Key_GetModifiers(void) { return static_cast<int>(readKeyModifiers()); }
@@ -696,6 +884,14 @@ void Mouse_Unacquire(void) {}
 void Mouse_PollEvents(void) { dr_platform_poll_events(); }
 
 void Mouse_SetClipBounds(int minX, int minY, int maxX, int maxY) {
+    // Widget zones use legacy coordinates. Map drags already supply
+    // their actual field boundary, which can itself be 639.
+    if (minX >= BattleLayout::classic - BattleLayout::dock) {
+        minX += battleLayout.extra();
+        maxX += battleLayout.extra();
+    } else if (minX == 0 && minY == 0 && maxX == 639) {
+        maxX = battleLayout.width - 1;
+    }
     g_in.clipMinX = minX;
     g_in.clipMinY = minY;
     g_in.clipMaxX = (maxX > minX) ? maxX : (minX + 1);

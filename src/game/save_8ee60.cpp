@@ -59,7 +59,7 @@ int __fastcall provisional_SaveBody_8ee60(void *out, WriteResult *result) {
     hdr.viewTeam = g_viewTeam;
     // Store the same focal point in classic coordinates. No zoom-dependent
     // fields enter the portable save format.
-    hdr.mapViewX = g_mapViewX + BattleCenterOffset();
+    hdr.mapViewX = g_mapViewX + BattleCenterOffsetX();
     hdr.mapViewY = g_mapViewY + BattleCenterOffset();
     hdr.mapWidth = g_mapWidth;
     hdr.mapHeight = g_mapHeight;

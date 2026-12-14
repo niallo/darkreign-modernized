@@ -156,7 +156,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
                 return;
             }
             if (g_igiDragActive) {
-                short dx = (short)(g_igiPollMouseX - 0xe0);
+                short dx = (short)(g_igiPollMouseX - BattleWidth() / 2);
                 short dy = (short)(g_igiPollMouseY - 0x100);
                 dx = (short)(dx + (short)(dx / (short)5));
                 dy = (short)(dy + (short)(dy / (short)5));
@@ -177,7 +177,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
                 igi_347060 = (short)(igi_347060 + dx);
                 igi_347062 = (short)(igi_347062 + dy);
                 MapView_MovePosition(BattleScrollDelta(igi_347060), BattleScrollDelta(igi_347062));
-                Mouse_SetPosition(0xe0, 0x100);
+                Mouse_SetPosition(BattleWidth() / 2, 0x100);
 
                 IgiMinimap_KeepViewportVisible();
                 return;
@@ -186,7 +186,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
                 g_igiDragAnchorX = (unsigned short)g_igiPollMouseX;
                 g_igiDragAnchorY = (unsigned short)g_igiPollMouseY;
                 Mouse_HideCursor();
-                Mouse_SetPosition(0xe0, 0x100);
+                Mouse_SetPosition(BattleWidth() / 2, 0x100);
                 igi_347060 = 0;
                 igi_347062 = 0;
                 g_igiDragActive = 1;
@@ -201,7 +201,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
                 return;
             }
             if (g_igiDragActive) {
-                IgiEvnt_ScrollMap(0, 0x1bf, 0x20, 0x1df);
+                IgiEvnt_ScrollMap(0, BattleWidth() - 1, 0x20, 0x1df);
                 return;
             }
             if (abs(g_igiPollMouseX - (int)g_igiDragAnchorX) > 0xf || abs(g_igiPollMouseY - (int)g_igiDragAnchorY) > 0xf) {
@@ -218,7 +218,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
                 return;
             }
             if (g_igiDragActive) {
-                IgiEvnt_ScrollMap(0, 0x1bf, 0x20, 0x1df);
+                IgiEvnt_ScrollMap(0, BattleWidth() - 1, 0x20, 0x1df);
                 unsigned short y = BattleOrderTile(MapView_ScreenToWorldY(g_igiPollMouseY), g_mapHeight);
                 TrailWaypointView *wp = g_igiSelectedWaypoint;
                 unsigned short x = BattleOrderTile(MapView_ScreenToWorldX(g_igiPollMouseX), g_mapWidth);
@@ -247,7 +247,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
             if (g_igiMapDragMode || g_igiListDragMode) {
                 return;
             }
-            Mouse_SetClipBounds(zones[0x25].lx, zones[0x25].ly, zones[0x25].rx, zones[0x25].ry);
+            Mouse_SetClipBounds(zones[0x25].lx, zones[0x25].ly, BattleWidth() - 1, zones[0x25].ry);
             g_igiDragAnchorX = (unsigned short)g_igiInputMouseX;
             g_igiDragAnchorY = (unsigned short)g_igiInputMouseY;
             g_igiMapDragMode = 2;
@@ -258,7 +258,7 @@ extern "C" void __fastcall provisional_Igievnt_c_routine_at_0xb2a90(int event)
             if (g_igiMapDragMode || g_igiListDragMode) {
                 return;
             }
-            Mouse_SetClipBounds(zones[0x25].lx, zones[0x25].ly, zones[0x25].rx, zones[0x25].ry);
+            Mouse_SetClipBounds(zones[0x25].lx, zones[0x25].ly, BattleWidth() - 1, zones[0x25].ry);
             g_igiDragAnchorX = (unsigned short)g_igiInputMouseX;
             g_igiDragAnchorY = (unsigned short)g_igiInputMouseY;
             g_igiDragActive = 0;

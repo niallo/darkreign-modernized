@@ -65,9 +65,10 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="dr-zoom-orders-", dir=args.output)).resolve()
     print(root, flush=True)
 
-    def run(name, script, mission="Burn"):
+    def run(name, script, mission="Burn", aspect="4:3"):
         profile = root / name
         profile.mkdir()
+        (profile / "modernized.ini").write_text(f"[Display]\nBattlefield={aspect}\n")
         if mission == "SH1":
             # Direct launch uses SINGLE. Keep the fixed mission intact and
             # copy it under that alias inside this test's disposable profile.
@@ -134,8 +135,16 @@ def main():
 
     classic = combat("classic", False, (10, 193, 439, 390), 241, 168)
     zoomed = combat("zoomed", True, (118, 336, 337, 429), 233, 318)
+    # Shift the view by 240 pixels after selecting. The same attack now
+    # targets x=588, in what used to be the command panel.
+    wide = run("wide-combat", "tick:10:move:331,256;" + drag(120, 117, 193, 546, 390) +
+               "tick:148:mdown:300,250;tick:156:move:540,250;tick:166:mup:540,250;"
+               "tick:184:key:a;tick:195:move:588,168;tick:210:shot:target.png;" +
+               click(215, 588, 168) + "tick:245:save:target.sav;tick:350:present:combat.png;"
+               "tick:380:save:engage.sav;tick:420:quit", "SH1", "16:9")
     for save in ("target.sav", "engage.sav"):
         a, b = Snapshot(classic / save), Snapshot(zoomed / save)
+        require(a.simulation == Snapshot(wide / save).simulation, f"Widescreen attack mismatch in {save}")
         require(a.camera != b.camera, "Expected different viewports")
         require(a.simulation == b.simulation, f"Simulation or command mismatch in {save}")
         require(len(b.commands(1)[0]) == 24 * 4 and

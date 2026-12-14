@@ -15,7 +15,7 @@ int __fastcall Build_IsInViewport(const Building *building) {
     int width = building->type->width;
 
     if (tileX + width < g_mapViewTileX ||
-        tileX > g_mapViewTileX + BattleTiles() ||
+        tileX > g_mapViewTileX + BattleTilesX() ||
         tileY + height < g_mapViewTileY ||
         tileY > g_mapViewTileY + BattleTiles()) {
         return 0;

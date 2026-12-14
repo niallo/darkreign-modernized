@@ -89,10 +89,11 @@ void __fastcall IgiZone_ToggleStandardButton(int zoneId) {
 
 // RVA [0xaec60,0xaecc9); queue symbol provisional_sub_aec60.
 void __fastcall IgiMinimap_KeepViewportVisible(void) {
-    const int tiles = BattleTiles();
+    const int columns = std::min<int>(BattleTilesX(), minimapBounds.width);
+    const int tiles = std::min<int>(BattleTiles(), minimapBounds.height);
     if (minimapOffsetX > g_mapViewTileX) minimapOffsetX = g_mapViewTileX;
-    else if (minimapOffsetX + (int)minimapBounds.width - tiles < g_mapViewTileX)
-        minimapOffsetX = g_mapViewTileX - (int)minimapBounds.width + tiles;
+    else if (minimapOffsetX + (int)minimapBounds.width - columns < g_mapViewTileX)
+        minimapOffsetX = g_mapViewTileX - (int)minimapBounds.width + columns;
     if (minimapOffsetY > g_mapViewTileY) minimapOffsetY = g_mapViewTileY;
     else if (minimapOffsetY + (int)minimapBounds.height - tiles < g_mapViewTileY)
         minimapOffsetY = g_mapViewTileY - (int)minimapBounds.height + tiles;

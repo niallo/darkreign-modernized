@@ -100,7 +100,7 @@ void __fastcall Slist_GetScrollStepsAndMargins(Slist *list, int *stepX, int *ste
 int __fastcall MapView_IsTileInViewport(int x, int y)
 {
     const int margin = BattleTiles() + 1;
-    if (g_mapViewTileX > x || g_mapViewTileX + margin < x ||
+    if (g_mapViewTileX > x || g_mapViewTileX + BattleTilesX() + 1 < x ||
         g_mapViewTileY > y || g_mapViewTileY + margin < y) return 0;
     return 1;
 }

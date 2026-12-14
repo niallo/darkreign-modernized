@@ -40,7 +40,7 @@ int __fastcall IgiEvent_PlayPositionalSound(PlaybackRequest *request,
             visible = MapTile_IsVisible(x, y, g_viewTeam);
     if (!visible || Sound_RequestHasNoEffect(request))
         return 0;
-    int deltaX = tileX - g_mapViewTileX - (BattleTiles() + 1) / 2;
+    int deltaX = tileX - g_mapViewTileX - (BattleTilesX() + 1) / 2;
     int deltaY = tileY - g_mapViewTileY - (BattleTiles() + 1) / 2;
     int absY = deltaY < 0 ? -deltaY : deltaY;
     int absX = deltaX < 0 ? -deltaX : deltaX;

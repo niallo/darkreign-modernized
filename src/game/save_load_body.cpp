@@ -216,7 +216,7 @@ int __fastcall Save_LoadBody(void *in, bool validateOnly) {
     }
 
     const int offset = BattleCenterOffset();
-    MapView_JumpToPosition(hdr.mapViewX > offset ? hdr.mapViewX - offset : 0,
+    MapView_JumpToPosition(hdr.mapViewX > BattleCenterOffsetX() ? hdr.mapViewX - BattleCenterOffsetX() : 0,
                            hdr.mapViewY > offset ? hdr.mapViewY - offset : 0);
     IgiMinimap_KeepViewportVisible();
     g_saveFlags |= 2u;

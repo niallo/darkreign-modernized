@@ -313,13 +313,16 @@ def play_imperium(run, output, clicks, name, options, victory_tick):
     require((folder / "restored.sav").read_bytes() == won, "Imperium victory differed after load")
 
 
-def loopback(base, output, port, host_actions=None):
+def loopback(base, output, port, host_actions=None, host_aspect=None):
     processes = []
     states = []
     try:
         for role in ("host", "client"):
             profile = output / role
             profile.mkdir()
+            if host_aspect:
+                aspect = host_aspect if role == "host" else "4:3"
+                (profile / "modernized.ini").write_text(f"[Display]\nBattlefield={aspect}\n")
             state = profile / "state.json"
             states.append(state)
             flags = (["--mp-host", "--mp-loopback", "--mp-wait-peers", "2"] if role == "host"

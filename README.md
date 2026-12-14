@@ -29,9 +29,10 @@ Choose the folder containing both `TACTICS.CFG` and `dark/PACKMAN.CFG`. Keep it 
 
 ## Features
 
-- **[Tactical zoom](docs/display.md#tactical-zoom)** — Roll the wheel or pinch on a Mac trackpad over the battlefield to see up to nine times the original area. The sidebar and cursor stay the same size. Press Ctrl+Shift+0 to return to 100%.
+- **[Widescreen battlefield](docs/display.md#battlefield-aspect)** — Auto expands the map to fit windows from 4:3 through 16:9. The original sidebar stays docked to the right. Choose 4:3, 16:10 or 16:9 in Game Options to lock the layout.
+- **[Tactical zoom, panning & modern camera hotkeys](docs/display.md#tactical-zoom)** — Roll the wheel or pinch on a Mac trackpad over the battlefield to see up to nine times the area of the current layout (`Cmd+=/−/0` on macOS or `Ctrl+Shift+=/−/0`), swipe with two fingers or middle-mouse drag to pan smoothly, enable optional **WASD** scrolling, jump through recent alerts with **Space**, and save/recall camera bookmarks with **Option+Shift+1–4** / **Option+1–4** (or **Shift+F5–F8** / **F5–F8**). The sidebar and cursor stay the same size.
 - **Authentic Gameplay:** Executes the reconstructed original C/C++ simulation, pathfinding, AI, fog-of-war, combat, and mission scripting directly—preserving original gameplay behavior as closely as possible. See [Methodology](docs/methodology.md).
-- **Modern Video (SDL3):** 8-bit palettized framebuffer presented via SDL3 (Metal on macOS, Direct3D 11 on Windows) with aspect-preserved 4:3 HiDPI/Retina letterboxing, [automatic scaling and optional CRT filters](docs/display.md), live window resizing, and fullscreen toggle (`Alt+Enter`, plus `Cmd+Enter` on macOS).
+- **Modern Video (SDL3):** 8-bit palettized framebuffer presented via SDL3 (Metal on macOS, Direct3D 11 on Windows) with aspect-preserving HiDPI/Retina presentation, [automatic scaling and optional CRT filters](docs/display.md), live window resizing, and fullscreen toggle (`Alt+Enter`, plus `Cmd+Enter` on macOS).
 - **Native Input:** SDL3 mouse and keyboard handling with software cursor compositing and full Redwin shell + in-game interface dispatch.
 - **Audio & Soundtrack:** Real-time SDL3 software mixer replacing Miles Sound System (`AIL_*`) for digital SFX (`.WAV` from `SOUNDS.FTG`), plus Redbook CD soundtrack playback (numbered `music/TrackNN.ogg` files via `libvorbisfile`).
 - **FMV & Shell Video:** Vendored standalone C `libsmacker` (`third_party/libsmacker/`, LGPLv2.1, zero FFmpeg dependency) decoding intro/briefing FMVs and animated shell `.SMK` sequences with synchronized palettes and audio.
@@ -124,6 +125,8 @@ Linux and Windows builds can exchange saves and play lockstep multiplayer matche
 Open **Game Options** from the main menu or **Menu → Game Options** during a match. Graphics changes preview immediately. **Auto** picks Integer or Sharp Bilinear scaling to suit the current window. Choose **Classic** for the original nearest-neighbor look. CRT effects start off.
 
 Use **Ctrl+Shift+F7** to cycle scaling, **Ctrl+Shift+F8** for CRT presets and **Ctrl+Shift+F9** to capture the final output. See the [display guide](docs/display.md) for fullscreen, VSync, curvature, scanlines, bloom and `modernized.ini`.
+
+Hold **G** to see the selected units’ sight and attack ranges. Placing a building shows its projected coverage automatically. A small battlefield legend explains the lines and shading for your selection or preview. Smart mode briefly shows the G shortcut on your first eligible selection. Use **Range + LOS (G)** in Game Options to keep coverage visible or turn it off. See the [overlay legend](docs/display.md#range-and-line-of-sight).
 
 ### Pathfinding
 

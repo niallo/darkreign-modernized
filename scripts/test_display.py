@@ -47,10 +47,10 @@ def main():
     print(root, flush=True)
     start = click(980, 320, 200) + click(1350, 322, 423)
     # The Build tab has buttons under the Options panel's Game Options link.
-    match = (start + click(1480, 292, 202) + click(1510, 608, 87) + "flip:1570:shot:build.png;" +
-             "flip:1640:key:pause;" + click(1700, 605, 17) + click(1760, 578, 82) + click(1790, 250, 130) +
-             click(1800, 250, 310) + "flip:1810:present:options.png;" + click(1840, 300, 340) + "flip:1860:key:pause;flip:1900:quit")
-    menu = click(980, 320, 44) + click(1080, 212, 165) + click(1110, 200, 200) + click(1120, 200, 320)
+    match = (start + click(1480, 292, 202) + click(1510, 822, 87) + "flip:1570:shot:build.png;" +
+             "flip:1640:key:pause;" + click(1700, 819, 17) + click(1760, 792, 82) + click(1790, 250, 130) +
+             click(1795, 250, 290) + click(1800, 250, 310) + "flip:1810:present:options.png;" + click(1840, 300, 376) + "flip:1860:key:pause;flip:1900:quit")
+    menu = click(980, 320, 44) + click(1080, 212, 165) + click(1100, 200, 185) + click(1110, 200, 293) + click(1120, 200, 320)
     for case, script, expected in [
         ("match", match, ("classic", "off", "classic")),
         ("shell", menu + "flip:1130:present:shell.png;" + click(1170, 440, 358) + "flip:1250:quit",
@@ -62,11 +62,38 @@ def main():
         profile = run(args, root, case, script)
         ini = ConfigParser()
         if ini.read(profile / "modernized.ini"):
+            assert ini["Display"]["RangeOverlay"] == ("Smart" if case == "defaults" else "Always")
             actual = ini["Display"]["ScalingMode"], ini["Display"]["CRTMode"], ini["Game"]["Pathfinding"]
         else:
             actual = None
         if actual != expected:
             raise RuntimeError(f"{case}: expected {expected}, read {actual}")
+    # Preview narrower and wider layouts during a paused match. The dock
+    # and input mapping must move together even before accepting the change.
+    preview = (start + "flip:1640:key:pause;" + click(1700, 819, 17) + click(1760, 792, 82) +
+               click(1780, 218, 350) + "flip:1800:shot:classic.png;" + click(1820, 220, 376) +
+               "flip:1840:shot:cancel.png;" + click(1860, 792, 82) +
+               click(1880, 218, 350) + click(1900, 218, 350) + "flip:1920:shot:wide10.png;" +
+               click(1940, 100, 376) + "flip:1960:shot:defaults.png;" +
+               click(1980, 218, 350) + click(2000, 218, 350) + click(2020, 320, 376) +
+               "flip:2040:shot:accepted.png;flip:2060:quit")
+    profile = run(args, root, "aspect", preview)
+    for name, width in [("classic", 640), ("cancel", 854), ("wide10", 768),
+                        ("defaults", 854), ("accepted", 768)]:
+        with (profile / (name + ".png")).open("rb") as image:
+            assert struct.unpack(">II", image.read(24)[16:]) == (width, 480), name
+    ini = ConfigParser()
+    ini.read(profile / "modernized.ini")
+    assert ini["Display"]["Battlefield"] == "16:10"
+    transition = (start + "flip:1500:move:300,270;flip:1520:wheel:-6;flip:1580:shot:start.png;" +
+                  click(1610, 819, 17) + click(1660, 760, 266) + click(1740, 175, 209) +
+                  "flip:2030:shot:again.png;" + click(2070, 819, 17) + click(2120, 760, 292) +
+                  click(2190, 175, 209) + "flip:2390:shot:left.png;flip:2430:quit")
+    profile = run(args, root, "restart", transition)
+    log = (profile / "game.log").read_text()
+    for name, width, span in [("start", 854, 896), ("again", 854, 448), ("left", 640, 448)]:
+        assert any(f"captured {name}.png ({width}x480," in line and f"span={span}" in line
+                   for line in log.splitlines()), name
     run(args, root, "network", click(980, 320, 150) + "flip:1150:present:direct.png;" +
         click(1200, 404, 441) + "flip:1360:present:back.png;flip:1400:quit")
     reference = None

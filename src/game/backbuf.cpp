@@ -5,6 +5,7 @@
 #include "video_present.h"
 #include "video.h"
 #include "sdl_video.h"
+#include "battle_layout.h"
 
 extern "C" {
 void *__fastcall Game_Allocate(unsigned size);
@@ -127,28 +128,34 @@ extern "C" void __fastcall BackBuffer_Present() {
         GraphBitmap *cursor;
         int x, y;
         Mouse_GetCursor(&cursor, &x, &y);
-        sourceX = 0;
-        sourceY = 0;
-        saveX = x;
-        saveY = y;
-        saveWidth = 32;
-        saveHeight = 32;
-        if (x < 0) {
-            saveX = 0;
-            saveWidth = x + 32;
+        if (battleLayout.extra()) {
+            // Composite the pointer after docking so it can straddle the seam.
+            dr_sdl_video_world_cursor(cursor->pixels, cursor->width, x, y);
+            cursorVisible = 0;
+        } else {
+            sourceX = 0;
+            sourceY = 0;
+            saveX = x;
+            saveY = y;
+            saveWidth = 32;
+            saveHeight = 32;
+            if (x < 0) {
+                saveX = 0;
+                saveWidth = x + 32;
+            }
+            if (y < 0) {
+                saveHeight += y;
+                saveY = 0;
+            }
+            if (saveX + saveWidth > dest->width)
+                saveWidth = dest->width - saveX;
+            if (saveHeight + saveY > dest->height)
+                saveHeight = dest->height - saveY;
+            if (saveWidth > 0 && saveHeight > 0)
+                Graph_BlitBitmap(&g_backBufferCursorSave, 0, 0, 0, 0, dest, saveX, saveY, saveWidth, saveHeight);
+            Graph_BlitTransparent(dest, 0, 0, x, y, cursor, 0, 0, 32, 32);
+            dr_sdl_video_world_cursor(cursor->pixels, cursor->width, x, y);
         }
-        if (y < 0) {
-            saveHeight += y;
-            saveY = 0;
-        }
-        if (saveX + saveWidth > dest->width)
-            saveWidth = dest->width - saveX;
-        if (saveHeight + saveY > dest->height)
-            saveHeight = dest->height - saveY;
-        if (saveWidth > 0 && saveHeight > 0)
-            Graph_BlitBitmap(&g_backBufferCursorSave, 0, 0, 0, 0, dest, saveX, saveY, saveWidth, saveHeight);
-        Graph_BlitTransparent(dest, 0, 0, x, y, cursor, 0, 0, 32, 32);
-        dr_sdl_video_world_cursor(cursor->pixels, cursor->width, x, y);
     }
     BackBuffer_Unlock();
     Engine_PrepareFlip();

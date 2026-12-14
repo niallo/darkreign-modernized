@@ -1,3 +1,4 @@
+#include "battle_layout.h"
 #include "display_menu.h"
 #include "pending_event.h"
 #include "dr_types.h"
@@ -37,6 +38,7 @@ void __fastcall IgiZone_DispatchAllEvent(int eventCode);                      //
 
 // Bound globals
 extern UnitListOpaque g_igiSelectedUnits;       // RVA 0x343cfc
+extern int g_igiCapturedZone;
 extern int g_viewTeam;                          // RVA 0x34d664
 extern void *g_igiSelectedUnit;             // RVA 0x343d80
 extern BuildingIdOpaque g_igiSelectedBuildingId;// RVA 0x343d88
@@ -63,6 +65,7 @@ void __fastcall IgiEvnt_ProcessEvents(void)
 
     Mouse_SamplePollPoint(&g_igiPollMouseX, &g_igiPollMouseY, &g_igiPollMouseButtons);
 
+    g_igiPollMouseX = battleLayout.pollX(g_igiPollMouseX, g_igiPollMouseY, g_igiCapturedZone == 0x25);
     igi_346fd8 = 0;
     igi_346fdc = 0;
     igi_346fda = 0;

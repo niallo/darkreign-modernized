@@ -85,7 +85,7 @@ void __fastcall Vortex_DrawSingle(Vortex *vortex, float spinRate)
     xMin = VORTEX_MAX(xMin, VORTEX_MAX(-screenX, 0));
 
     int xMax = VORTEX_MAX(VORTEX_MAX(corner2, corner0), VORTEX_MAX(corner1, corner3));
-    xMax = VORTEX_MIN(xMax, VORTEX_MIN(BattleSpan() - screenX, 256));
+    xMax = VORTEX_MIN(xMax, VORTEX_MIN(BattleSpanX() - screenX, 256));
 
     int yMin = VORTEX_MIN(VORTEX_MIN(corner1, corner0), VORTEX_MIN(corner3, corner2));
     yMin = VORTEX_MAX(yMin, VORTEX_MAX(32 - screenY, 0));
@@ -95,7 +95,7 @@ void __fastcall Vortex_DrawSingle(Vortex *vortex, float spinRate)
 
     if (xMax + screenX < 0 ||
         screenY + yMax < 32 ||
-        xMin + screenX >= BattleSpan() - 1 ||
+        xMin + screenX >= BattleSpanX() - 1 ||
         screenY + yMin >= BattleSpan() + 31 ||
         xMax <= xMin ||
         yMax <= yMin) {

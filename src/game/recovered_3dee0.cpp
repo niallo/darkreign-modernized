@@ -89,7 +89,7 @@ extern "C" void __fastcall provisional_sub_3dee0() {
         const int span = BattleSpan();
         int refined = 0;
         int checked = 0;
-        while (span == BattleSize && refined < 80 && checked < 400) {
+        while (BattleSpanX() == BattleSize && refined < 80 && checked < 400) {
             int slot = g_mapHvaOrder[g_mapHvaState];
             int dx = slot % 20;
             int dy = slot / 20;
@@ -113,7 +113,7 @@ extern "C" void __fastcall provisional_sub_3dee0() {
         constexpr int side = TerrainCache::Side;
         const int srcX = (g_mapViewTileX % side) * TerrainCache::Tile + g_mapViewRemainderX;
         const int srcY = (g_mapViewTileY % side) * TerrainCache::Tile + g_mapViewRemainderY;
-        const int width = std::min(span, g_mapViewColumns * TerrainCache::Tile - g_mapViewRemainderX);
+        const int width = std::min(BattleSpanX(), g_mapViewColumns * TerrainCache::Tile - g_mapViewRemainderX);
         const int height = std::min(span, g_mapViewRows * TerrainCache::Tile - g_mapViewRemainderY);
         const int w1 = std::min(width, TerrainCache::Pixels - srcX);
         const int h1 = std::min(height, TerrainCache::Pixels - srcY);
@@ -123,7 +123,7 @@ extern "C" void __fastcall provisional_sub_3dee0() {
 
         // On tiny custom maps even the classic camera may not fit. Keep
         // uncovered pixels black also when the player has disabled fog.
-        if (width < span || height < span)
+        if (width < BattleSpanX() || height < span)
             Graph_FillBitmap(Graph_GetDrawBitmap(), g_graphWorldClip, g_graphActiveDirtyGrid, 0);
 
         if (w1 > 0 && h1 > 0) {

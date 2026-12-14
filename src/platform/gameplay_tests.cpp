@@ -8,6 +8,7 @@
 #include "overlay.h"
 #include "unit_part_draw.h"
 #include "unit_type.h"
+#include "map_element.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -26,6 +27,11 @@ extern int g_runMode;
 extern UnitList g_igiSelectedUnits;
 extern SquadMember *g_igiSelectedUnit;
 extern int g_igiActionMode;
+int __fastcall NetSession_IsActive();
+extern unsigned short g_igiSelectedBuildingIndex;
+void __fastcall Igievnt_SelectBuilding(Building *);
+void __fastcall MapView_JumpToPosition(int, int);
+extern MapElement **g_mapElementRows;
 extern unsigned short igi_346fd8;
 extern unsigned short igi_346fda;
 extern SquadMember *igi_346fdc;
@@ -329,6 +335,7 @@ struct GameplayTestState {
 
     std::vector<int> pathUnits;
     std::set<int> moving;
+    int rangeGun = -1, rangeX = 0, rangeY = 0;
     int passedChecks = 0;
 };
 
@@ -857,6 +864,68 @@ static SquadMember *spawnNear(const char *typeName, int team, int cx, int cy) {
         }
     }
     return nullptr;
+}
+
+// Installed-data fixture only. Put a rig and artillery on opposite sides
+// of a natural elevation change on Burn, then exercise the real IGI ghost.
+static void rangeFixture(unsigned tick) {
+    if (tick < 30 || NetSession_IsActive()) return;
+    if (g_gt.rangeGun >= 0 && tick >= 220) {
+        auto tower = Build_StartConstruction(&g_gridBuildingTypes[g_igiSelectedBuildingIndex], g_viewTeam,
+                                             g_gt.rangeX, g_gt.rangeY);
+        if (!tower) return failTest("range", "guard tower construction failed");
+        Build_CompleteConstruction(tower);
+        if (!tower->attachedUnits[0].unit) return failTest("range", "missing turret");
+        Igievnt_SelectBuilding(tower);
+        passCheck("range", "completed guard tower selected");
+        g_gt.finished = true;
+        return;
+    }
+    if (g_gt.rangeGun >= 0) {
+        if (tick < 115 || g_gt.passedChecks) return;
+        auto gun = findUnitById(g_viewTeam, g_gt.rangeGun);
+        if (!gun) return failTest("range", "missing artillery");
+        UnitList_Reset(&g_igiSelectedUnits);
+        provisional_ListInsert(&g_igiSelectedUnits, gun, gun->id, g_viewTeam);
+        g_igiSelectedUnit = gun;
+        g_igiActionMode = 0;
+        passCheck("range", "artillery selected");
+        return;
+    }
+    int tower = findBuildingTypeIndex(g_gt.mode == "range-aa" ? "fs" : "fg");
+    if (tower < 0) return failTest("range", "no guard tower");
+    for (int y = 32; y < g_mapHeight-32; ++y) {
+        for (int x = 32; x < g_mapWidth-32; ++x) {
+            auto height = [&](int i) { return g_mapElementRows[y][x+i].words[6]&31; };
+            if (height(1) < height(-3)+3 || height(2)!=height(1) || height(-4)!=height(-3) ||
+                height(-2)!=height(-3) || height(3)!=height(1)) continue;
+            auto def = &g_gridBuildingTypes[tower];
+            if (!Build_CanPlaceBuilding(nullptr, def, x-4, y-1, nullptr) ||
+                !Build_CanPlaceBuilding(nullptr, def, x, y-1, nullptr) ||
+                !Build_CanPlaceBuilding(nullptr, def, x-4, y+5, nullptr)) continue;
+            SquadMember *rig = nullptr;
+            for (int i = 0; i < g_unitTypeCount && !rig; ++i)
+                if (std::strstr(g_unitTypes[i].name, "Constr"))
+                    rig = spawnNear(g_unitTypes[i].name, g_viewTeam, x-3, y+3);
+            auto gun = spawnNear("FGSPA", g_viewTeam, x+3, y+3);
+            if (!rig || !gun) return failTest("range", "no rig or gun");
+            spawnNear("FGScout", g_viewTeam, x+5, y-4);
+            spawnNear("FGScout", g_viewTeam, x-5, y-4);
+            g_gt.rangeGun = gun->id;
+            g_gt.rangeX=x;
+            g_gt.rangeY=y-1;
+            MapView_JumpToPosition((x-9)*24, (y-9)*24);
+            UnitList_Reset(&g_igiSelectedUnits);
+            provisional_ListInsert(&g_igiSelectedUnits, rig, rig->id, g_viewTeam);
+            g_igiSelectedUnit = rig;
+            g_igiSelectedBuildingIndex = tower;
+            g_igiActionMode = 9;
+            std::printf("[range-fixture] x=%d y=%d low=%d high=%d rig=%s\n",
+                        x, y, height(-3), height(1), rig->type->name);
+            return;
+        }
+    }
+    failTest("range", "no ridge");
 }
 
 static void makeSingleUnitList(UnitList *list, SquadMember *u) {
@@ -1785,7 +1854,9 @@ void dr_gameplay_test_on_tick(unsigned tick) {
     if (!g_gt.active || g_gt.finished) return;
     if (tick == g_gt.lastTick) return;
     g_gt.lastTick = tick;
-    if (g_gt.mode == "buildings") {
+    if (g_gt.mode == "range" || g_gt.mode == "range-aa") {
+        rangeFixture(tick);
+    } else if (g_gt.mode == "buildings") {
         tickBuildingsTest(tick);
     } else if (g_gt.mode == "paths" || g_gt.mode == "redirect" || g_gt.mode == "automatic") {
         tickPlayerPaths(tick);

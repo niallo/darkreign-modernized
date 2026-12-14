@@ -71,7 +71,7 @@ static inline void drawNode(const PhaseNode *node) {
     if (bitmap) {
         unsigned char *scratch = g_phaseScratch;
         Raster_DrawPhaseEffect(bitmap->pixels, mask, scratch, x, y, size, 0, 32,
-                               BattleSpan() - 1, BattleSpan() + 31, bitmap->width);
+                               BattleSpanX() - 1, BattleSpan() + 31, bitmap->width);
     }
 }
 
@@ -193,7 +193,7 @@ static inline void drawSingleNode(const PhaseNode *node) {
     GraphBitmap *bitmap = Graph_GetDrawBitmap();
     if (bitmap)
         Raster_DrawPhaseEffect(bitmap->pixels, mask, g_phaseScratch, x, y, size, 0, 32,
-                               BattleSpan() - 1, BattleSpan() + 31, bitmap->width);
+                               BattleSpanX() - 1, BattleSpan() + 31, bitmap->width);
 }
 
 extern "C" void __fastcall PhaseEffect_DrawNode(const PhaseNode *node) {

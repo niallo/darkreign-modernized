@@ -10,7 +10,7 @@
 #include <cstring>
 
 namespace {
-constexpr int MapSide = 128;
+constexpr int MapSide = 192;
 int span = BattleSize;
 int renders;
 MapElement map[MapSide][MapSide];
@@ -18,7 +18,7 @@ unsigned short low[MapSide][MapSide], high[MapSide][MapSide];
 unsigned short *lowRows[MapSide], *highRows[MapSide];
 unsigned char terrain[TerrainCache::Pixels * TerrainCache::Pixels];
 unsigned char tile[24 * 24];
-unsigned char frame[BattleMaxSpan * (BattleMaxSpan + 32)];
+unsigned char frame[BattleMaxWidth * (BattleMaxSpan + 32)];
 GraphBitmap target;
 GraphClipRect clip;
 SquadMember scout;
@@ -96,8 +96,8 @@ static unsigned char &pixel(int x, int y) {
 
 static void draw(int size, int x, int y) {
     span = size;
-    clip = {0, 32, span, span};
-    target = {frame, 1, (span + 1) & ~1, span + 32};
+    clip = {0, 32, BattleSpanX(), span};
+    target = {frame, 1, (BattleSpanX() + 1) & ~1, span + 32};
     g_mapViewTileX = x / 24;
     g_mapViewTileY = y / 24;
     g_mapViewRemainderX = x % 24;
@@ -112,10 +112,10 @@ static void draw(int size, int x, int y) {
 static void checkTerrain(int size, int x, int y) {
     draw(size, x, y);
     for (int row = 0; row < size; ++row) {
-        for (int col = 0; col < size; ++col) {
+        for (int col = 0; col < BattleSpanX(); ++col) {
             assert(pixel(col, row) == map[(row + y) / 24][(col + x) / 24].words[3]);
         }
-        if (size % 2) assert(pixel(size, row) == 0xee);
+        if (BattleSpanX() % 2) assert(pixel(BattleSpanX(), row) == 0xee);
     }
 }
 
@@ -127,7 +127,7 @@ static void checkFog(unsigned short visibility, int mask) {
     for (int y = 0; y < g_mapViewRows; ++y)
         for (int x = 0; x < g_mapViewColumns; ++x) assert(g_fogTileMask[y][x] == mask);
     for (int y = 0; y < span; ++y) {
-        for (int x = 0; x < span; ++x) {
+        for (int x = 0; x < BattleSpanX(); ++x) {
             const bool dark = mask == 80 || (mask == 40 &&
                 ((x + g_mapViewRemainderX + y + g_mapViewRemainderY) % 2));
             assert(pixel(x, y) == (dark ? 0 : 42));
@@ -216,23 +216,23 @@ int main() {
 
     // A visible terrain edit refreshes the four sharing tiles across the seam.
     // A hidden edit must keep the last terrain seen by this viewer.
-    low[60][60] = 0;
-    ++map[60][60].words[2];
-    MapView_InvalidateTileRect(60, 60, 60, 60);
+    low[TerrainCache::Side][TerrainCache::Side] = 0;
+    ++map[TerrainCache::Side][TerrainCache::Side].words[2];
+    MapView_InvalidateTileRect(TerrainCache::Side, TerrainCache::Side, TerrainCache::Side, TerrainCache::Side);
     checkTerrain(BattleMaxSpan, seam, seam);
-    assert(map[60][60].words[2] != map[60][60].words[3]);
-    low[60][60] = 0x8001;
+    assert(map[TerrainCache::Side][TerrainCache::Side].words[2] != map[TerrainCache::Side][TerrainCache::Side].words[3]);
+    low[TerrainCache::Side][TerrainCache::Side] = 0x8001;
     checkTerrain(BattleMaxSpan, seam, seam);
     assert(renders == 4);
 
     // The same animation slot repeats across three periods in each dimension.
-    for (int y = 60; y <= 100; y += 20)
-        for (int x = 60; x <= 100; x += 20) map[y][x].words[2] = 0;
+    for (int y = TerrainCache::Side; y <= TerrainCache::Side + 40; y += 20)
+        for (int x = TerrainCache::Side; x <= TerrainCache::Side + 40; x += 20) map[y][x].words[2] = 0;
     g_mapIdLookup[0] = 0;
     g_mapHvaEntries[0].frame = 5;
     draw(BattleMaxSpan, seam, seam);
-    for (int y = 60; y <= 100; y += 20)
-        for (int x = 60; x <= 100; x += 20) assert(pixel(x*24 - seam, y*24 - seam) == 5);
+    for (int y = TerrainCache::Side; y <= TerrainCache::Side + 40; y += 20)
+        for (int x = TerrainCache::Side; x <= TerrainCache::Side + 40; x += 20) assert(pixel(x*24 - seam, y*24 - seam) == 5);
     MapView_ReleaseHvaEntry(0);
     checkTerrain(BattleMaxSpan, seam, seam);
     assert(renders == 9);
@@ -252,13 +252,23 @@ int main() {
     }
 
     // High-altitude vision alone must not reveal an invisible ground unit.
-    high[127][127] = 0x8001;
+    high[MapSide - 1][MapSide - 1] = 0x8001;
     checkFog(0, 80);
     scout.visibleToTeam[0] = 1;
     Fog_BuildViewportMasks(0);
     assert(g_fogTileMask[g_mapViewRows - 1][g_mapViewColumns - 1] == 6); // Only the diagonal padded vertex stays black.
     assert(g_fogTileMask[0][0] == 80);
 
+    battleLayout = {854};
+    for (int size : {448, 673, 896, BattleMaxSpan}) {
+        checkAnimationParity(size);
+        checkTerrain(size, seam, seam);
+        checkFog(0, 80);
+        checkFog(0x8000, 40);
+        checkFog(0x8001, 0);
+        for (int x : {0, MapSide * 24 - BattleSpanX()})
+            for (int y : {0, MapSide * 24 - size}) checkTerrain(size, x, y);
+    }
     g_mapWidth = 16;
     g_mapHeight = 12;
     draw(BattleSize, 0, 0);

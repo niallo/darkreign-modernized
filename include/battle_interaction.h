@@ -19,6 +19,8 @@ inline unsigned short BattleOrderTile(int pixel, int dimension) {
 
 // Preserve the retail camera's framing (nine whole tiles left of the
 // destination). Keep bookmarks in unzoomed coordinates across span changes.
+inline int BattleCenterOffsetX() { return (BattleSpanX() - BattleSize) / 2; }
+inline int BattleCenterOnTileX(int tile) { return (tile - 9) * 24 - BattleCenterOffsetX(); }
 inline int BattleCenterOffset() {
     return (BattleSpan() - BattleSize) / 2;
 }

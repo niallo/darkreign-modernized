@@ -6,7 +6,7 @@
 namespace TerrainCache {
 constexpr int Tile = 24;
 constexpr int AnimationSide = 20;
-constexpr int Side = 3 * AnimationSide;
+constexpr int Side = 5 * AnimationSide;
 constexpr int Slots = Side * Side;
 constexpr int Pixels = Side * Tile;
 

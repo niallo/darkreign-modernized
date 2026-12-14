@@ -1,3 +1,4 @@
+#include "battle_layout.h"
 // GOG 2.1.0.46 decoded DKREIGN.EXE, RVA [0xb7ac0, 0xb7e34) (884 bytes).
 // Callback registered for zone 0x42 (trails list box) in IgiEvnt_InitTrailZones (0xbee20).
 // Queue symbol: @IgiEvnt_OnTrailListZone@4
@@ -40,7 +41,7 @@ void __fastcall IgiEvnt_OnTrailListZone(int eventCode)
                     g_igiPollMouseY -
                         (zones[0x42].ly +
                          (zones[0x42].ry - zones[0x42].ly + 1) / 2));
-                Mouse_SetPosition(
+                Mouse_SetPosition(battleLayout.extra() +
                     zones[0x42].lx +
                         (zones[0x42].rx - zones[0x42].lx + 1) / 2,
                     zones[0x42].ly +
@@ -50,7 +51,7 @@ void __fastcall IgiEvnt_OnTrailListZone(int eventCode)
                 g_igiDragAnchorX = (unsigned short)g_igiPollMouseX;
                 g_igiDragAnchorY = (unsigned short)g_igiPollMouseY;
                 Mouse_HideCursor();
-                Mouse_SetPosition(
+                Mouse_SetPosition(battleLayout.extra() +
                     zones[0x42].lx +
                         (zones[0x42].rx - zones[0x42].lx + 1) / 2,
                     zones[0x42].ly +
@@ -99,7 +100,7 @@ void __fastcall IgiEvnt_OnTrailListZone(int eventCode)
             if (g_igiListDragMode == 2) {
                 Mouse_SetClipBounds(0, 0, 639, 479);
                 if (g_igiDragActive) {
-                    Mouse_SetPosition(g_igiDragAnchorX, g_igiDragAnchorY);
+                    Mouse_SetPosition(battleLayout.extra() + g_igiDragAnchorX, g_igiDragAnchorY);
                     Mouse_ShowCursor();
                 } else {
                     ListBox_SetSelectedIndex(g_igiTrailListBox, -1);

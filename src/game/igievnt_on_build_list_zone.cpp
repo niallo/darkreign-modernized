@@ -1,3 +1,4 @@
+#include "battle_layout.h"
 #include "save_orders.h"
 #include "team_data.h"
 #include "dr_types.h"
@@ -365,12 +366,12 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
             if (g_igiDragActive) {
                 Slist_Scroll(g_igiBuildListBoxes[g_igiActiveBuildTab], 0,
                              g_igiPollMouseY - 0xbd);
-                Mouse_SetPosition(0x220, 0xbd);
+                Mouse_SetPosition(battleLayout.extra() + 0x220, 0xbd);
             } else if (abs(g_igiPollMouseX - g_igiDragAnchorX) > 3 ||
                        abs(g_igiPollMouseY - g_igiDragAnchorY) > 3) {
                 g_igiDragAnchorX = (unsigned short)g_igiPollMouseX;
                 g_igiDragAnchorY = (unsigned short)g_igiPollMouseY;
-                Mouse_SetPosition(0x220, 0xbd);
+                Mouse_SetPosition(battleLayout.extra() + 0x220, 0xbd);
                 Mouse_HideCursor();
                 g_igiDragActive = 1;
             }
@@ -645,7 +646,7 @@ extern "C" void __fastcall IgiEvnt_OnBuildListZone(int eventCode)
         if (g_igiListDragMode == 1) {
             Mouse_SetClipBounds(0, 0, 639, 479);
             if (g_igiDragActive) {
-                Mouse_SetPosition(g_igiDragAnchorX, g_igiDragAnchorY);
+                Mouse_SetPosition(battleLayout.extra() + g_igiDragAnchorX, g_igiDragAnchorY);
                 Mouse_ShowCursor();
             } else if (g_apEnabledFlag) {
                 int itemIndex;

@@ -40,6 +40,7 @@ void *g_videoPaletteEntries = nullptr;
 int g_mouseCursorVisible = 0;
 int g_mouseFrozen = 0;
 int g_runMode = 0;
+unsigned char g_keyRawState[256] = {};
 
 unsigned timeGetTime(void) { return 1000; }
 int Key_PeekEvent(void *outEvent);
@@ -75,17 +76,40 @@ static void testSettings() {
     auto file = dir.path() + "/modernized.ini";
     assert(display::read(file) == Settings{});
     std::ofstream fixture{std::filesystem::path(file)};
-    fixture << "[Other]\nValue=3\n[Display]\nScalingMode=invalid\nFullscreen=4\n"
+    fixture << "[Other]\nValue=3\n[Display]\nBattlefield=bad\nRangeOverlay=bad\nScrollMode=bogus\nScalingMode=invalid\nFullscreen=4\n"
             << "CRTScanlineIntensity=0.35\nCRTMode=strong\nCRTCurvature=nan\n"
-            << "CRTBloom=-1\nVSync=0\n[Game]\nPathfinding=classic\nOtherOption=1\n";
+            << "CRTBloom=-1\nVSync=0\n[Game]\nPathfinding=classic\nCameraKeys=invalid\nOtherOption=1\n"
+            << "[Hotkeys]\nPanUp=i\nAlertJump=boguskey\nBookmark1=f9\n";
     fixture.close();
     assert(fixture && std::filesystem::file_size(file) > 0);
     auto s = display::read(file);
+    assert(s.aspect == BattleAspect::Auto);
+    for (auto mode : {BattleAspect::Classic, BattleAspect::Wide10, BattleAspect::Wide9, BattleAspect::Auto}) {
+        s.aspect = mode;
+        assert(display::write(file, s) && display::read(file) == s);
+    }
     assert(s.crt == CRT::Strong);
     assert(s.scan == .35f);
     assert(!s.vsync && !s.enhancedPaths);
     assert(s.bloom == .16f);
     assert(s.scale == Scale::Auto && !s.fullscreen && s.curve == 0);
+    assert(s.range == Range::Smart && s.scroll == Scroll::Auto && s.cameraKeys == CameraKeys::Classic);
+    assert(s.hotkeys.panUp == 0x17 && s.hotkeys.alertJump == 0x39 && s.hotkeys.bookmark[0] == 0x43);
+    s.cameraKeys = CameraKeys::WASD;
+    assert(display::write(file, s));
+    assert(display::read(file) == s);
+    s.cameraKeys = CameraKeys::Classic;
+    s.hotkeys = Hotkeys{};
+    for (auto mode : {Range::Always, Range::Off, Range::Smart}) {
+        s.range = mode;
+        assert(display::write(file, s));
+        assert(display::read(file) == s);
+    }
+    for (auto mode : {Scroll::Zoom, Scroll::Pan, Scroll::Auto}) {
+        s.scroll = mode;
+        assert(display::write(file, s));
+        assert(display::read(file) == s);
+    }
     s.scale = Scale::Sharp;
     s.curve = .75f;
     assert(display::write(file, s));
@@ -140,6 +164,7 @@ static void testModes(SDL_Window *window) {
     assert(SDL_GetWindowSize(window, &ww, &wh));
     assert(SDL_GetRenderOutputSize(r, &ow, &oh));
     beginPreview();
+    const int width = battleLayout.width;
     for (int i = 0; i < 4; ++i) {
         for (int j = 0; j < 4; ++j) {
             Settings s;
@@ -149,11 +174,11 @@ static void testModes(SDL_Window *window) {
             apply(s);
             SDL_FRect rect{};
             assert(SDL_GetRenderLogicalPresentationRect(r, &rect));
-            if (resolve(s.scale, 640, 480, ow, oh) == Scale::Integer)
-                assert(int(rect.w) % 640 == 0 && int(rect.h) % 480 == 0);
-            for (int x : {1, 100, 320, 605, 638})
+            if (resolve(s.scale, width, 480, ow, oh) == Scale::Integer)
+                assert(int(rect.w) % width == 0 && int(rect.h) % 480 == 0);
+            for (int x : {1, 100, 320, 447, 448, width - 193, width - 192, width - 2})
                 for (int y : {1, 17, 240, 475}) {
-                    float u = x / 640.f, v = y / 480.f;
+                    float u = float(x) / width, v = y / 480.f;
                     if (j) warp(u, v, s.curve);
                     SDL_Event e{};
                     e.type = SDL_EVENT_MOUSE_MOTION;
@@ -387,6 +412,13 @@ static void testZoomPresentation() {
         assert(flags & SDL_WINDOW_HIDDEN);
         assert(!!(flags & SDL_WINDOW_FULLSCREEN) == expected);
         assert(SDL_GetRenderer(window) == renderer);
+        battleLayout = {854};
+        Engine_PrepareFlip();
+        Engine_Flip();
+        testModes(window);
+        battleLayout = {};
+        Engine_PrepareFlip();
+        Engine_Flip();
         testModes(window);
         testWorldCapture(2);
     }
@@ -432,6 +464,22 @@ static void testMapping() {
     check(960, 540, 320, 240);
     check(100, 540, 0, 240);
     check(1850, 540, 639, 240);
+    check(600, 270, 160, 120);
+
+    // Drive real SDL viewport/mouse changes through a live resize and
+    // back to the original canvas. Check both sides of the dock seam.
+    for (int w : {768, 854, 640}) {
+        resize(w * 2, 960);
+        battleLayout = requestedLayout;
+        assert(battleLayout.width == w);
+        Engine_PrepareFlip();
+        Engine_Flip();
+        check(2 * (w - 193), 320, w - 193, 160);
+        check(2 * (w - 192), 320, w - 192, 160);
+        check(2 * w - 1, 640, w - 1, 320);
+        testModes(window);
+    }
+    resize(1920, 1080);
     check(600, 270, 160, 120);
 
     static double factor;
@@ -671,6 +719,269 @@ static void testDisplay(bool focusTest) {
     std::puts("PASS: native resize, mouse mapping, fullscreen mode changes and focus loss");
 }
 
+extern "C" void Event_CollectPending(PendingEvent **tail, PendingEvent **head);
+
+static void testPanAndScrollDispatch() {
+    struct State {
+        int zooms = 0;
+        double lastScale = 0;
+        int scrolls = 0;
+        double lastDx = 0, lastDy = 0;
+        int cancels = 0;
+        int stops = 0;
+        bool dragging = false;
+        int startX = 0, startY = 0;
+    };
+    static State st;
+    st = {};
+
+    dr_sdl_input_set_zoom_handler([](double scale, int, int) -> bool {
+        ++st.zooms;
+        st.lastScale = scale;
+        return true;
+    });
+    dr_sdl_input_set_pan_handler([](PanAction action, double dx, double dy, int x, int y) -> bool {
+        switch (action) {
+        case PanAction::Scroll:
+            ++st.scrolls;
+            st.lastDx = dx;
+            st.lastDy = dy;
+            return true;
+        case PanAction::MiddleDown:
+            st.dragging = false;
+            st.startX = x;
+            st.startY = y;
+            return true;
+        case PanAction::MiddleMove:
+            if (std::abs(x - st.startX) > 3 || std::abs(y - st.startY) > 3) st.dragging = true;
+            return st.dragging;
+        case PanAction::MiddleUp: {
+            bool consumed = st.dragging;
+            st.dragging = false;
+            return consumed;
+        }
+        case PanAction::StopInertia:
+            ++st.stops;
+            return true;
+        case PanAction::Cancel:
+            st.dragging = false;
+            ++st.cancels;
+            return true;
+        }
+        return false;
+    });
+
+    auto drainMiddleFlags = []() {
+        unsigned flags = 0;
+        PendingEvent *head = nullptr, *tail = nullptr;
+        Event_CollectPending(&tail, &head);
+        while (head) {
+            PendingEvent *cur = head;
+            head = cur->next;
+            flags |= cur->flags;
+            Game_FreeSlot(&cur);
+        }
+        return flags;
+    };
+
+    // Scroll::Auto: discrete integer vertical wheel zooms; fractional/2D trackpad scroll pans.
+    display::Settings cfg = display::current();
+    cfg.scroll = display::Scroll::Auto;
+    display::apply(cfg);
+
+    SDL_Event wheel{};
+    wheel.type = SDL_EVENT_MOUSE_WHEEL;
+    wheel.wheel.timestamp = 1'000'000'000ULL;
+    wheel.wheel.x = 0.0f;
+    wheel.wheel.y = -3.0f;
+    dr_sdl_input_process_event(&wheel);
+    assert(st.zooms == 1 && st.scrolls == 0);
+
+    // Trackpad 2D / fractional scroll pans and latches for 400ms.
+    wheel.wheel.timestamp = 1'100'000'000ULL;
+    wheel.wheel.x = 0.5f;
+    wheel.wheel.y = -0.25f;
+    dr_sdl_input_process_event(&wheel);
+    assert(st.zooms == 1 && st.scrolls == 1);
+    assert(std::abs(st.lastDx - 0.5) < 1e-5 && std::abs(st.lastDy - 0.25) < 1e-5);
+
+    // Integer sample within 400ms latch stays in pan mode.
+    wheel.wheel.timestamp = 1'250'000'000ULL;
+    wheel.wheel.x = 0.0f;
+    wheel.wheel.y = 1.0f;
+    dr_sdl_input_process_event(&wheel);
+    assert(st.zooms == 1 && st.scrolls == 2 && std::abs(st.lastDy - (-1.0)) < 1e-5);
+
+    // After >400ms, discrete integer wheel zooms again.
+    wheel.wheel.timestamp = 2'000'000'000ULL;
+    wheel.wheel.x = 0.0f;
+    wheel.wheel.y = 2.0f;
+    dr_sdl_input_process_event(&wheel);
+    assert(st.zooms == 2 && st.scrolls == 2);
+
+    // Scroll::Zoom forces fractional/2D wheel vertical component to zoom.
+    cfg.scroll = display::Scroll::Zoom;
+    display::apply(cfg);
+    wheel.wheel.timestamp = 2'100'000'000ULL;
+    wheel.wheel.x = 0.5f;
+    wheel.wheel.y = -0.5f;
+    dr_sdl_input_process_event(&wheel);
+    assert(st.zooms == 3 && st.scrolls == 2);
+
+    // Scroll::Pan routes even discrete vertical wheel to pan, while pinch still zooms.
+    cfg.scroll = display::Scroll::Pan;
+    display::apply(cfg);
+    wheel.wheel.timestamp = 2'200'000'000ULL;
+    wheel.wheel.x = 0.0f;
+    wheel.wheel.y = -1.0f;
+    dr_sdl_input_process_event(&wheel);
+    assert(st.zooms == 3 && st.scrolls == 3 && std::abs(st.lastDy - 1.0) < 1e-5);
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+    SDL_Event pinch{};
+    pinch.type = SDL_EVENT_PINCH_UPDATE;
+    pinch.pinch.scale = 0.8f;
+    dr_sdl_input_process_event(&pinch);
+    assert(st.zooms == 4);
+#endif
+    cfg.scroll = display::Scroll::Auto;
+    display::apply(cfg);
+
+    // Middle click within deadzone replays original 0x2000/0x4000 middle-click packets.
+    Mouse_ClearPacketQueue();
+    SDL_Event mb{};
+    mb.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    mb.button.button = SDL_BUTTON_MIDDLE;
+    mb.button.x = 200;
+    mb.button.y = 200;
+    dr_sdl_input_process_event(&mb);
+    assert((drainMiddleFlags() & 0x6000u) == 0);
+    SDL_Event mm{};
+    mm.type = SDL_EVENT_MOUSE_MOTION;
+    mm.motion.x = 202;
+    mm.motion.y = 201;
+    dr_sdl_input_process_event(&mm);
+    mb.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    mb.button.x = 202;
+    mb.button.y = 201;
+    dr_sdl_input_process_event(&mb);
+    assert((drainMiddleFlags() & 0x6000u) == 0x6000u);
+
+    // Middle drag past deadzone suppresses middle-click packets completely.
+    Mouse_ClearPacketQueue();
+    mb.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    mb.button.x = 200;
+    mb.button.y = 200;
+    dr_sdl_input_process_event(&mb);
+    mm.motion.x = 225;
+    mm.motion.y = 220;
+    dr_sdl_input_process_event(&mm);
+    mb.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    mb.button.x = 225;
+    mb.button.y = 220;
+    dr_sdl_input_process_event(&mb);
+    assert((drainMiddleFlags() & 0x6000u) == 0);
+
+    // Focus loss cancels deferred middle-pan without emitting a stale click.
+    Mouse_ClearPacketQueue();
+    mb.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    mb.button.x = 200;
+    mb.button.y = 200;
+    dr_sdl_input_process_event(&mb);
+    SDL_Event blur{};
+    blur.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    dr_sdl_input_process_event(&blur);
+    assert(st.cancels == 1);
+    assert((drainMiddleFlags() & 0x6000u) == 0);
+    SDL_Event regain{};
+    regain.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+    dr_sdl_input_process_event(&regain);
+
+    // Left click stops inertia.
+    mb.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    mb.button.button = SDL_BUTTON_LEFT;
+    dr_sdl_input_process_event(&mb);
+    mb.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    dr_sdl_input_process_event(&mb);
+    assert(st.stops == 1);
+    Mouse_ClearPacketQueue();
+
+    dr_sdl_input_set_zoom_handler(nullptr);
+    dr_sdl_input_set_pan_handler(nullptr);
+}
+
+static void testHotkeyAndMacZoomDispatch() {
+    struct HkState {
+        int zooms = 0;
+        double lastScale = -1;
+        int saves = 0, jumps = 0, alerts = 0;
+        int lastSlot = -1;
+        bool alertAvail = true;
+    };
+    static HkState st;
+    st = {};
+
+    Key_ClearEvents();
+    dr_sdl_input_set_zoom_handler([](double scale, int, int) -> bool {
+        ++st.zooms;
+        st.lastScale = scale;
+        return true;
+    });
+    dr_sdl_input_set_hotkey_handler([](HotkeyAction action, int slot) -> bool {
+        st.lastSlot = slot;
+        if (action == HotkeyAction::SaveBookmark) { ++st.saves; return true; }
+        if (action == HotkeyAction::JumpBookmark) { ++st.jumps; return true; }
+        if (action == HotkeyAction::JumpAlert) {
+            if (!st.alertAvail) return false;
+            ++st.alerts;
+            return true;
+        }
+        return false;
+    });
+
+    unsigned char keyBuf[16] = {};
+    auto sendKey = [](SDL_Scancode sc, SDL_Keycode kc, SDL_Keymod mod) {
+        SDL_Event e{};
+        e.type = SDL_EVENT_KEY_DOWN;
+        e.key.scancode = sc;
+        e.key.key = kc;
+        e.key.mod = mod;
+        dr_sdl_input_process_event(&e);
+        e.type = SDL_EVENT_KEY_UP;
+        dr_sdl_input_process_event(&e);
+    };
+
+    // Mac-native Cmd+=/Cmd+-/Cmd+0 zoom shortcuts (must not leak into game key queue).
+    sendKey(SDL_SCANCODE_MINUS, SDLK_MINUS, SDL_KMOD_LGUI);
+    assert(st.zooms == 1 && st.lastScale > 0 && st.lastScale < 1.0 && Key_PeekEvent(keyBuf) == 0);
+    sendKey(SDL_SCANCODE_EQUALS, SDLK_EQUALS, SDL_KMOD_LGUI);
+    assert(st.zooms == 2 && st.lastScale > 1.0 && Key_PeekEvent(keyBuf) == 0);
+    sendKey(SDL_SCANCODE_0, SDLK_0, SDL_KMOD_LGUI);
+    assert(st.zooms == 3 && st.lastScale == 0.0 && Key_PeekEvent(keyBuf) == 0);
+
+    // Primary Mac-friendly bookmarks: Option+Shift+1..4 save, Option+1..4 jump (must not leak!).
+    sendKey(SDL_SCANCODE_2, SDLK_2, static_cast<SDL_Keymod>(SDL_KMOD_LALT | SDL_KMOD_LSHIFT));
+    assert(st.saves == 1 && st.lastSlot == 1 && Key_PeekEvent(keyBuf) == 0);
+    sendKey(SDL_SCANCODE_2, SDLK_2, SDL_KMOD_LALT);
+    assert(st.jumps == 1 && st.lastSlot == 1 && Key_PeekEvent(keyBuf) == 0);
+
+    // Secondary desktop bookmarks: Shift+F5 save, F5 jump (must not leak!).
+    sendKey(SDL_SCANCODE_F5, SDLK_F5, SDL_KMOD_LSHIFT);
+    assert(st.saves == 2 && st.lastSlot == 0 && Key_PeekEvent(keyBuf) == 0);
+    sendKey(SDL_SCANCODE_F5, SDLK_F5, SDL_KMOD_NONE);
+    assert(st.jumps == 2 && st.lastSlot == 0 && Key_PeekEvent(keyBuf) == 0);
+
+    // Spacebar alert jump: swallowed when handled, passed through when unavailable (e.g. typing).
+    sendKey(SDL_SCANCODE_SPACE, SDLK_SPACE, SDL_KMOD_NONE);
+    assert(st.alerts == 1 && Key_PeekEvent(keyBuf) == 0);
+    st.alertAvail = false;
+    sendKey(SDL_SCANCODE_SPACE, SDLK_SPACE, SDL_KMOD_NONE);
+    assert(st.alerts == 1 && Key_PeekEvent(keyBuf) != 0);
+    Key_ClearEvents();
+
+    dr_sdl_input_set_zoom_handler(nullptr);
+    dr_sdl_input_set_hotkey_handler(nullptr);
+}
+
 int main(int argc, char **argv) {
     if (argc == 2 && std::strcmp(argv[1], "--zoom-presentation") == 0) {
         testZoomPresentation();
@@ -737,6 +1048,18 @@ int main(int argc, char **argv) {
     Mouse_SamplePollPoint(&mx, &my, nullptr);
     assert(mx == 410 && my == 290);
 
+    SDL_Event overlay{};
+    overlay.type = SDL_EVENT_KEY_DOWN;
+    overlay.key.key = SDLK_G;
+    overlay.key.scancode = SDL_SCANCODE_G;
+    dr_sdl_input_process_event(&overlay);
+    assert(dr_range_key());
+    overlay.type = SDL_EVENT_KEY_UP;
+    dr_sdl_input_process_event(&overlay);
+    assert(!dr_range_key());
+    overlay.type = SDL_EVENT_KEY_DOWN;
+    dr_sdl_input_process_event(&overlay);
+
     // Switching away mid-drag can swallow both release events.
     SDL_Event shift{};
     shift.type = SDL_EVENT_KEY_DOWN;
@@ -754,10 +1077,11 @@ int main(int argc, char **argv) {
     SDL_Event focus{};
     focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
     dr_sdl_input_process_event(&focus);
+    assert(!dr_range_focused());
     focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
     dr_sdl_input_process_event(&focus);
     Mouse_SamplePollPoint(nullptr, nullptr, &held);
-    assert(!held && !Key_GetModifiers());
+    assert(!held && !Key_GetModifiers() && !dr_range_key() && dr_range_focused());
     Key_ClearEvents();
 
     // 4. Cmd+Q clean shutdown (must NOT leak 'Q' into game key queue)
@@ -772,6 +1096,8 @@ int main(int argc, char **argv) {
     assert(Key_PeekEvent(keyBuf) == 0);
 
     testSettings();
+    testPanAndScrollDispatch();
+    testHotkeyAndMacZoomDispatch();
     std::printf("PASS: test_sdl_ux (aspect-preserved HiDPI mapping, Cmd/Alt+Enter fullscreen, Cmd+Q quit, resize)\n");
     return 0;
 }

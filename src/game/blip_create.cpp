@@ -1,3 +1,4 @@
+#include "battle_camera.h"
 // Provisional layouts and name, inferred from GOG 2.1.0.46 RVA 0x55ce0.
 // Only the accessed offsets are established; original names remain unknown.
 struct ProvisionalDefinition {
@@ -38,6 +39,7 @@ int __fastcall provisional_sub_55ce0(ProvisionalDefinition *definition, int x, i
     if (p->next) p->next->previous = p;
     blipRecordCreateX = x;
     blipRecordCreateY = y;
+    BattleRecordAlert(x, y);
     return 1;
 }
 }

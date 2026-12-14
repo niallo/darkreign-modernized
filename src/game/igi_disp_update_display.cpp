@@ -1,3 +1,4 @@
+#include "graph_draw.h"
 #include "battle_camera.h"
 #include "battle_interaction.h"
 #include "display_menu.h"
@@ -32,6 +33,8 @@ extern int g_igiMouseButtonMask;                // RVA 0x346f6c (proposed _g_igi
 extern void *provisional_mouse_unit_346f70;     // RVA 0x346f70 (_provisional_mouse_unit_346f70)
 extern void *provisional_mouse_building_346f74; // RVA 0x346f74 (_provisional_mouse_building_346f74)
 extern void *g_igiMode3HoverTarget;             // RVA 0x346f78 (_g_igiMode3HoverTarget)
+extern GraphBitmap *g_graphBackBuffer;
+extern int g_igiCapturedZone;
 extern int g_igiActiveZone;                     // RVA 0x346f7c (_g_igiActiveZone)
 extern void *g_igiHoveredEntry;                 // RVA 0x346f80 (_g_igiHoveredEntry)
 extern unsigned char g_igiHoverActive;          // RVA 0x346f84 (_g_igiHoverActive)
@@ -58,6 +61,36 @@ void __fastcall provisional_sub_2aec0(void);                    // RVA 0x2aec0
 int __fastcall Mouse_IsCursorVisible(void);                     // RVA 0x86de0
 void __fastcall Igidisp_UpdateCursor(void);                     // RVA 0x313d0
 void __fastcall BackBuffer_Present(void);                       // RVA 0x9cd80
+
+// A tooltip may cross the original x=448 split in either direction.
+// Give it a contiguous view of the pixels under its legacy coordinates.
+static void drawTooltip(int zone) {
+    if (!battleLayout.extra() || zone == 0x25) {
+        IgiDisp_DrawActiveZoneTooltip(zone);
+        return;
+    }
+    auto *screen = Graph_GetDrawBitmap();
+    static unsigned char canvas[BattleLayout::height][BattleLayout::classic];
+    GraphBitmap surface{canvas[0], 1, BattleLayout::classic, BattleLayout::height};
+    const int shift = zones[zone].lx >= BattleSize ? battleLayout.extra() : 0;
+    const int left = BattleSize - shift;
+    const int count = std::min(battleLayout.extra(), surface.width - left);
+    for (int y = 0; y < surface.height; ++y) {
+        auto *row = screen->pixels + y * screen->width;
+        std::copy_n(row + shift, left, canvas[y]);
+        std::copy_n(battleOverlay[y] + BattleSize, count, canvas[y] + left);
+        std::copy_n(row + BattleSize, surface.width - left - count, canvas[y] + left + count);
+    }
+    g_graphBackBuffer = &surface;
+    IgiDisp_DrawActiveZoneTooltip(zone);
+    g_graphBackBuffer = screen;
+    for (int y = 0; y < surface.height; ++y) {
+        auto *row = screen->pixels + y * screen->width;
+        std::copy_n(canvas[y], left, row + shift);
+        std::copy_n(canvas[y] + left, count, battleOverlay[y] + BattleSize);
+        std::copy_n(canvas[y] + left + count, surface.width - left - count, row + BattleSize);
+    }
+}
 
 void __fastcall IgiDisp_UpdateDisplay(void) {
     int prevZone;
@@ -97,6 +130,7 @@ void __fastcall IgiDisp_UpdateDisplay(void) {
     prevZone = g_igiActiveZone;
     g_igiActiveZone = IgiZone_FindAtPoint(g_igiMouseX, g_igiMouseY);
 
+    g_igiMouseX = battleLayout.pollX(g_igiMouseX, g_igiMouseY, g_igiCapturedZone == 0x25);
     g_igiMouseTileX = 0;
     g_igiHoveredEntry = 0;
     g_igiMouseTileY = 0;
@@ -146,7 +180,7 @@ void __fastcall IgiDisp_UpdateDisplay(void) {
     IgiZone_NotifyActiveReverse(0);
 
     if (igidisp_flag_343d91 != 0 && g_igiActiveZone != 0) {
-        IgiDisp_DrawActiveZoneTooltip(g_igiActiveZone);
+        drawTooltip(g_igiActiveZone);
     }
 
     provisional_sub_2aec0();

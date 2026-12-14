@@ -30,6 +30,6 @@ extern "C" void __fastcall Ovl_UpdateVisibleOverlays() {
         0,
         g_mapViewX,
         g_mapViewY,
-        g_mapViewX + BattleSpan() + 8,
+        g_mapViewX + BattleSpanX() + 8,
         g_mapViewY + BattleSpan() + 8);
 }

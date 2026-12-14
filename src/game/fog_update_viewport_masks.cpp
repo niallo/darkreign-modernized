@@ -63,7 +63,7 @@ void __fastcall Fog_DrawViewport(int team) {
             rowPtrs[line] = g_fogRowBuffer[line];
         }
 
-        for (tileCol = 0; tileCol < extent; tileCol++) {
+        for (tileCol = 0; tileCol < TerrainCache::viewTiles(BattleSpanX()); tileCol++) {
             // Off-map padding must be opaque. The strip decoder consumes the
             // clipped width, so a short row may otherwise read past EOL.
             const int mask = tileRow < rows && tileCol < columns ? g_fogTileMask[tileRow][tileCol] : 80;

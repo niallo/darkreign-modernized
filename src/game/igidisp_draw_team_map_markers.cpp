@@ -87,5 +87,5 @@ extern "C" void __fastcall IgiDisp_DrawTeamMapMarkers() {
     }
     provisional_rectangle(Graph_GetDrawBitmap(), &minimapClip, 0,
         minimapBounds.x - minimapOffsetX + g_mapViewTileX,
-        minimapBounds.y - minimapOffsetY + g_mapViewTileY, BattleTiles(), BattleTiles(), 15);
+        minimapBounds.y - minimapOffsetY + g_mapViewTileY, BattleTilesX(), BattleTiles(), 15);
 }

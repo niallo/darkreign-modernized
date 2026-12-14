@@ -17,7 +17,7 @@ extern unsigned char igidisp_debugFlags_347914;
 // RVA 0x30030: final display phase (fog/overlay); original source name unknown.
 void __fastcall Igidisp_DrawFinalPhase();
 
-// RVA 0x30b30 (91 B); formerly @f_30b30@0. Fixed 640x480 viewport frame dispatch.
+// RVA 0x30b30 (91 B); formerly @f_30b30@0. Viewport frame dispatch.
 void __fastcall Igidisp_DrawWorldFrame()
 {
     if (Mouse_IsCursorVisible()) IgiEvnt_ScrollMap(0, 639, 0, 479);
@@ -33,6 +33,7 @@ void __fastcall Igidisp_DrawWorldFrame()
     } else {
         BattleEndDraw();
     }
+    BattleFinishOverlay();
 }
 
 // RVA 0x3eb90 (32 B); queue provenance provisional_sub_3eb90.

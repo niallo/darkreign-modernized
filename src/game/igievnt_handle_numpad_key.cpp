@@ -116,14 +116,14 @@ extern "C" void __fastcall IgiEvnt_HandleNumpadKey(void) {
 
     if (slot != -1 && slot >= 0 && slot < 9) {
         if (igi_346fcc & 4) {
-            g_igiSavedViewPositions[slot].x = g_mapViewX + BattleCenterOffset();
+            g_igiSavedViewPositions[slot].x = g_mapViewX + BattleCenterOffsetX();
             g_igiSavedViewPositions[slot].y = g_mapViewY + BattleCenterOffset();
         } else {
             int savedX = g_igiSavedViewPositions[slot].x;
             if (savedX != -1) {
                 int savedY = g_igiSavedViewPositions[slot].y;
                 if (savedY != -1) {
-                    MapView_JumpToPosition(savedX - BattleCenterOffset(), savedY - BattleCenterOffset());
+                    MapView_JumpToPosition(savedX - BattleCenterOffsetX(), savedY - BattleCenterOffset());
                     IgiMinimap_KeepViewportVisible();
                 }
             }

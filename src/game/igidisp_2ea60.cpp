@@ -231,9 +231,9 @@ extern "C" void __fastcall provisional_sub_2ea60(UnitView *u, unsigned char high
     int ty1 = u->tileY;
     int tx2 = u->tileX2;
     int ty2 = u->tileY2;
-    if ((tx1 < g_mapViewTileX || tx1 > g_mapViewTileX + BattleTiles() ||
+    if ((tx1 < g_mapViewTileX || tx1 > g_mapViewTileX + BattleTilesX() ||
          ty1 < g_mapViewTileY || ty1 > g_mapViewTileY + BattleTiles()) &&
-        (tx2 < g_mapViewTileX || tx2 > g_mapViewTileX + BattleTiles() ||
+        (tx2 < g_mapViewTileX || tx2 > g_mapViewTileX + BattleTilesX() ||
          ty2 < g_mapViewTileY || ty2 > g_mapViewTileY + BattleTiles())) {
         return;
     }

@@ -59,6 +59,7 @@ extern "C" void __fastcall IgiEvnt_DispatchInputEvent(const PendingEvent *event)
 
     g_igiEventZone = IgiZone_FindAtPoint(g_igiInputMouseX, g_igiInputMouseY);
 
+    g_igiInputMouseX = battleLayout.widgetX(g_igiInputMouseX);
     igi_346fd8 = 0;
     igi_346fdc = 0;
     igi_346fda = 0;

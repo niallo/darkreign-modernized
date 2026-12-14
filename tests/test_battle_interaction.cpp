@@ -8,6 +8,9 @@
 
 namespace {
 int testSpan = BattleSize;
+bool testPanning = false;
+bool testWasd = false;
+unsigned char testKeys[256] = {};
 SquadMember unit{};
 int pickX, pickY;
 int left, top, right, bottom;
@@ -15,6 +18,12 @@ int minimapUpdates;
 }
 
 int BattleSpan() { return testSpan; }
+bool BattleIsPanning() { return testPanning; }
+bool BattleWasdPanKeys(int &up, int &left, int &down, int &right) {
+    if (!testWasd) return false;
+    up = 0x11; left = 0x1e; down = 0x1f; right = 0x20;
+    return true;
+}
 
 // Link the game event, selection, scrolling and picking code to a one-unit
 // fixture. Only the surrounding UI, occupant list and final selection sink
@@ -55,7 +64,7 @@ TrailWaypoint *__fastcall provisional_Trail_c_routine_at_0x56f40(TrailList *trai
 }
 void __fastcall IgiMinimap_KeepViewportVisible() { ++minimapUpdates; }
 int __fastcall IgiZone_FindAtPoint(int x, int y) { return x < 448 && y >= 32 ? 0x25 : 0; }
-int __fastcall Input_IsScanCodeDown(int) { return 0; }
+int __fastcall Input_IsScanCodeDown(int code) { return (code >= 0 && code < 256) ? testKeys[code] : 0; }
 void __fastcall IgiZone_RefreshSlider(int) {}
 void __fastcall IgiZone_DispatchEvent(int, int) {}
 void __fastcall IgiEvnt_HandleKeyEvent() { assert(false); }
@@ -129,6 +138,10 @@ int main() {
         g_igiScrollSpeed = 10;
         g_igiScrolledThisTick = 0;
         minimapUpdates = 0;
+        testPanning = true;
+        IgiEvnt_ScrollMap(0, 447, 32, 479);
+        assert(minimapUpdates == 0 && g_mapViewX == 0 && g_mapViewY == 0);
+        testPanning = false;
         IgiEvnt_ScrollMap(0, 447, 32, 479);
         IgiEvnt_ScrollMap(0, 447, 32, 479);
         assert(minimapUpdates == 1);
@@ -137,4 +150,36 @@ int main() {
         click(447, 479);
         assert(igi_346fd8 == g_igiMouseTileX && igi_346fda == g_igiMouseTileY);
     }
+
+    // WASD scrolling: respects toggle, modifier suppression, and captured zone.
+    testSpan = BattleSize;
+    MapView_JumpToPosition(400, 400);
+    g_igiMouseX = 200;
+    g_igiMouseY = 200;
+    g_igiScrollSpeed = 10;
+    testKeys[0x20] = 1; // D
+    testKeys[0x1f] = 1; // S
+    testWasd = false;
+    g_igiScrolledThisTick = 0;
+    IgiEvnt_ScrollMap(0, 447, 32, 479);
+    assert(g_mapViewX == 400 && g_mapViewY == 400);
+
+    testWasd = true;
+    testKeys[0x1d] = 1; // Ctrl held -> suppress WASD
+    g_igiScrolledThisTick = 0;
+    IgiEvnt_ScrollMap(0, 447, 32, 479);
+    assert(g_mapViewX == 400 && g_mapViewY == 400);
+    testKeys[0x1d] = 0;
+
+    g_igiCapturedZone = 1; // edit box / modal -> suppress WASD
+    g_igiScrolledThisTick = 0;
+    IgiEvnt_ScrollMap(0, 447, 32, 479);
+    assert(g_mapViewX == 400 && g_mapViewY == 400);
+    g_igiCapturedZone = 0;
+
+    g_igiScrolledThisTick = 0;
+    IgiEvnt_ScrollMap(0, 447, 32, 479);
+    assert(g_mapViewX == 410 && g_mapViewY == 410);
+    std::memset(testKeys, 0, sizeof(testKeys));
+    testWasd = false;
 }

@@ -1,3 +1,4 @@
+#include "range_overlay.h"
 #include "dr_types.h"
 // Independent reconstruction of decoded GOG 2.1.0.46 DKREIGN.EXE
 // RVA [0x169b0, 0x16cc2) (786 bytes) from D:\Dev\Projects\DarkReign\Igiinit.c.
@@ -116,6 +117,7 @@ void __fastcall Igi_SetAllianceSlotState(int slotIndex, int state);
 }
 
 extern "C" void __fastcall Igi_InitSession() {
+    ranges::reset();
     g_igiOrderMode = 0;
     g_igiActionMode = 0;
     igidisp_flag_343d91 = 0;

@@ -228,8 +228,8 @@ extern "C" void __fastcall Igidisp_UpdateCursor(void)
     if (Mouse_IsCursorVisible() != 0) {
         if (g_igiMouseX <= 0) {
             cursor = (g_mapViewX > 0) ? 0x29 : 0x31;
-        } else if (g_igiMouseX >= 639) {
-            cursor = (g_mapViewX + BattleSpan() < g_mapWidth * 24) ? 0x2a : 0x32;
+        } else if (g_igiMouseX >= 639 && g_igiActiveZone != 0x25) {
+            cursor = (g_mapViewX + BattleSpanX() < g_mapWidth * 24) ? 0x2a : 0x32;
         }
 
         if (g_igiMouseY <= 0) {

@@ -235,6 +235,29 @@ if(DR_BUILD_TESTS)
     # Test fixtures use assert for setup as well as verification in Release.
     add_compile_options(-UNDEBUG)
 
+    add_executable(test_range_overlay
+        tests/test_range_overlay.cpp
+        src/game/range_overlay.cpp
+        src/game/recovery_27531f8a_1b760.cpp
+        src/game/range_overlay_visibility.cpp
+        src/game/range_overlay_draw.cpp
+        src/game/range_overlay_legend.cpp
+        src/game/native_shadows.cpp
+        src/game/line.cpp
+        src/game/weapon_check_shot.cpp
+        src/game/unit_fog_terrain_modifier.cpp
+        src/game/recovery_27531f8a_1a1e0.cpp
+        src/game/native_strings.cpp
+    )
+    target_include_directories(test_range_overlay PRIVATE src/platform)
+    target_compile_options(test_range_overlay PRIVATE -include "${DR_COMPAT_HEADER}")
+    target_link_libraries(test_range_overlay PRIVATE dr_port_core dr_port_warnings dr_asm_compat)
+    if(DR_SANITIZERS)
+        target_compile_options(test_range_overlay PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(test_range_overlay PRIVATE -fsanitize=address,undefined)
+    endif()
+    add_test(NAME test_range_overlay COMMAND test_range_overlay)
+
     add_executable(test_terrain_cache
         tests/test_terrain_cache.cpp
         src/game/map_view_update.cpp

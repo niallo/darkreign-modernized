@@ -18,8 +18,8 @@ static inline int clampViewTile(int value, int minTile, int maxTile) {
 
 extern "C" void __fastcall MapView_InvalidateTileRect(int left, int top, int right, int bottom) {
     const int extent = TerrainCache::viewTiles(BattleSpan()) - 1;
-    int x0 = clampViewTile(left, g_mapViewTileX, g_mapViewTileX + extent);
-    int x1 = clampViewTile(right, g_mapViewTileX, g_mapViewTileX + extent);
+    int x0 = clampViewTile(left, g_mapViewTileX, g_mapViewTileX + TerrainCache::viewTiles(BattleSpanX()) - 1);
+    int x1 = clampViewTile(right, g_mapViewTileX, g_mapViewTileX + TerrainCache::viewTiles(BattleSpanX()) - 1);
     int y0 = clampViewTile(top, g_mapViewTileY, g_mapViewTileY + extent);
     int y1 = clampViewTile(bottom, g_mapViewTileY, g_mapViewTileY + extent);
 

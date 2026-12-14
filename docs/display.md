@@ -227,3 +227,9 @@ The display script creates fresh profiles and compares logical frames, scaling m
 Double-click a friendly unit to select that type in view. F9 selects your mobile combat units across the map. In a mixed selection, click a portrait to select one unit, Ctrl-click to keep its type or Shift-click to remove it. Use the arrow to cycle through additional portraits.
 
 Ctrl+1 through Ctrl+0 assign control groups. Click a group at the bottom right or press its number to recall it. Double-tap the number or double-click the group within 350 ms to center on its lead unit. The group shows its number, count and combined health. Shift+number still centers immediately.
+
+## Order previews
+
+Hold Shift to see selected units' movement destinations and pending moves, or the selected factory's rally point. Diamonds mark destinations. Lines connect ordered points and do not predict terrain detours. A brief green or red pulse marks a move or attack click.
+
+For a multi-stop route, open **Paths** with P. Drag waypoints to adjust them or use the delete controls before executing. Back on the battlefield, hold Shift to show the lead route with numbered stops and each unit's current leg. Looping patrols also show the closing leg.

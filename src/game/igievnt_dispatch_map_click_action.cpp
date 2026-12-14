@@ -405,6 +405,7 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
     case 1:
     case 3:
         if (g_igiSelectedUnit) {
+            hud::confirm(igi_346fd8, igi_346fda, false);
             PlayUnitSoundSet(&g_igiSelectedUnit->type->orderSounds, (int)g_igiSelectedUnit->id);
             provisional_Orders_c_routine_at_0xd2270(
                 g_viewTeam, &g_igiSelectedUnits, igi_346fd8, igi_346fda, (action == 3) ? 1 : 0);
@@ -414,6 +415,7 @@ extern "C" void __fastcall IgiEvnt_DispatchMapClickAction(void)
 
     case 4:
         if (g_igiSelectedUnit) {
+            hud::confirm(igi_346fd8, igi_346fda, true);
             PlayUnitSoundSet(&g_igiSelectedUnit->type->orderSounds, (int)g_igiSelectedUnit->id);
             if (igi_346fdc) {
                 provisional_Orders_c_routine_at_0xd2e90(

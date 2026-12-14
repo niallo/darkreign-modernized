@@ -10,6 +10,7 @@
 #include "unit_type.h"
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <cstdio>
 #include <vector>
 
@@ -18,6 +19,10 @@ struct UnitListNode {
     UnitListNode *next;
 };
 extern "C" {
+extern int g_mapViewX, g_mapViewY;
+int __fastcall Input_IsScanCodeDown(int);
+void __fastcall Graph_DrawLine(GraphBitmap *, const GraphClipRect *, GraphDirtyGrid *, int, int, int, int, int);
+void __fastcall Igidisp_DrawWaypoints(void *, int);
 extern int g_viewTeam, g_igiMouseX, g_igiMouseY, g_igiOrderMode, g_igiCapturedZone, g_igiMapDragMode;
 extern unsigned char g_paletteRemaps[];
 extern GraphClipRect *g_graphWorldClip;
@@ -55,6 +60,43 @@ struct Tap {
     }
 };
 Tap groupTap, unitTap;
+struct Tile {
+    int x, y;
+};
+struct Feedback {
+    Tile tile;
+    int ink;
+    Clock::time_point start;
+};
+Feedback feedback{};
+Tile screen(Tile tile) {
+    return {BattleScreenX(tile.x * 24 - g_mapViewX), BattleScreenY(tile.y * 24 - g_mapViewY + 32)};
+}
+void line(Tile a, Tile b, int ink) {
+    Graph_DrawLine(Graph_GetDrawBitmap(), g_graphWorldClip, nullptr, a.x, a.y, b.x, b.y, ink);
+}
+void diamond(Tile p, int r, int ink) {
+    for (int dx : {-r, r})
+        for (int dy : {-r, r})
+            line({p.x + dx, p.y}, {p.x, p.y + dy}, ink);
+}
+void destination(Tile from, Tile to, int ink) {
+    if (to.x <= 0 || to.y <= 0 || to.x >= g_mapWidth || to.y >= g_mapHeight) return;
+    auto a = screen(from), b = screen(to);
+    line(a, b, ink);
+    diamond(b, 5, 1);
+    diamond(b, 4, ink);
+}
+// UnitAct_StepTrailOrder stores the active list at field6c, followed by
+// its current waypoint. Waypoint fields 04 and 08 are the map coordinates.
+struct Stop {
+    int kind, x, y, delay;
+    Stop *next, *previous;
+};
+struct Route {
+    Stop *head, *tail;
+};
+
 enum Action { None, Group, Portrait, More };
 struct Button {
     int x, y, w, h;
@@ -198,8 +240,66 @@ void reset() {
     buttons.clear();
     pressed = {};
     page = 0;
+    feedback = {};
     groupTap = {};
     unitTap = {};
+}
+void confirm(int x, int y, bool attack) { feedback = {{x, y}, attack ? 22 : 25, Clock::now()}; }
+void drawOrders() {
+    if (!available() || g_igiOrderMode == 3) return;
+    if (feedback.ink) {
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - feedback.start).count();
+        if (ms >= 450)
+            feedback = {};
+        else {
+            auto p = screen(feedback.tile);
+            int r = 14 - int(ms / 45);
+            diamond(p, r + 1, 1);
+            diamond(p, r, feedback.ink);
+        }
+    }
+    if (!Input_IsScanCodeDown(0x2a) && !Input_IsScanCodeDown(0x36)) return;
+    auto b = g_igiSelectedBuilding;
+    if (b && b->team == g_viewTeam && b->type && (b->type->flags & 0x40)) {
+        destination({b->tileX + b->type->width / 2, b->tileY + b->type->height / 2}, {b->rallyX, b->rallyY}, 24);
+    }
+    // One numbered copy of a shared trail is enough for an entire formation.
+    bool numbered = false;
+    for (auto n = g_igiSelectedUnits.head; n; n = n->next) {
+        auto u = own(n->id);
+        if (!u) continue;
+        Tile pos{u->x, u->y};
+        if (u->order == 9) {
+            Route *route = nullptr;
+            std::memcpy(&route, &u->field6c, sizeof route);
+            if (!route || !route->head) continue;
+            auto current = reinterpret_cast<Stop *>(u->trailWaypoint);
+            if (current) destination(pos, {current->x, current->y}, 138);
+            if (!numbered) {
+                if (u->moveRequest == 1 && route->tail)
+                    line(screen({route->tail->x, route->tail->y}), screen({route->head->x, route->head->y}), 22);
+                Igidisp_DrawWaypoints(route, 1);
+                numbered = true;
+            }
+        } else {
+            if (u->order == 2 || u->activeMoveRequest) {
+                Tile to = u->order == 2 ? Tile{u->destinationX, u->destinationY}
+                                        : Tile{u->moveDestinationX, u->moveDestinationY};
+                if (pos.x != to.x || pos.y != to.y) destination(pos, to, 138);
+                pos = to;
+            }
+            if (u->queuedOrderType == 2) {
+                Tile next{};
+                std::memcpy(&next.x,
+                            u->pendingOrder + offsetof(SquadMember, destinationX) - offsetof(SquadMember, order),
+                            sizeof(int));
+                std::memcpy(&next.y,
+                            u->pendingOrder + offsetof(SquadMember, destinationY) - offsetof(SquadMember, order),
+                            sizeof(int));
+                destination(pos, next, 24);
+            }
+        }
+    }
 }
 void draw() {
     buttons.clear();

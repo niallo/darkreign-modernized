@@ -103,6 +103,7 @@ void __fastcall Igidisp_DrawFinalPhase()
     if (zoomed && placing)
         IgiDisp_DrawBuildingPlacementPreview();
     BattleEndDraw();
+    if (Mouse_IsCursorVisible()) hud::drawOrders();
     strategic::draw();
     if (Mouse_IsCursorVisible()) {
         ranges::draw(placing);
@@ -211,13 +212,13 @@ void __fastcall Igidisp_DrawFinalPhase()
         } else if (provisional_mouse_unit_346f70 != 0 &&
                    provisional_mouse_unit_346f70->teamIndex == (unsigned int)g_viewTeam) {
             if (provisional_mouse_unit_346f70->order == 9) {
-                g_igiSelectedTrail = (void *)provisional_mouse_unit_346f70->trailWaypoint;
+                memcpy(&g_igiSelectedTrail, &provisional_mouse_unit_346f70->field6c, sizeof(g_igiSelectedTrail));
             } else {
                 g_igiSelectedTrail = (void *)provisional_mouse_unit_346f70->trail;
             }
         } else if (Igievnt_HasSingleSelectedUnit()) {
             if (g_igiSelectedUnit->order == 9) {
-                g_igiSelectedTrail = (void *)g_igiSelectedUnit->trailWaypoint;
+                memcpy(&g_igiSelectedTrail, &g_igiSelectedUnit->field6c, sizeof(g_igiSelectedTrail));
             } else {
                 g_igiSelectedTrail = (void *)g_igiSelectedUnit->trail;
             }

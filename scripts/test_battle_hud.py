@@ -38,3 +38,16 @@ group = run("group", start + "tick:40:key:f9;tick:50:keydown:ctrl;tick:55:key:1;
 require(Snapshot(group/"end.sav").camera != Snapshot(group/"start.sav").camera, group)
 require(Snapshot(group/"end.sav").simulation == Snapshot(control/"end.sav").simulation, group)
 print("PASS army selection, group centering and simulation parity", flush=True)
+
+pair = start + "tick:40:wheel:-6;" + drag(120, 250, 277, 330, 330)
+move = pair + click(185, 215, 240) + "tick:208:move:154,298;"
+preview = run("preview", move + "tick:210:keydown:shift;tick:217:shot:route.png;tick:220:keyup:shift;" + end, "Burn")
+plain = run("plain", move + "tick:217:shot:route.png;" + end, "Burn")
+require((preview/"route.png").read_bytes() != (plain/"route.png").read_bytes(), preview)
+require(Snapshot(preview/"end.sav").simulation == Snapshot(plain/"end.sav").simulation, preview)
+print("PASS Shift destinations change presentation only", flush=True)
+trail = run("trail", pair + "tick:184:key:p;" + click(206, 547, 108) + "tick:235:move:197,303;" + click(246, 197, 303) +
+            click(284, 223, 223) + click(332, 547, 160) +
+            "tick:365:key:o;tick:380:keydown:shift;tick:410:shot:trail.png;tick:415:save:path.sav;tick:430:quit", "Burn")
+require(len(Snapshot(trail/"path.sav").commands(8)) == 2, trail)
+print("PASS two-waypoint execution and preview", flush=True)

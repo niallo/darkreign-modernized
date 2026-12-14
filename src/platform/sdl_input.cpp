@@ -339,6 +339,8 @@ static void updateOsCursorVisibility() {
 }
 
 static SDL_Scancode parseNamedKey(const std::string &name) {
+    if (name == "comma") return SDL_SCANCODE_COMMA;
+    if (name == "period") return SDL_SCANCODE_PERIOD;
     if (name == "ctrl") return SDL_SCANCODE_LCTRL;
     if (name == "shift") return SDL_SCANCODE_LSHIFT;
     if (name == "pause") return SDL_SCANCODE_PAUSE;
@@ -588,7 +590,7 @@ void dr_sdl_input_process_event(const SDL_Event *ev) {
                 }
             }
         }
-        if ((code == SDL_SCANCODE_PAUSE || (dik >= 2 && dik <= 11)) && ev->key.repeat) break;
+        if ((code == SDL_SCANCODE_PAUSE || code == SDL_SCANCODE_F10 || (dik >= 2 && dik <= 11)) && ev->key.repeat) break;
         if (dik > 0 && dik < 256) {
             setRawKeyState(dik, 0x80u);
             uint8_t ascii = sdlKeyToAscii(ev->key.key, hasShift);

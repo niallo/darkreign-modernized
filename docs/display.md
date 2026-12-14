@@ -233,3 +233,9 @@ Ctrl+1 through Ctrl+0 assign control groups. Click a group at the bottom right o
 Hold Shift to see selected units' movement destinations and pending moves, or the selected factory's rally point. Diamonds mark destinations. Lines connect ordered points and do not predict terrain detours. A brief green or red pulse marks a move or attack click.
 
 For a multi-stop route, open **Paths** with P. Drag waypoints to adjust them or use the delete controls before executing. Back on the battlefield, hold Shift to show the lead route with numbered stops and each unit's current leg. Looping patrols also show the closing leg.
+
+## Economy and idle units
+
+Press F10 for income from launches in the last game minute, current power demand/supply and spare power. Comma cycles through idle rigs, period through idle freighters. Click a count to jump to the next match. After five game seconds, nonempty alerts and low power also appear with the panel closed.
+
+**Empty wells** counts visible empty water sources. Water regenerates, so the alert clears when supply returns. **Check route** flags freighters on routes with no tile or water cargo change for 15 game seconds. A freighter waiting for a load can trigger this reminder. The panel never redirects it automatically.

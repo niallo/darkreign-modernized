@@ -1,3 +1,4 @@
+#include "battle_hud.h"
 // Reconstructed from GOG 2.1.0.46 DKREIGN.EXE .text RVA [0xc4070, 0xc416f) (255 bytes).
 // Queue provenance: provisional_sub_c4070 (Build.c line 875).
 // Semantic name: Build_LaunchResource (@Build_LaunchResource@8).
@@ -51,6 +52,7 @@ int __fastcall Build_LaunchResource(Building *b, int slot) {
             credits -= penalty;
             provisional_Team_c_routine_at_0x1ca0(b->team, credits);
             AiBuild_AdjustTeamCredits(b->team, credits);
+            hud::recordIncome(b->team, credits);
             Build_AdjustResource(b, slot, -b->resources[slot].amount, 0);
             Build_UpdateAnimation(b, 6, 2);
             if (slot == 0 && b->team == g_viewTeam) {

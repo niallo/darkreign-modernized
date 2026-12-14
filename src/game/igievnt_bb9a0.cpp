@@ -652,6 +652,11 @@ extern "C" void __fastcall IgiEvnt_HandleKeyEvent(void)
         return;
 
     switch (mappedKey) {
+    case 0x33: // comma
+    case 0x34: // period
+    case 0x44: // F10
+        hud::economyKey(mappedKey);
+        return;
     case 0x43: // F9
         hud::selectMilitary();
         return;

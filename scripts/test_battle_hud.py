@@ -51,3 +51,10 @@ trail = run("trail", pair + "tick:184:key:p;" + click(206, 547, 108) + "tick:235
             "tick:365:key:o;tick:380:keydown:shift;tick:410:shot:trail.png;tick:415:save:path.sav;tick:430:quit", "Burn")
 require(len(Snapshot(trail/"path.sav").commands(8)) == 2, trail)
 print("PASS two-waypoint execution and preview", flush=True)
+
+economy = run("economy", start + "tick:40:key:f10;tick:60:shot:income.png;tick:72:key:comma;"
+              "tick:90:save:first.sav;" + click(110, 356, 93) +
+              "tick:135:save:next.sav;tick:155:key:f10;" + end)
+require(Snapshot(economy/"first.sav").camera != Snapshot(economy/"next.sav").camera, economy)
+require(Snapshot(economy/"end.sav").simulation == Snapshot(control/"end.sav").simulation, economy)
+print("PASS idle rig cycling by keyboard and panel, simulation parity", flush=True)

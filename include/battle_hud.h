@@ -9,4 +9,6 @@ bool event(const PendingEvent &);
 bool doubleTap(int slot);
 bool doubleClick(int id);
 void selectMilitary();
+void economyKey(int code);
+void recordIncome(int team, int credits);
 }

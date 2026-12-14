@@ -10,6 +10,8 @@
 #include "unit_type.h"
 #include <algorithm>
 #include <chrono>
+#include <deque>
+#include <unordered_map>
 #include <cstring>
 #include <cstdio>
 #include <vector>
@@ -20,6 +22,10 @@ struct UnitListNode {
 };
 extern "C" {
 extern int g_mapViewX, g_mapViewY;
+extern unsigned g_gameTick;
+void __fastcall BuildTeamIterator_Start(void *, int, int);
+Building *__fastcall BuildTeamIterator_Next(void *);
+int __fastcall MapTile_IsVisible(int, int, int);
 int __fastcall Input_IsScanCodeDown(int);
 void __fastcall Graph_DrawLine(GraphBitmap *, const GraphClipRect *, GraphDirtyGrid *, int, int, int, int, int);
 void __fastcall Igidisp_DrawWaypoints(void *, int);
@@ -97,7 +103,7 @@ struct Route {
     Stop *head, *tail;
 };
 
-enum Action { None, Group, Portrait, More };
+enum Action { None, Group, Portrait, More, Rig, Freighter, Stalled, Dry, Economy };
 struct Button {
     int x, y, w, h;
     Action action;
@@ -146,6 +152,119 @@ void health(int x, int y, int w, int current, int maximum) {
     if (maximum <= 0) return;
     int n = std::clamp(int(1LL * w * current / maximum), 1, w);
     box(x, y, n, 2, n * 4 < w ? 22 : n * 2 < w ? 24 : 25);
+}
+// Sample game time, not render frames. Each launch is credited once, even
+// if the panel is closed or the player spends the money on the same tick.
+constexpr unsigned second = 36;
+struct Deposit {
+    unsigned tick;
+    int amount;
+};
+struct Progress {
+    int x, y, cargo;
+    unsigned changed, seen;
+};
+struct EconomyState {
+    bool expanded = false;
+    int viewer = -1;
+    int last[4] = {-1, -1, -1, -1};
+    unsigned sample = 0;
+    std::deque<Deposit> deposits;
+    std::unordered_map<int, Progress> trucks;
+} economy;
+void checkViewer() {
+    if (economy.viewer != g_viewTeam || g_gameTick < economy.sample) {
+        economy = {};
+        economy.viewer = g_viewTeam;
+    }
+    while (!economy.deposits.empty() && g_gameTick - economy.deposits.front().tick >= 60 * second)
+        economy.deposits.pop_front();
+}
+void center(int x, int y) {
+    MapView_JumpToPosition(BattleCenterOnTileX(x), BattleCenterOnTile(y));
+    IgiMinimap_KeepViewportVisible();
+}
+struct Candidate {
+    int id, x, y;
+    SquadMember *unit;
+};
+void economyStatus(Action jump = None) {
+    checkViewer();
+    bool sample = g_gameTick - economy.sample >= second;
+    if (sample) economy.sample = g_gameTick;
+    std::vector<Candidate> items[4];
+    unsigned iter[16];
+    UnitTeamIterator_Start(iter, g_viewTeam, 0, 6);
+    while (auto u = UnitTeamIterator_Next(iter)) {
+        if (!own({u, u->id}) || !(u->flags & 0x80) || (u->flags & 8)) continue;
+        bool truck = u->type->buildingSrcDstCount > 0;
+        if (!truck && !(u->type->flags & 0x100)) continue;
+        Candidate item{u->id, u->x, u->y, u};
+        if (!u->order && !u->queuedOrderType && !u->motionState) {
+            items[truck ? 1 : 0].push_back(item);
+            economy.trucks.erase(u->id);
+        } else if (truck && u->order == 9) {
+            int cargo;
+            std::memcpy(&cargo, reinterpret_cast<unsigned char *>(u) + 76, sizeof cargo);
+            auto &record = economy.trucks[u->id];
+            if (!record.seen || record.x != u->x || record.y != u->y || record.cargo != cargo ||
+                g_gameTick - record.seen > 2 * second)
+                record = {u->x, u->y, cargo, g_gameTick, g_gameTick};
+            record.seen = g_gameTick;
+            if (g_gameTick - record.changed >= 15 * second) items[2].push_back(item);
+        }
+    }
+    if (sample) std::erase_if(economy.trucks, [](const auto &e) { return e.second.seen != g_gameTick; });
+    for (int team : {g_viewTeam, 8}) {
+        BuildTeamIterator_Start(iter, team, 0);
+        while (auto b = BuildTeamIterator_Next(iter)) {
+            if (!b->type || b->type->resources[0].rateFlag <= 0 || b->resources[0].amount > 0) continue;
+            int x = b->tileX + b->type->width / 2, y = b->tileY + b->type->height / 2;
+            if (team == g_viewTeam || MapTile_IsVisible(x, y, g_viewTeam))
+                items[3].push_back({b->id, x, y, nullptr});
+        }
+    }
+    if (jump != None) {
+        auto &list = items[jump - Rig];
+        if (list.empty()) return;
+        auto &last = economy.last[jump - Rig];
+        auto it = std::find_if(list.begin(), list.end(), [&](auto c) { return c.id == last; });
+        if (it == list.end() || ++it == list.end()) it = list.begin();
+        last = it->id;
+        if (it->unit) select({it->unit});
+        center(it->x, it->y);
+        return;
+    }
+    int x = BattleWidth() - 130, y = 38;
+    const auto &team = g_teamData[g_viewTeam];
+    char buf[80];
+    if (economy.expanded) {
+        long long credits = 0;
+        for (auto d : economy.deposits)
+            credits += d.amount;
+        button({x, y, 124, 44, Economy, 0});
+        std::snprintf(buf, sizeof buf, "Income %lld/min", credits);
+        label(x + 5, y + 4, buf);
+        std::snprintf(buf, sizeof buf, "Power %d/%d", team.powerDemand, team.powerSupply);
+        label(x + 5, y + 17, buf);
+        std::snprintf(buf, sizeof buf, "Spare %+d", team.powerSupply - team.powerDemand);
+        label(x + 5, y + 30, buf);
+        y += 46;
+    } else if (g_gameTick < 5 * second)
+        return;
+    else if (team.powerDemand > team.powerSupply) {
+        button({x, y, 124, 18, Economy, 0});
+        label(x + 5, y + 4, "Low power");
+        y += 20;
+    }
+    constexpr const char *names[] = {"Idle rigs", "Idle freighters", "Check route", "Empty wells"};
+    for (int i = 0; i < 4; ++i) {
+        if (items[i].empty() && !economy.expanded) continue;
+        button({x, y, 124, 18, Action(Rig + i), 0});
+        std::snprintf(buf, sizeof buf, "%s  %d", names[i], int(items[i].size()));
+        label(x + 5, y + 4, buf);
+        y += 20;
+    }
 }
 void groups() {
     int x = BattleWidth() - 5;
@@ -198,7 +317,11 @@ void portraits() {
         }
 }
 void activate(Button b, unsigned mods) {
-    if (b.action == Group) {
+    if (b.action == Economy)
+        economy.expanded = !economy.expanded;
+    else if (b.action >= Rig && b.action <= Dry)
+        economyStatus(b.action);
+    else if (b.action == Group) {
         PendingEvent key{};
         key.flags = 0x80;
         key.scanCode = b.id + 2;
@@ -222,6 +345,19 @@ void activate(Button b, unsigned mods) {
     }
 }
 } // namespace
+void recordIncome(int team, int credits) {
+    if (team == g_viewTeam && credits > 0) {
+        checkViewer();
+        economy.deposits.push_back({g_gameTick, credits});
+    }
+}
+void economyKey(int code) {
+    if (code == 0x44) {
+        checkViewer();
+        economy.expanded = !economy.expanded;
+    } else
+        economyStatus(code == 0x33 ? Rig : Freighter);
+}
 void selectMilitary() {
     std::vector<SquadMember *> army;
     unsigned iter[16];
@@ -240,6 +376,7 @@ void reset() {
     buttons.clear();
     pressed = {};
     page = 0;
+    economy = {};
     feedback = {};
     groupTap = {};
     unitTap = {};
@@ -304,6 +441,7 @@ void drawOrders() {
 void draw() {
     buttons.clear();
     if (!available()) return;
+    economyStatus();
     groups();
     portraits();
 }
